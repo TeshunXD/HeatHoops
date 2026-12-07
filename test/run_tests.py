@@ -4,7 +4,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 os.chdir(HERE)
 # Build the .sb3 and package it as test/index.html (skip with --no-build)
 if '--no-build' not in sys.argv:
-    SB3 = os.path.join(ROOT, 'out', 'Heat_Hoops_2K_Phase0.sb3')
+    SB3 = os.path.join(ROOT, 'out', 'Heat_Hoops_2K_Phase1.sb3')
     subprocess.run([sys.executable, os.path.join(ROOT, 'gen', 'build.py'), SB3], check=True)
     subprocess.run(['node', os.path.join(HERE, 'pack.js'), SB3, os.path.join(HERE, 'index.html')], check=True)
 CHROME = os.environ.get('CHROME_PATH') or next((c for c in ['/opt/pw-browsers/chromium', '/usr/bin/google-chrome'] if os.path.exists(c)), None)

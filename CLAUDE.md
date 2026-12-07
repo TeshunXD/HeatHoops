@@ -1,11 +1,11 @@
 # Heat Hoops 2K — remake (TurboWarp, Jockstar Games)
 
 Ground-up 2D top-down remake with NBA 2K (2K24–2K26) menu flow, controls and feel, original Heat Hoops branding.
-Full spec: `reference/Heat Hoops 2K — Ultimate Remake Prompt.docx` (Master Prompt + phase plan). Current state: `REPORT.md`.
+Full spec: `reference/Heat Hoops 2K — Ultimate Remake Prompt.docx` (Master Prompt + phase plan; phase prompts are in it — read them there). Current state: `REPORT.md`.
 
 ## Phase discipline
 - Do ONLY the phase the user sends, fully working, then stop and report. Never start the next phase unasked.
-- Phase 0 (audit + foundation) is done. Next: Phase 1 (menu shell).
+- Phases 0 (audit + foundation) and 1 (menu shell) are done. Next: Phase 2 (court + movement). Reports: `REPORT.md` (latest), `reports/`.
 - Each phase delivers: the .sb3, readable extension source, real 640x480 screenshots, changelog, test list with results, known issues (update `REPORT.md`).
 
 ## HARD RULES (every phase)
@@ -25,14 +25,17 @@ Style: 2K layout/flow (top tabs, tile grid, bottom hint bar) but no NBA/2K logos
 
 ## Old build
 `reference/Heat_Hoops_MyCOURT.sb3` (65 MB) is a PARTS LIBRARY only. Never patch it or build on it. Reuse data/art only after checking it is clean and fast, and report what was reused and why.
-(Not in git: too large. Download it from the user's Drive folder if needed.)
+(Not in git: 65 MB, over GitHub's and the Drive connector's limits; the user can't move it. Phase 4 needs its teams/rosters — ask the user for an export of that data then, or extract what they can share.)
 
 ## Layout
-- `gen/build.py` — generates the .sb3 from scratch (source of truth; never hand-edit the .sb3).
+- `gen/build.py` — generates the .sb3 from scratch (source of truth; never hand-edit the .sb3). Holds the DATA files (menus, options, controls, court...) and all art (vector SVG, pre-rendered labels).
+- `gen/fonts/scratch-sans-serif.woff2` — Scratch's Noto Sans (OFL), used to measure text at build time.
 - `ext/hh2k_core.js` — core extension: input layer, frame meter, save system, data files. Embedded by build.py.
+- `ext/hh2k_menu.js` — menu engine, pasted into the core at the `//@@MENU@@` marker (shares its state). Produces a draw list; the HUD sprite is the only renderer.
 - `test/pack.js` — packages an .sb3 to HTML with `@turbowarp/packager`.
-- `test/run_tests.py` — builds, packages to `test/index.html`, then runs Playwright tests in Chromium; writes `test/results.json` + screenshots.
-- `out/` — build output.
+- `test/run_tests.py` — builds, packages to `test/index.html`, then runs the Phase 0 Playwright tests; writes `test/results.json`.
+- `test/run_phase1.py` — Phase 1 menu tests on the same `test/index.html` (`--build` to rebuild first); writes `test/results_phase1.json` + `test/shots/`.
+- `out/` — build output; keep each phase's .sb3 (and packaged .html, so the user can play without a terminal) as a checkpoint.
 
 ## Workflow
 Setup (once): `npm i` (installs @turbowarp/packager) and `pip install playwright`.
@@ -41,6 +44,15 @@ Browser: the tests use `/opt/pw-browsers/chromium` if present, else `/usr/bin/go
 Build + test:
 ```
 python3 gen/build.py out/Heat_Hoops_2K_Phase0.sb3   # build only
-python3 test/run_tests.py                            # build + package + test (use --no-build to reuse test/index.html)
+python3 test/run_tests.py                            # build + package + Phase 0 tests (--no-build reuses test/index.html)
+python3 test/run_phase1.py                           # Phase 1 tests on that package
 ```
-Phase 0 baseline: 29/29 pass. Every phase must keep earlier tests passing and add its own.
+Baseline: Phase 0 29/29, Phase 1 74/74. Every phase must keep earlier tests passing and add its own (`test/run_phaseN.py`).
+Update `build.py`'s output name and the tests' SB3 path to the new phase. Look at the screenshots yourself before reporting.
+
+## Engine conventions (Phase 1+)
+- Add screens/settings as rows in `DATA menus` / `DATA options`; build.py pre-renders their labels. A test fails if the engine asks for a label that wasn't rendered.
+- Costume names are `key@width`; the engine resolves keys to numbers once at load. Never look up costumes by name at runtime.
+- Measure text with `text_w()` (real font), never estimate.
+- All costumes are pre-warmed on the first (splash) frame, so new screens don't stall.
+- Same-frame rule: frameStep (input) -> menuUpdate -> hudDirty/render -> stamp, inside one VM frame. Tests check `lastActFrame == lastDrawDoneFrame`.

@@ -1,4 +1,4 @@
-// HEAT HOOPS 2K - Core extension (Phase 0)
+// HEAT HOOPS 2K - Core extension (Phase 0 foundation + Phase 1 menu engine)
 // Jockstar Games. Readable source. Unsandboxed TurboWarp extension.
 //
 // WHY THIS EXTENSION EXISTS (Rule 5)
@@ -12,6 +12,11 @@
 //     exists for that; without this extension the game runs with saves off and says so.
 //  3. Frame meter: performance.now() frame timing (Scratch's timer is 1-frame coarse).
 //  4. Data files: parsed ONCE at load into maps, so game code never parses strings per frame.
+//  5. Menu engine (Phase 1, ext/hh2k_menu.js, pasted in at build time): one data-driven state machine for
+//     every screen (back stack, remembered focus, key repeat, mouse hit-tests). It outputs a draw list of
+//     costume numbers; the HUD sprite still does all drawing with pen stamps. Reason it is JS, not blocks:
+//     it must read the same-frame input state above, and a Scratch version would need list searches per
+//     frame to walk the menu table. Measured cost: see REPORT.md (menu update + draw list, us per frame).
 // Per-frame cost: one tick() call = 1 getGamepads() + a few array ops (benchmark in TESTS.md).
 (function (Scratch) {
   'use strict';
@@ -73,7 +78,8 @@
   let device = 0; // 0 keyboard, 1 controller
   let padName = '';
   let prevButtons = [];
-  let rebindTarget = -1; let rebindArmed = false;
+  let rebindTarget = -1; let rebindArmed = false; let rebindDev = -1; let rebindT0 = 0; // dev: -1 any, 0 key, 1 pad
+  let frameId = 0; let anyHitNow = false; let padAnyDown = false;
   let meterOn = true; let dirty = true;
   let lastKeyHit = '';
 
@@ -108,21 +114,21 @@
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
   function frameStep() {
-    const t = now();
+    const t = now(); frameId++;
     if (lastT) {
       const dt = t - lastT; frames++; winSum += dt; if (dt > winWorst) winWorst = dt;
       if (t - winStart >= 500) {
         const nf = Math.round(frames * 1000 / (t - winStart));
         const na = Math.round(winSum / frames * 10) / 10, nw = Math.round(winWorst * 10) / 10;
         if (nf !== fps || na !== avgMs || nw !== worstMs) { fps = nf; avgMs = na; worstMs = nw; if (meterOn) dirty = true; }
-        frames = 0; winSum = 0; winWorst = 0; winStart = t;
+        frames = 0; winSum = 0; winWorst = 0; winStart = t; meterWindow();
       }
     } else winStart = t;
     lastT = t;
 
     // F-keys handled by the layer itself (debug keys, not rebindable)
     if (keyHitSinceTick.has('F3')) { meterOn = !meterOn; dirty = true; }
-    if (keyHitSinceTick.has('F4')) { rebindTarget = IDX.SHOOT; rebindArmed = false; dirty = true; }
+    if (keyHitSinceTick.has('F4')) startRebind(IDX.SHOOT, -1);
     if (keyHitSinceTick.has('F2')) { resetBindings(); saveControls(); rebindTarget = -1; dirty = true; }
 
     const pad = readPads();
@@ -134,15 +140,19 @@
     // rebind mode: next NEW key or button becomes the binding for the target action
     if (rebindTarget >= 0) {
       if (!rebindArmed) { rebindArmed = true; }
+      else if (t - rebindT0 > 5000) { finishRebind(); }               // nothing pressed for 5 s: cancel, keep old binding
       else {
         let k = null; keyHitSinceTick.forEach(c => { if (!k && !/^F[234]$/.test(c)) k = c; });
         let b = -1; for (let i = 0; i < btns.length; i++) if (btns[i] && !prevButtons[i]) { b = i; break; }
-        if (k) { bindKeys[rebindTarget] = [k]; finishRebind(); }
-        else if (b >= 0) { bindBtns[rebindTarget] = [b]; finishRebind(); }
+        if (k && rebindDev !== 1) { bindKeys[rebindTarget] = [k]; finishRebind(); }
+        else if (b >= 0 && rebindDev !== 0) { bindBtns[rebindTarget] = [b]; finishRebind(); }
       }
     }
 
     let anyKey = keyDown.size > 0 || keyHitSinceTick.size > 0;
+    anyHitNow = false; keyHitSinceTick.forEach(c => { if (!/^F\d+$/.test(c)) anyHitNow = true; });
+    for (let i = 0; i < btns.length; i++) if (btns[i] && !prevButtons[i]) anyHitNow = true;
+    padAnyDown = btns.some(x => x);
     let anyPad = btns.some(x => x) || axes.some(v => Math.abs(v) > DEADZONE);
     if (anyPad && device !== 1) { device = 1; dirty = true; }
     else if (anyKey && !anyPad && device !== 0) { device = 0; dirty = true; }
@@ -162,7 +172,8 @@
 
     const h = []; for (let i = 0; i < N; i++) if (down[i] || hit[i]) h.push(i);
     const sig = h.join(',');
-    if (sig !== heldSig) { held = h; heldSig = sig; dirty = true; }
+    if (sig !== heldSig) { held = h; heldSig = sig; }
+    if (ready) menuUpdate();
   }
   // The Scratch sequencer re-runs yielding loops many times per frame when nothing requested a redraw.
   // tick() asks for a redraw so the HUD loop runs ONCE per frame instead of spinning (measured: see TESTS.md).
@@ -174,7 +185,8 @@
     if (!sampledThisFrame) { sampledThisFrame = true; frameStep(); }
     runtime.requestRedraw();
   }
-  function finishRebind() { rebindTarget = -1; rebindArmed = false; saveControls(); dirty = true; }
+  function startRebind(i, dev) { rebindTarget = i; rebindDev = dev; rebindArmed = false; rebindT0 = now(); dirty = true; }
+  function finishRebind() { rebindTarget = -1; rebindArmed = false; rebindDev = -1; saveControls(); swallow = true; dirty = true; }
 
   // ---------------- SAVE SYSTEM (versioned, shared by all modes) ----------------
   const SAVE_KEY = 'HeatHoops2K-Save';
@@ -263,10 +275,12 @@
   let ready = false;
   function init() {
     if (ready) return; ready = true;
-    loadControls(); loadData(); loadSave();
+    loadControls(); loadData(); loadSave(); menuInit();
     const sys = section('system'); sys.boots = (+sys.boots || 0) + 1; const loadStatus = saveStatus; if (writeSave()) saveStatus = loadStatus;
     dirty = true;
   }
+
+//@@MENU@@
 
   class HH2KCore {
     getInfo() {
@@ -298,6 +312,16 @@
           { opcode: 'saveOk', blockType: 'Boolean', text: 'save ok?' },
           { opcode: 'legacyFound', blockType: 'Boolean', text: 'old Heat Hoops save found?' },
           { opcode: 'data', blockType: 'reporter', text: 'data [F] [K] [P]', arguments: { F: { type: 'string', defaultValue: 'court' }, K: { type: 'string', defaultValue: 'length_ft' }, P: { type: 'string', defaultValue: 'value' } } },
+          { opcode: 'drawCount', blockType: 'reporter', text: 'draw count' },
+          { opcode: 'drawC', blockType: 'reporter', text: 'draw costume # [I]', arguments: { I: { type: 'number', defaultValue: 1 } } },
+          { opcode: 'drawX', blockType: 'reporter', text: 'draw x # [I]', arguments: { I: { type: 'number', defaultValue: 1 } } },
+          { opcode: 'drawY', blockType: 'reporter', text: 'draw y # [I]', arguments: { I: { type: 'number', defaultValue: 1 } } },
+          { opcode: 'backdrop', blockType: 'reporter', text: 'backdrop #' },
+          { opcode: 'sfx', blockType: 'reporter', text: 'take sound #' },
+          { opcode: 'sfxVol', blockType: 'reporter', text: 'sound volume' },
+          { opcode: 'redrawBegin', blockType: 'command', text: 'redraw begin' },
+          { opcode: 'redrawEnd', blockType: 'command', text: 'redraw end' },
+          { opcode: 'warming', blockType: 'Boolean', text: 'warm-up redraw?' },
           { opcode: 'dataCount', blockType: 'reporter', text: 'data [F] rows', arguments: { F: { type: 'string', defaultValue: 'teams' } } },
         ],
         menus: { acts: { acceptReporters: true, items: acts } },
@@ -311,11 +335,21 @@
     heldCount() { return held.length; }
     heldIndex({ I }) { const v = held[(I | 0) - 1]; return v === undefined ? 0 : v + 1; }
     device() { return device; }
-    hudDirty() { const d = dirty; dirty = false; return d; }
+    hudDirty() { const d = dirty; dirty = false; if (d) render(); return d; }
+    drawCount() { return DN; }
+    drawC({ I }) { return DC[(I | 0) - 1] || 1; }
+    drawX({ I }) { return DX[(I | 0) - 1] || 0; }
+    drawY({ I }) { return DY[(I | 0) - 1] || 0; }
+    backdrop() { return BG; }
+    sfx() { const n = sfxPending; sfxPending = 0; return n; }
+    sfxVol() { return sfxVolume(); }
+    redrawBegin() { redrawBegin(); }
+    redrawEnd() { redrawEnd(); }
+    warming() { return warm; }
     meterOn() { return meterOn; }
     rebinding() { return rebindTarget >= 0; }
     fps() { return fps; } avgMs() { return avgMs; } worstMs() { return worstMs; }
-    rebind({ A }) { const i = IDX[A]; if (i >= 0) { rebindTarget = i; rebindArmed = false; dirty = true; } }
+    rebind({ A }) { const i = IDX[A]; if (i >= 0) startRebind(i, -1); }
     resetControls() { resetBindings(); saveControls(); dirty = true; }
     binding({ A }) { const i = IDX[A]; if (i === undefined) return ''; return bindKeys[i].join('/') + ' | ' + bindBtns[i].map(b => 'B' + b).join('/'); }
     saveGet({ S, K }) { const v = section(String(S))[String(K)]; return v === undefined ? '' : v; }
@@ -328,6 +362,12 @@
     dataCount({ F }) { const f = DATA[String(F)]; return f ? f.count : 0; }
   }
   // test hook (read-only handle for automated tests)
-  globalThis.__HH2K = { ACTIONS, IDX, get save() { return save; }, writeSave, loadSave, tick, get status() { return saveStatus; }, get fps() { return fps; }, get avgMs() { return avgMs; }, get worstMs() { return worstMs; }, get device() { return device; }, get meterOn() { return meterOn; }, frameStep, get loops() { return loops; }, binding: i => bindKeys[i].concat(bindBtns[i].map(b => 'B' + b)), get held() { return held; }, DATA };
+  globalThis.__HH2K = { ACTIONS, IDX, get save() { return save; }, writeSave, loadSave, tick, get status() { return saveStatus; }, get fps() { return fps; }, get avgMs() { return avgMs; }, get worstMs() { return worstMs; }, get device() { return device; }, get meterOn() { return meterOn; }, frameStep, get loops() { return loops; }, binding: i => bindKeys[i].concat(bindBtns[i].map(b => 'B' + b)), get held() { return held; }, DATA,
+    menu: { get stack() { return stack.map(e => e.id); }, get top() { return top(); }, mem, get frameId() { return frameId; },
+      get lastActFrame() { return lastActFrame; }, get lastDrawFrame() { return lastDrawFrame; }, get lastDrawDoneFrame() { return lastDrawDoneFrame; },
+      get missing() { return Array.from(missing); }, get warmMs() { return warmMs; }, get drawWorstAll() { return drawWorstAll; }, resetDrawWorst: () => { drawWorstAll = 0; }, get drawCount() { return DN; }, get backdrop() { return BG; }, get rebinding() { return rebindTarget; },
+      draw: () => Array.from({ length: DN }, (_, i) => [DC[i], DX[i], DY[i]]), costumeKey: n => Object.keys(COS).find(k => COS[k].n === n),
+      optIndex, SCREENS, get hot() { return HOT.length; }, menuUpdateCost: () => { const t0 = now(); for (let i = 0; i < 1000; i++) menuUpdate(); return (now() - t0); },
+      renderCost: () => { const t0 = now(); for (let i = 0; i < 200; i++) render(); return (now() - t0) / 200; } } };
   Scratch.extensions.register(new HH2KCore());
 })(Scratch);

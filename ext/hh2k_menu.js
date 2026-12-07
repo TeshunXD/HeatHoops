@@ -1,0 +1,494 @@
+  // ===================== MENU ENGINE (Phase 1) =====================
+  // This file is pasted into hh2k_core.js by gen/build.py (at the //@@MENU@@ marker), so it shares the
+  // input layer's state directly (down/hit arrays, bindings, device, save, DATA).
+  //
+  // ONE engine runs every screen. Screens come from "DATA menus", settings from "DATA options",
+  // control names from "DATA controls". Adding a screen = adding a data row (plus its labels, which
+  // gen/build.py pre-renders from the same rows).
+  //
+  // Output: a DRAW LIST (costume number, x, y). The HUD sprite pen-stamps it in one pass, and only when
+  // something changed (dirty flag). Every costume key is resolved to a costume NUMBER once at load,
+  // so nothing looks up a costume by name or parses a string while the menus run.
+  //
+  // Same-frame rule: frameStep() samples input -> menuUpdate() changes state and sets dirty ->
+  // the HUD's "hud changed?" builds the draw list and the HUD stamps it, all inside ONE VM frame.
+
+  let COS = {};                        // costume key -> { n: costume number, w: width in px }
+  const missing = new Set();           // keys the engine asked for that the build did not render (tested: must stay empty)
+  function loadCostumes() {
+    const t = runtime.targets.find(x => x.isOriginal && !x.isStage && x.sprite && x.sprite.name === 'HUD');
+    if (!t) return;
+    COS = {};
+    t.sprite.costumes.forEach((c, i) => {
+      const k = c.name.lastIndexOf('@');
+      const key = k < 0 ? c.name : c.name.slice(0, k);
+      COS[key] = { n: i + 1, w: k < 0 ? 0 : +c.name.slice(k + 1) };
+    });
+  }
+
+  // ---------- draw list ----------
+  const MAXD = 600;
+  const DC = new Float64Array(MAXD), DX = new Float64Array(MAXD), DY = new Float64Array(MAXD);
+  let DN = 0, BG = 1;
+  function S(key, x, y) {
+    const c = COS[key];
+    if (!c) { missing.add(key); return 0; }
+    if (DN < MAXD) { DC[DN] = c.n; DX[DN] = Math.round(x); DY[DN] = Math.round(y); DN++; }
+    return c.w;
+  }
+  function W(key) { const c = COS[key]; return c ? c.w : 0; }
+
+  // ---------- data ----------
+  const SCREENS = {}, OPTS = {}, CTRL_LABEL = [];
+  function buildScreens() {
+    const f = DATA.menus;
+    if (f) for (const id in f.rows) {
+      const r = f.rows[id];
+      const items = String(r.items || '').split(';').filter(Boolean).map(s => {
+        if (s.indexOf('opt:') === 0) return { opt: s.slice(4), label: '' };
+        const k = s.indexOf('>');
+        return k < 0 ? { label: s, action: '' } : { label: s.slice(0, k), action: s.slice(k + 1) };
+      });
+      SCREENS[id] = { id, title: r.title || '', kind: r.kind || '', items, back: r.back || '' };
+    }
+    const o = DATA.options;
+    if (o) for (const k in o.rows) {
+      const r = o.rows[k];
+      OPTS[k] = { key: k, label: r.label, values: String(r.values).split(';'), def: +r.default || 0 };
+    }
+    for (const id in SCREENS) for (const it of SCREENS[id].items) if (it.opt && OPTS[it.opt]) it.label = OPTS[it.opt].label;
+    const c = DATA.controls;
+    for (let i = 0; i < N; i++) CTRL_LABEL[i] = (c && c.rows[ACTIONS[i][0]]) ? c.rows[ACTIONS[i][0]].label : ACTIONS[i][0];
+  }
+
+  // ---------- settings (save section "settings", shared by every mode) ----------
+  function optIndex(key) {
+    const o = OPTS[key]; if (!o) return 0;
+    const v = section('settings')[key];
+    const n = (v === undefined || v === '') ? o.def : (v | 0);
+    return Math.max(0, Math.min(o.values.length - 1, n));
+  }
+  function setOpt(key, i) {
+    const o = OPTS[key]; if (!o) return;
+    i = Math.max(0, Math.min(o.values.length - 1, i));
+    if (i === optIndex(key)) return false;
+    section('settings')[key] = i; writeSave(); dirty = true; return true;
+  }
+  const reducedMotion = () => optIndex('reduced_motion') === 1;
+  function sfxVolume() { return Math.round(optIndex('vol_master') * optIndex('vol_sfx')); } // 0..10 x 0..10 -> 0..100
+
+  // ---------- screen stack + per-screen memory ----------
+  let stack = [];
+  const mem = {};
+  function memOf(id) { return mem[id] || (mem[id] = { focus: 0, scroll: 0, tab: 0, col: 0 }); }
+  const top = () => stack[stack.length - 1];
+  let sfxPending = 0;
+  function sfx(n) { sfxPending = n; }
+  function go(id, extra) { stack.push(Object.assign({ id }, extra || {})); dirty = true; }
+  function back() {
+    const s = top(); if (!s) return;
+    if (stack.length > 1) { stack.pop(); sfx(3); dirty = true; return; }
+    const b = SCREENS[s.id] && SCREENS[s.id].back;
+    if (b) { stack = [{ id: b }]; sfx(3); dirty = true; }
+  }
+  function toTitle() { stack = [{ id: 'title' }]; dirty = true; }
+  function selectProfile(n) {
+    const p = section('profiles');
+    if (!p['p' + n]) p['p' + n] = Date.now();   // create: never overwrites an existing profile
+    p.active = n; p['p' + n + '_last'] = Date.now();
+    writeSave(); go('home');
+  }
+  function runAction(it) {
+    const a = it.action || '';
+    sfx(2);
+    if (a.indexOf('go:') === 0) go(a.slice(3));
+    else if (a.indexOf('soon:') === 0) go('soon', { label: it.label, phase: a.slice(5) });
+    else if (a.indexOf('profile:') === 0) selectProfile(+a.slice(8));
+    else if (a === 'resume') { stack.pop(); dirty = true; }
+    else if (a === 'quit') toTitle();
+    else if (a === 'reset') { resetBindings(); saveControls(); dirty = true; }
+  }
+
+  // ---------- held-direction repeat: 300 ms, then every 90 ms ----------
+  const repAt = new Float64Array(N);
+  let T = 0;
+  function rep(name) {
+    const i = IDX[name];
+    if (hit[i]) { repAt[i] = T + 300; return true; }
+    if (down[i] && T >= repAt[i]) { repAt[i] = Math.max(repAt[i] + 90, T - 45); return true; }
+    return false;
+  }
+  const pressed = name => !!hit[IDX[name]];
+
+  // ---------- mouse ----------
+  let HOT = [];                       // clickable rects built by the last render
+  let pmx = NaN, pmy = NaN, pmd = false;
+  // A click shorter than one frame never shows up as "mouse down" when the frame samples it,
+  // so a press on the stage canvas is latched here (same idea as keyboard taps).
+  let clickLatched = false;
+  if (typeof document !== 'undefined') document.addEventListener('mousedown', e => { if (e.target && e.target.tagName === 'CANVAS') clickLatched = true; }, true);
+  function mouseStep() {
+    const m = runtime.ioDevices && runtime.ioDevices.mouse; if (!m) return;
+    const mx = m.getScratchX(), my = m.getScratchY(), md = m.getIsDown();
+    const moved = mx !== pmx || my !== pmy, click = (md && !pmd) || clickLatched;
+    clickLatched = false;
+    const first = isNaN(pmx);
+    pmx = mx; pmy = my; pmd = md;
+    if (first || (!moved && !click)) return;
+    for (let i = HOT.length - 1; i >= 0; i--) {
+      const h = HOT[i];
+      if (mx < h.x0 || mx > h.x1 || my < h.y0 || my > h.y1) continue;
+      if (click && h.c) { h.c(mx, my); return; }
+      if (moved && h.h) { h.h(); return; }
+      return;
+    }
+  }
+
+  // ---------- grid geometry (home tabs): 4 cols x 3 rows, tile 0 is the 2x2 hero ----------
+  const GX0 = -306, GW = 145, GG = 8, GY0 = 178, GH = 118;
+  function cell(c, r, cw, ch) {
+    const w = cw * GW + (cw - 1) * GG, h = ch * GH + (ch - 1) * GG;
+    const l = GX0 + c * (GW + GG), t = GY0 - r * (GH + GG);
+    return { x: l + w / 2, y: t - h / 2, w, h, l, t, b: t - h, hero: cw === 2 };
+  }
+  const SMALL_CELLS = [[2, 0], [3, 0], [2, 1], [3, 1], [0, 2], [1, 2], [2, 2], [3, 2]];
+  const GRID = [cell(0, 0, 2, 2)].concat(SMALL_CELLS.map(([c, r]) => cell(c, r, 1, 1)));
+  function gridMove(n, f, dir) {
+    if (dir === 'L') return (f - 1 + n) % n;      // left/right walk the tiles in order and wrap rows
+    if (dir === 'R') return (f + 1) % n;
+    const a = GRID[f]; let best = f, bs = 1e9;
+    for (let i = 0; i < n; i++) {
+      const b = GRID[i], dy = b.y - a.y;
+      if (dir === 'U' ? dy <= 1 : dy >= -1) continue;
+      const s = Math.abs(dy) + 2 * Math.abs(b.x - a.x);
+      if (s < bs) { bs = s; best = i; }
+    }
+    return best;
+  }
+  const PROF_X = [-200, 0, 200];
+  const LIST_VIS = 8, REMAP_VIS = 9;
+
+  // ---------- focus slide (120 ms ease-out; instant with reduced motion) ----------
+  const slides = {}; let animating = false;
+  function slide(name, owner, x, y) {
+    const t = now(); let s = slides[name];
+    if (!s || s.owner !== owner || reducedMotion()) s = slides[name] = { owner, fx: x, fy: y, tx: x, ty: y, t0: -1e9 };
+    else if (s.tx !== x || s.ty !== y) { const p = slidePos(s, t); s.fx = p[0]; s.fy = p[1]; s.tx = x; s.ty = y; s.t0 = t; }
+    const p = slidePos(s, t); if (p[2] < 1) animating = true; return p;
+  }
+  function slidePos(s, t) {
+    const k = Math.min(1, (t - s.t0) / 120), e = 1 - Math.pow(1 - k, 3);
+    return [s.fx + (s.tx - s.fx) * e, s.fy + (s.ty - s.fy) * e, k];
+  }
+
+  // ---------- per-frame update ----------
+  let splashT0 = 0, blinkOn = true, blinkT = 0, animDirty = false;
+  let lastActFrame = -1, lastDrawFrame = -1, lastDrawDoneFrame = -1;
+  let swallow = false;                // after a rebind, ignore menu input until everything is released
+
+  function menuUpdate() {
+    T = now();
+    if (animDirty) { animDirty = false; dirty = true; }
+    const s = top(); if (!s) return;
+    const scr = SCREENS[s.id] || { kind: s.id, items: [] };
+    if (rebindTarget >= 0) return;                         // the rebind owns input
+    if (swallow) { if (keyDown.size === 0 && !padAnyDown) swallow = false; else return; }
+    const wasDirty = dirty; dirty = false;                 // anything below that sets dirty = this frame's input changed the screen
+    mouseStep();
+    switch (scr.kind) {
+      case 'splash':
+        if (anyHitNow || T - splashT0 > 1800) { stack = [{ id: 'title' }]; dirty = true; }
+        break;
+      case 'title':
+        if (!reducedMotion() && T - blinkT >= 530) { blinkT = T; blinkOn = !blinkOn; dirty = true; }
+        if (reducedMotion() && !blinkOn) { blinkOn = true; dirty = true; }
+        if (pressed('CONFIRM') || pressed('PAUSE')) { sfx(2); go('profiles'); }
+        break;
+      case 'profiles': {
+        const m = memOf(s.id);
+        if (rep('MENU_LEFT')) { m.focus = (m.focus + 2) % 3; sfx(1); dirty = true; }
+        else if (rep('MENU_RIGHT')) { m.focus = (m.focus + 1) % 3; sfx(1); dirty = true; }
+        else if (pressed('CONFIRM')) runAction(scr.items[m.focus]);
+        else if (pressed('BACK')) back();
+        else if (pressed('PAUSE')) { sfx(2); go('pause'); }
+        break;
+      }
+      case 'tabs': {
+        const m = memOf(s.id), tabs = scr.items;
+        if (rep('TAB_LEFT')) { m.tab = (m.tab - 1 + tabs.length) % tabs.length; sfx(1); dirty = true; break; }
+        if (rep('TAB_RIGHT')) { m.tab = (m.tab + 1) % tabs.length; sfx(1); dirty = true; break; }
+        const tab = SCREENS[tabs[m.tab].label]; if (!tab) break;
+        const tm = memOf(tab.id), n = Math.min(tab.items.length, GRID.length);
+        const d = rep('MENU_LEFT') ? 'L' : rep('MENU_RIGHT') ? 'R' : rep('MENU_UP') ? 'U' : rep('MENU_DOWN') ? 'D' : '';
+        if (d) { const f = gridMove(n, tm.focus, d); if (f !== tm.focus) { tm.focus = f; sfx(1); dirty = true; } }
+        else if (pressed('CONFIRM')) runAction(tab.items[tm.focus]);
+        else if (pressed('BACK')) back();
+        else if (pressed('PAUSE')) { sfx(2); go('pause'); }
+        break;
+      }
+      case 'list': {
+        const m = memOf(s.id), n = scr.items.length;
+        if (rep('MENU_UP')) { if (m.focus > 0) { m.focus--; sfx(1); dirty = true; } }
+        else if (rep('MENU_DOWN')) { if (m.focus < n - 1) { m.focus++; sfx(1); dirty = true; } }
+        else if (rep('MENU_LEFT')) { const it = scr.items[m.focus]; if (it.opt && setOpt(it.opt, optIndex(it.opt) - 1)) sfx(1); }
+        else if (rep('MENU_RIGHT')) { const it = scr.items[m.focus]; if (it.opt && setOpt(it.opt, optIndex(it.opt) + 1)) sfx(1); }
+        else if (pressed('CONFIRM')) {
+          const it = scr.items[m.focus];
+          if (it.opt) { const o = OPTS[it.opt]; setOpt(it.opt, (optIndex(it.opt) + 1) % o.values.length); sfx(2); }
+          else runAction(it);
+        }
+        else if (pressed('BACK')) back();
+        else if (pressed('PAUSE')) { sfx(2); go('pause'); }
+        keepVisible(m, n, LIST_VIS);
+        break;
+      }
+      case 'remap': {
+        const m = memOf(s.id), n = N + 1;
+        if (rep('MENU_UP')) { if (m.focus > 0) { m.focus--; sfx(1); dirty = true; } }
+        else if (rep('MENU_DOWN')) { if (m.focus < n - 1) { m.focus++; sfx(1); dirty = true; } }
+        else if (rep('MENU_LEFT') || rep('MENU_RIGHT')) { m.col = m.col ? 0 : 1; sfx(1); dirty = true; }
+        else if (pressed('CONFIRM')) {
+          sfx(2);
+          if (m.focus < N) startRebind(m.focus, m.col); else { resetBindings(); saveControls(); }
+          dirty = true;
+        }
+        else if (pressed('BACK')) back();
+        else if (pressed('PAUSE')) { sfx(2); go('pause'); }
+        keepVisible(m, n, REMAP_VIS);
+        break;
+      }
+      case 'soon':
+        if (pressed('BACK') || pressed('CONFIRM')) back();
+        else if (pressed('PAUSE')) { sfx(2); go('pause'); }
+        break;
+      case 'pause': {
+        const m = memOf(s.id), n = scr.items.length;
+        if (rep('MENU_UP')) { m.focus = (m.focus - 1 + n) % n; sfx(1); dirty = true; }
+        else if (rep('MENU_DOWN')) { m.focus = (m.focus + 1) % n; sfx(1); dirty = true; }
+        else if (pressed('CONFIRM')) runAction(scr.items[m.focus]);
+        else if (pressed('BACK') || pressed('PAUSE')) back();
+        break;
+      }
+    }
+    if (dirty) lastActFrame = frameId;
+    dirty = dirty || wasDirty;
+  }
+  function keepVisible(m, n, vis) {
+    const old = m.scroll;
+    if (m.focus < m.scroll) m.scroll = m.focus;
+    if (m.focus >= m.scroll + vis) m.scroll = m.focus - vis + 1;
+    m.scroll = Math.max(0, Math.min(Math.max(0, n - vis), m.scroll));
+    if (m.scroll !== old) dirty = true;
+  }
+
+  // ---------- rendering (builds the draw list; runs only when dirty) ----------
+  function chipKey(a, dev) {
+    const i = IDX[a]; if (i === undefined) return 'k:?';
+    if ((dev === undefined ? device : dev) === 1) {
+      const b = bindBtns[i][0];
+      if (b !== undefined && COS['p:' + b]) return 'p:' + b;
+      const ax = bindAxes[i][0];
+      if (ax) return ax[0] < 2 ? 'p:ls' : 'p:rs';
+      return 'p:-';
+    }
+    const k = bindKeys[i][0];
+    return k === undefined ? 'k:-' : COS['k:' + k] ? 'k:' + k : 'k:?';
+  }
+  const HINTS = {
+    profiles: [[['CONFIRM'], 'SELECT'], [['BACK'], 'BACK'], [['PAUSE'], 'OPTIONS']],
+    tabs: [[['CONFIRM'], 'SELECT'], [['BACK'], 'BACK'], [['TAB_LEFT', 'TAB_RIGHT'], 'TABS'], [['PAUSE'], 'OPTIONS']],
+    list: [[['MENU_UP', 'MENU_DOWN'], 'MOVE'], [['MENU_LEFT', 'MENU_RIGHT'], 'CHANGE'], [['BACK'], 'BACK'], [['PAUSE'], 'OPTIONS']],
+    remap: [[['CONFIRM'], 'REBIND'], [['MENU_LEFT', 'MENU_RIGHT'], 'COLUMN'], [['BACK'], 'BACK'], [['PAUSE'], 'OPTIONS']],
+    soon: [[['BACK'], 'BACK'], [['PAUSE'], 'OPTIONS']],
+    pause: [[['CONFIRM'], 'SELECT'], [['BACK'], 'RESUME']],
+  };
+  function drawHints(kind) {
+    if (rebindTarget >= 0) { S('hint:WAITING FOR INPUT  ·  5 S TO CANCEL', -304, -222); return; }
+    let x = -304;
+    for (const [acts, label] of HINTS[kind] || []) {
+      const x0 = x;
+      for (const a of acts) { const k = chipKey(a), w = W(k); S(k, x + w / 2, -222); x += w + 4; }
+      x += 4; x += S('hint:' + label, x, -222);
+      if (acts[0] === 'BACK') HOT.push({ x0, x1: x, y0: -238, y1: -206, c: () => back() });
+      x += 22;
+    }
+  }
+  // Warm-up: the renderer rasterizes an SVG the first time it is stamped (measured 10-16 ms for a new
+  // screen's labels). So the very first redraw, under the splash, stamps every costume once; pen clear
+  // then wipes them. After that no screen pays a first-use cost.
+  let warm = true, warmMs = 0, drawWorstAll = 0;
+  function render() {
+    DN = 0; HOT = []; animating = false;
+    if (warm) {
+      for (const k in COS) if (DN < MAXD) { DC[DN] = COS[k].n; DX[DN] = 0; DY[DN] = 0; DN++; }
+      BG = 2; lastDrawFrame = frameId; return;
+    }
+    const s = top();
+    if (s) {
+      const scr = SCREENS[s.id] || { kind: s.id };
+      if (scr.kind === 'pause' && stack.length > 1) { drawScreen(stack[stack.length - 2], true); drawPause(s, scr); }
+      else drawScreen(s, false);
+      drawHints(scr.kind);
+    }
+    if (meterOn) drawMeter();
+    if (animating) animDirty = true;
+    lastDrawFrame = frameId;
+  }
+  function drawScreen(s, under) {
+    const scr = SCREENS[s.id] || { kind: s.id, items: [] };
+    const hot = under ? () => {} : h => HOT.push(h);
+    switch (scr.kind) {
+      case 'splash': BG = 2; break;
+      case 'title': {
+        BG = 3;
+        if (blinkOn) {
+          const ck = chipKey('CONFIRM'), w1 = W('ps:PRESS'), w2 = W(ck), x = -(w1 + 10 + w2) / 2;
+          S('ps:PRESS', x, -150); S(ck, x + w1 + 10 + w2 / 2, -150);
+        }
+        S('ver:PHASE 1  ·  MENU SHELL', 304, -228);
+        hot({ x0: -320, x1: 320, y0: -240, y1: 240, c: () => { sfx(2); go('profiles'); } });
+        break;
+      }
+      case 'profiles': {
+        BG = 4; S('ttl:' + scr.title, -300, 204);
+        const m = memOf(s.id), p = section('profiles');
+        for (let i = 0; i < 3; i++) {
+          const x = PROF_X[i];
+          S('prof:bg', x, 0);
+          S('pn:' + scr.items[i].label, x, 60);
+          S('subm:' + (p['p' + (i + 1)] ? 'CONTINUE' : 'NEW PROFILE'), x, 22);
+          if (p.active === i + 1) S('subm:LAST USED', x, 0);
+          hot({ x0: x - 90, x1: x + 90, y0: -120, y1: 120, h: () => { if (m.focus !== i) { m.focus = i; sfx(1); dirty = true; } }, c: () => { m.focus = i; runAction(scr.items[i]); } });
+        }
+        const f = slide('focus', s.id, PROF_X[m.focus], 0); S('frame:prof', f[0], f[1]);
+        break;
+      }
+      case 'tabs': {
+        BG = 4;
+        const m = memOf(s.id), tabs = scr.items;
+        const lk = chipKey('TAB_LEFT'), rk = chipKey('TAB_RIGHT');
+        S(lk, -306 + W(lk) / 2, 204); S(rk, 306 - W(rk) / 2, 204);
+        let total = 0; for (const t of tabs) total += W('tab:' + SCREENS[t.label].title);
+        const x0 = -300 + W(lk) + 8, x1 = 300 - W(rk) - 8, gap = Math.max(8, (x1 - x0 - total) / tabs.length);
+        let x = x0 + gap / 2, ux = 0;
+        tabs.forEach((t, i) => {
+          const title = SCREENS[t.label].title, w = W('tab:' + title);
+          S((i === m.tab ? 'tab:' : 'tabd:') + title, x + w / 2, 206);
+          if (i === m.tab) ux = x + w / 2;
+          hot({ x0: x - gap / 2, x1: x + w + gap / 2, y0: 186, y1: 224, c: () => { if (m.tab !== i) { m.tab = i; sfx(1); dirty = true; } } });
+          x += w + gap;
+        });
+        const tab = SCREENS[tabs[m.tab].label];
+        const u = slide('tabline', s.id, ux, 188); S('ul:' + tab.title, u[0], u[1]);
+        const tm = memOf(tab.id), n = Math.min(tab.items.length, GRID.length);
+        for (let i = 0; i < n; i++) {
+          const g = GRID[i], it = tab.items[i];
+          S((g.hero ? 'tile:hero:' : 'tile:small:') + m.tab, g.x, g.y);
+          if (g.hero) { S('feat:FEATURED', g.l + 14, g.t - 20); S('th:' + it.label, g.l + 14, g.b + 26); }
+          else S('tl:' + it.label, g.l + 10, g.b + 18);
+          hot({ x0: g.l, x1: g.l + g.w, y0: g.b, y1: g.t, h: () => { if (tm.focus !== i) { tm.focus = i; sfx(1); dirty = true; } }, c: () => { tm.focus = i; runAction(it); } });
+        }
+        const g = GRID[Math.min(tm.focus, n - 1)];
+        const f = slide('focus', s.id, g.x, g.y); S(g.hero ? 'frame:hero' : 'frame:small', f[0], f[1]);
+        break;
+      }
+      case 'list': {
+        BG = 4; S('ttl:' + scr.title, -300, 204);
+        const m = memOf(s.id), n = scr.items.length;
+        for (let r = 0; r < LIST_VIS && m.scroll + r < n; r++) {
+          const i = m.scroll + r, it = scr.items[i], y = 150 - r * 40, foc = i === m.focus;
+          S(foc ? 'rowbg:f' : 'rowbg', 0, y);
+          S('row:' + it.label, -265, y);
+          if (it.opt) {
+            const o = OPTS[it.opt], v = optIndex(it.opt);
+            S('val:' + o.values[v], 170, y);
+            if (foc) { if (v > 0) S('arrL', 80, y); if (v < o.values.length - 1) S('arrR', 260, y); }
+          } else S('arrR', 260, y);
+          hot({ x0: -280, x1: 280, y0: y - 18, y1: y + 18,
+            h: () => { if (m.focus !== i) { m.focus = i; sfx(1); dirty = true; } },
+            c: (mx) => { m.focus = i; dirty = true;
+              if (it.opt) { if (setOpt(it.opt, optIndex(it.opt) + (mx < 170 && mx > 60 ? -1 : 1))) sfx(1); }
+              else runAction(it); } });
+        }
+        if (m.scroll > 0) S('scr:up', 290, 172);
+        if (m.scroll + LIST_VIS < n) S('scr:down', 290, 150 - LIST_VIS * 40 + 22);
+        const f = slide('focus', s.id, 0, 150 - (m.focus - m.scroll) * 40); S('rowframe', f[0], f[1]);
+        break;
+      }
+      case 'remap': {
+        BG = 4; S('ttl:' + scr.title, -300, 204);
+        const m = memOf(s.id), n = N + 1;
+        S('colh:ACTION', -265, 170); S('colh:KEYBOARD', 90, 170); S('colh:CONTROLLER', 220, 170);
+        for (let r = 0; r < REMAP_VIS && m.scroll + r < n; r++) {
+          const i = m.scroll + r, y = 140 - r * 36, foc = i === m.focus;
+          S(foc ? 'rowbg:f' : 'rowbg', 0, y);
+          if (i < N) {
+            S('rs:' + CTRL_LABEL[i], -265, y);
+            for (let c = 0; c < 2; c++) {
+              const cx = c ? 220 : 90;
+              if (rebindTarget === i && rebindDev === c) S(c ? 'cellmsg:PRESS A BUTTON' : 'cellmsg:PRESS A KEY', cx, y);
+              else S(chipKey(ACTIONS[i][0], c), cx, y);
+            }
+          } else S('rs:RESET ALL TO DEFAULTS', -265, y);
+          hot({ x0: -280, x1: 280, y0: y - 16, y1: y + 16,
+            h: () => { if (m.focus !== i) { m.focus = i; sfx(1); dirty = true; } },
+            c: (mx) => { m.focus = i; m.col = mx > 155 ? 1 : 0; sfx(2); dirty = true;
+              if (i < N) startRebind(i, m.col); else { resetBindings(); saveControls(); } } });
+        }
+        if (m.scroll > 0) S('scr:up', 290, 162);
+        if (m.scroll + REMAP_VIS < n) S('scr:down', 290, 140 - REMAP_VIS * 36 + 20);
+        const fy = 140 - (m.focus - m.scroll) * 36;
+        const f = slide('focus', s.id, m.focus < N ? (m.col ? 220 : 90) : 0, fy);
+        S(m.focus < N ? 'cellframe' : 'rowframe', f[0], f[1]);
+        break;
+      }
+      case 'soon':
+        BG = 4;
+        S('ttl:' + scr.title, -300, 204);
+        S('panel:soon', 0, 10);
+        S('big:' + s.label, 0, 62);
+        S('mid:COMING SOON', 0, 12);
+        S('subm:ARRIVES IN PHASE ' + s.phase, 0, -32);
+        break;
+    }
+  }
+  function drawPause(s, scr) {
+    const m = memOf(s.id);
+    S('dim', 0, 0); S('panel:pause', 0, 0); S('ttl2:' + scr.title, 0, 134);
+    scr.items.forEach((it, i) => {
+      const y = 80 - i * 46;
+      S('prow', 0, y); S('pr:' + it.label, 0, y);
+      HOT.push({ x0: -130, x1: 130, y0: y - 19, y1: y + 19, h: () => { if (m.focus !== i) { m.focus = i; sfx(1); dirty = true; } }, c: () => { m.focus = i; runAction(it); } });
+    });
+    const f = slide('focus', 'pause', 0, 80 - m.focus * 46); S('prowframe', f[0], f[1]);
+    HOT.unshift({ x0: -320, x1: 320, y0: -240, y1: 240, c: () => back() });   // click outside the panel = back
+  }
+  function drawNum(str, x) { str = String(str); for (let i = 0; i < str.length; i++) { const ch = str[i]; S(ch === '.' ? 'm.' : 'm' + ch, x + 4, 231); x += 8; } return x; }
+  function drawMeter() {
+    S('mstrip', 0, 231);
+    let x = -314;
+    x += S('ml:FPS', x, 231) + 4; x = drawNum(fps, x) + 12;
+    x += S('ml:MS', x, 231) + 4; x = drawNum(avgMs, x) + 12;
+    x += S('ml:WORST', x, 231) + 4; x = drawNum(worstMs, x) + 12;
+    x += S('ml:DRAW MS', x, 231) + 4; x = drawNum(shownDrawMs, x) + 12;
+    x += S('ml:STAMPS', x, 231) + 4; x = drawNum(shownStamps, x) + 12;
+    x += S('ml:BOOTS', x, 231) + 4; x = drawNum(+section('system').boots || 0, x) + 12;
+    const ok = saveStatus === 'OK' || saveStatus === 'NEW' || saveStatus === 'RESTORED FROM BACKUP' || saveStatus === 'CORRUPT KEPT, NEW SAVE';
+    S(ok ? 'ml:SAVE OK' : 'ml:SAVE OFF', x, 231);
+  }
+
+  // ---------- redraw timing (reported in the meter; refreshed with the fps window) ----------
+  let drawT0 = 0, drawMsWorst = 0, shownDrawMs = 0, shownStamps = 0, lastStamps = 0;
+  function redrawBegin() { drawT0 = now(); }
+  function redrawEnd() {
+    const d = now() - drawT0;
+    if (warm) { warm = false; warmMs = d; dirty = true; return; }   // next frame draws the real screen over a clean pen layer
+    if (d > drawMsWorst) drawMsWorst = d; if (d > drawWorstAll) drawWorstAll = d;
+    lastStamps = DN; lastDrawDoneFrame = frameId;
+  }
+  function meterWindow() { shownDrawMs = Math.round(drawMsWorst * 100) / 100; shownStamps = lastStamps; drawMsWorst = 0; }
+
+  function menuInit() {
+    loadCostumes(); buildScreens();
+    stack = [{ id: 'splash' }]; splashT0 = now(); dirty = true;
+  }

@@ -1,0 +1,411 @@
+{
+ "results": [
+  [
+   "boots into the Jockstar Games splash",
+   true,
+   ""
+  ],
+  [
+   "splash advances to Press Start by itself (< 2 s)",
+   true,
+   ""
+  ],
+  [
+   "Enter on Press Start opens profile select",
+   true,
+   "['title', 'profiles']"
+  ],
+  [
+   "same-frame: press handled on the first VM frame after the key, and drawn in that frame",
+   true,
+   "pressed before frame 190, handled 190, drawn 190"
+  ],
+  [
+   "profile focus moves right",
+   true,
+   ""
+  ],
+  [
+   "profile focus wraps left",
+   true,
+   ""
+  ],
+  [
+   "select PROFILE 1 -> Home",
+   true,
+   "['title', 'profiles', 'home'] frames 309/309/309"
+  ],
+  [
+   "profile created in the shared save and written",
+   true,
+   "{'p1': 1796683940628, 'active': 1, 'p1_last': 1796683940628}"
+  ],
+  [
+   "E / RB -> next tab",
+   true,
+   ""
+  ],
+  [
+   "Q / LB wraps to the last tab (SETTINGS)",
+   true,
+   ""
+  ],
+  [
+   "back on PLAY NOW",
+   true,
+   ""
+  ],
+  [
+   "right moves hero -> next tile",
+   true,
+   ""
+  ],
+  [
+   "down moves to the tile below",
+   true,
+   "3"
+  ],
+  [
+   "right past the last tile wraps to the hero",
+   true,
+   "0"
+  ],
+  [
+   "left from the hero wraps to the last tile",
+   true,
+   "5"
+  ],
+  [
+   "holding a direction repeats after 300 ms, then every 90 ms",
+   true,
+   "9 moves in 1007 ms (expected about 8)"
+  ],
+  [
+   "a placeholder tile opens Coming Soon",
+   true,
+   "{'id': 'soon', 'label': 'CPU VS CPU', 'phase': '4'}"
+  ],
+  [
+   "Backspace goes back to Home, same frame",
+   true,
+   "frames 701/701/701"
+  ],
+  [
+   "Home remembers the selected tile",
+   true,
+   ""
+  ],
+  [
+   "Home remembers the tab after leaving to profiles and back",
+   true,
+   "(['title', 'profiles', 'home'], 2)"
+  ],
+  [
+   "Esc opens the Options menu over Home",
+   true,
+   ""
+  ],
+  [
+   "Backspace closes Options",
+   true,
+   ""
+  ],
+  [
+   "Esc closes Options too",
+   true,
+   ""
+  ],
+  [
+   "SETTINGS tab",
+   true,
+   ""
+  ],
+  [
+   "GAMEPLAY settings opens",
+   true,
+   ""
+  ],
+  [
+   "right changes DIFFICULTY and saves it",
+   true,
+   "1 -> 2"
+  ],
+  [
+   "left changes QUARTER LENGTH",
+   true,
+   ""
+  ],
+  [
+   "AUDIO settings opens",
+   true,
+   ""
+  ],
+  [
+   "volume slider steps down by 10",
+   true,
+   ""
+  ],
+  [
+   "ACCESSIBILITY settings opens",
+   true,
+   ""
+  ],
+  [
+   "REDUCED MOTION toggles on",
+   true,
+   ""
+  ],
+  [
+   "reduced motion: the focus frame jumps straight to the tile (no slide)",
+   true,
+   "[[139, 73, -7]]"
+  ],
+  [
+   "reduced motion back off",
+   true,
+   ""
+  ],
+  [
+   "CONTROLS (remap) opens",
+   true,
+   ""
+  ],
+  [
+   "focus on SHOOT row",
+   true,
+   ""
+  ],
+  [
+   "Enter starts listening for a key",
+   true,
+   ""
+  ],
+  [
+   "next key becomes the SHOOT key",
+   true,
+   "['KeyJ', 'B2']"
+  ],
+  [
+   "the bound key does not also trigger the menu",
+   true,
+   ""
+  ],
+  [
+   "right moves to the CONTROLLER column",
+   true,
+   ""
+  ],
+  [
+   "controller column: next button (Y) becomes SHOOT",
+   true,
+   "['KeyJ', 'B3']"
+  ],
+  [
+   "listening cancels after 5 s with no input, binding kept",
+   true,
+   ""
+  ],
+  [
+   "list scrolls to the RESET row",
+   true,
+   "(25, 17)"
+  ],
+  [
+   "RESET ALL restores defaults",
+   true,
+   ""
+  ],
+  [
+   "Backspace walks back every level: Controls -> Home -> Profiles -> Title",
+   true,
+   "['set_controls', 'home', 'profiles', 'title', 'title', 'title', 'title']"
+  ],
+  [
+   "Backspace on the title (root) stays on the title",
+   true,
+   ""
+  ],
+  [
+   "controller A on Press Start",
+   true,
+   ""
+  ],
+  [
+   "controller A picks a profile",
+   true,
+   ""
+  ],
+  [
+   "hint bar switches to controller buttons",
+   true,
+   "['p:4', 'p:5', 'p:0', 'p:1', 'p:4', 'p:5', 'p:9']"
+  ],
+  [
+   "RB -> next tab",
+   true,
+   ""
+  ],
+  [
+   "d-pad right moves focus",
+   true,
+   "1"
+  ],
+  [
+   "left stick right moves focus",
+   true,
+   "2"
+  ],
+  [
+   "Start opens Options",
+   true,
+   ""
+  ],
+  [
+   "B closes Options",
+   true,
+   ""
+  ],
+  [
+   "A opens a tile",
+   true,
+   ""
+  ],
+  [
+   "B goes back",
+   true,
+   ""
+  ],
+  [
+   "hint bar switches back to keyboard keys",
+   true,
+   ""
+  ],
+  [
+   "mouse hover moves the focus",
+   true,
+   "1"
+  ],
+  [
+   "mouse click opens the tile",
+   true,
+   ""
+  ],
+  [
+   "clicking the BACK hint goes back",
+   true,
+   ""
+  ],
+  [
+   "redraw (stamping) worst case across every screen visited < 4 ms",
+   true,
+   "0.90 ms worst; one-time warm-up under the splash 250 ms"
+  ],
+  [
+   "menu update cost < 20 us per frame",
+   true,
+   "0.70 us per call"
+  ],
+  [
+   "draw-list build < 0.3 ms",
+   true,
+   "8.0 us for 55 stamps"
+  ],
+  [
+   "60 FPS on title (headless)",
+   true,
+   "{'fps': 62, 'avg': 16, 'worst': 16.2}"
+  ],
+  [
+   "60 FPS on profiles (headless)",
+   true,
+   "{'fps': 63, 'avg': 16, 'worst': 16.3}"
+  ],
+  [
+   "60 FPS on home (headless)",
+   true,
+   "{'fps': 63, 'avg': 16, 'worst': 16.2}"
+  ],
+  [
+   "60 FPS on soon (headless)",
+   true,
+   "{'fps': 62, 'avg': 16, 'worst': 16.2}"
+  ],
+  [
+   "60 FPS on pause (headless)",
+   true,
+   "{'fps': 63, 'avg': 16, 'worst': 17.3}"
+  ],
+  [
+   "60 FPS on list (headless)",
+   true,
+   "{'fps': 63, 'avg': 16, 'worst': 16.1}"
+  ],
+  [
+   "60 FPS on remap (headless)",
+   true,
+   "{'fps': 63, 'avg': 16, 'worst': 16.9}"
+  ],
+  [
+   "settings survive a reload",
+   true,
+   ""
+  ],
+  [
+   "profile survives a reload",
+   true,
+   ""
+  ],
+  [
+   "profile 1 shows CONTINUE + LAST USED after reload",
+   true,
+   ""
+  ],
+  [
+   "every label the engine asked for was pre-rendered (no missing costumes)",
+   true,
+   "[]"
+  ],
+  [
+   "no page errors",
+   true,
+   ""
+  ]
+ ],
+ "fps": {
+  "title": {
+   "fps": 62,
+   "avg": 16,
+   "worst": 16.2
+  },
+  "profiles": {
+   "fps": 63,
+   "avg": 16,
+   "worst": 16.3
+  },
+  "home": {
+   "fps": 63,
+   "avg": 16,
+   "worst": 16.2
+  },
+  "soon": {
+   "fps": 62,
+   "avg": 16,
+   "worst": 16.2
+  },
+  "pause": {
+   "fps": 63,
+   "avg": 16,
+   "worst": 17.3
+  },
+  "list": {
+   "fps": 63,
+   "avg": 16,
+   "worst": 16.1
+  },
+  "remap": {
+   "fps": 63,
+   "avg": 16,
+   "worst": 16.9
+  }
+ }
+}
