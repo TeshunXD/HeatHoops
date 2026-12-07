@@ -1,13 +1,14 @@
-# HEAT HOOPS 2K - project generator (Phase 1: menu shell on the Phase 0 foundation).
+# HEAT HOOPS 2K - project generator (Phase 2: court + movement, on the Phase 0/1 foundation).
 # Builds a NEW project from scratch. The old .sb3 is never read or patched.
-# Usage: python3 gen/build.py out/Heat_Hoops_2K_Phase1.sb3
+# Usage: python3 gen/build.py out/Heat_Hoops_2K_Phase2.sb3
 import json, hashlib, zipfile, os, sys, itertools, base64, math, struct, io, wave
-OUT = sys.argv[1] if len(sys.argv) > 1 else 'Heat_Hoops_2K_Phase1.sb3'
+OUT = sys.argv[1] if len(sys.argv) > 1 else 'Heat_Hoops_2K_Phase2.sb3'
 HERE = os.path.dirname(os.path.abspath(__file__))
 CORE = open(os.path.join(HERE, '..', 'ext', 'hh2k_core.js')).read()
 MENU = open(os.path.join(HERE, '..', 'ext', 'hh2k_menu.js')).read()
-assert '//@@MENU@@' in CORE
-EXT_SRC = CORE.replace('//@@MENU@@', MENU)
+GAME = open(os.path.join(HERE, '..', 'ext', 'hh2k_game.js')).read()
+assert '//@@MENU@@' in CORE and '//@@GAME@@' in CORE
+EXT_SRC = CORE.replace('//@@MENU@@', MENU).replace('//@@GAME@@', GAME)
 EXT_URL = 'data:application/javascript;base64,' + base64.b64encode(EXT_SRC.encode()).decode()
 
 # ======================= DATA FILES (one per system) =======================
@@ -23,7 +24,7 @@ MENUS = [
  ('tab_team', 'MyTEAM', 'grid', 'MyTEAM>soon:8;PACKS>soon:8;LINEUP>soon:8;DOMINATION>soon:8;CHALLENGES>soon:8;COLLECTION>soon:8', 'home'),
  ('tab_nba', 'MyNBA', 'grid', 'MyNBA SEASON>soon:8;STANDINGS>soon:8;TRADES>soon:8;DRAFT>soon:8;PLAYOFFS>soon:8;STATS LEADERS>soon:8', 'home'),
  ('tab_online', 'ONLINE', 'grid', 'THE PARK>soon:7;THE REC>soon:7;3v3 QUEUE>soon:7;5v5 QUEUE>soon:7', 'home'),
- ('tab_features', 'FEATURES', 'grid', 'PRACTICE>soon:3;PLAYER CARDS>soon:5;ROSTERS>soon:4;BADGES>soon:5;CREDITS>soon:9', 'home'),
+ ('tab_features', 'FEATURES', 'grid', 'PRACTICE>go:court;PLAYER CARDS>soon:5;ROSTERS>soon:4;BADGES>soon:5;CREDITS>soon:9', 'home'),
  ('tab_settings', 'SETTINGS', 'grid', 'CONTROLS>go:set_controls;GAMEPLAY>go:set_gameplay;CAMERA>go:set_camera;AUDIO>go:set_audio;ACCESSIBILITY>go:set_access', 'home'),
  ('set_controls', 'CONTROLS', 'remap', '', 'home'),
  ('set_gameplay', 'GAMEPLAY', 'list', 'opt:difficulty;opt:quarter;opt:shot_meter;opt:meter_style', 'home'),
@@ -32,6 +33,33 @@ MENUS = [
  ('set_access', 'ACCESSIBILITY', 'list', 'opt:reduced_motion', 'home'),
  ('pause', 'OPTIONS', 'pause', 'RESUME>resume;GAMEPLAY>go:set_gameplay;CONTROLS>go:set_controls;AUDIO>go:set_audio;QUIT TO TITLE>quit', ''),
  ('soon', 'COMING SOON', 'soon', '', ''),
+ ('court', 'PRACTICE', 'game', '', 'home'),
+ ('gpause', 'PAUSED', 'pause', 'RESUME>resume;CONTROLS>go:set_controls;CAMERA>go:set_camera;QUIT PRACTICE>leave', ''),
+]
+# Court geometry: ONE file. gen/build.py draws the court from these numbers and the game engine reads the
+# same rows (bounds, lines, hoops). Feet; origin = centre court; +x toward the right basket.
+COURT = [
+ ('px_per_ft', 10, 'fixed 1:1 art scale: art + rules both read this'), ('length_ft', 94, ''), ('width_ft', 50, ''),
+ ('hoop_from_baseline_ft', 5.25, 'rim centre'), ('rim_radius_ft', 0.75, ''), ('backboard_from_baseline_ft', 4, ''),
+ ('backboard_width_ft', 6, ''), ('three_arc_ft', 23.75, 'from rim centre'), ('three_corner_ft', 22, 'from the long axis'),
+ ('three_corner_len_ft', 14, 'from baseline'), ('key_width_ft', 16, ''), ('ft_line_from_baseline_ft', 19, ''),
+ ('ft_circle_radius_ft', 6, ''), ('restricted_radius_ft', 4, ''), ('center_circle_radius_ft', 6, ''), ('center_inner_radius_ft', 2, ''),
+ ('apron_ft', 8, 'floor outside the lines players may step on'), ('arena_margin_ft', 16, 'apron + seats: camera limit'),
+ ('line_px', 2, 'line thickness on screen'),
+ # starting spots (x,y): home attacks the right basket
+ ('spot_h1', '16,0', 'PG'), ('spot_h2', '26,17', 'SG'), ('spot_h3', '40,-21', 'SF'), ('spot_h4', '33,-9', 'PF'), ('spot_h5', '37,7', 'C'),
+ ('spot_a1', '19,1', ''), ('spot_a2', '28,13', ''), ('spot_a3', '38,-17', ''), ('spot_a4', '35,-6', ''), ('spot_a5', '38.5,4.5', ''),
+]
+MOVEMENT = [   # 2K-style movement tuning (feet, seconds). Phase 5 scales these by player ratings.
+ ('walk_fts', 10.5, 'top speed without sprint'), ('sprint_fts', 17.5, 'top sprint speed'), ('ball_mult', 0.92, 'speed with the ball'),
+ ('accel', 30, 'ft/s2 speeding up'), ('sprint_accel', 22, 'ft/s2 speeding up while sprinting (heavier)'), ('decel', 45, 'ft/s2 stopping / reversing'),
+ ('turn_dps', 900, 'facing turn rate'), ('sprint_turn_dps', 420, 'facing turn rate when sprinting (wider cuts)'),
+ ('stamina_drain', 12, 'per second of sprint'), ('stamina_regen', 9, 'per second'), ('stamina_regen_delay', 0.8, 's after sprint stops'),
+ ('tired_below', 30, 'sprint slows below this stamina'), ('gassed_recover', 30, 'after hitting 0 no sprint until this'),
+ ('player_radius', 1.4, 'body circle (matches the 1.4x art)'), ('stride_ft', 1.6, 'ft per run-cycle frame'),
+ ('dribble_hz_idle', 1.7, 'bounces per second standing'), ('dribble_hz_sprint', 2.8, 'bounces per second at full sprint'),
+ ('dribble_height', 3.0, 'ft, hand height'), ('hand_forward_ft', 1.0, ''), ('hand_side_ft', 1.3, 'dribble hand to the right'),
+ ('stick_deadzone', 0.25, 'radial, analog move'),
 ]
 VOL = ';'.join(str(i * 10) for i in range(11))
 OPTIONS = [  # key|label|values|default index
@@ -53,10 +81,8 @@ CONTROL_LABELS = {'MOVE_UP':'MOVE UP','MOVE_DOWN':'MOVE DOWN','MOVE_LEFT':'MOVE 
  'ICON_PASS':'ICON PASS','PAUSE':'PAUSE / OPTIONS','MENU_UP':'MENU UP','MENU_DOWN':'MENU DOWN','MENU_LEFT':'MENU LEFT',
  'MENU_RIGHT':'MENU RIGHT','CONFIRM':'MENU SELECT','BACK':'MENU BACK','TAB_LEFT':'MENU TAB LEFT','TAB_RIGHT':'MENU TAB RIGHT'}
 DATA = {
- 'court': ['#v1|value|note', 'px_per_ft|10|fixed 1:1 art scale (Phase 2 may tune; art + rules both read this)', 'length_ft|94|', 'width_ft|50|',
-           'hoop_from_baseline_ft|5.25|rim centre', 'rim_radius_ft|0.75|', 'backboard_from_baseline_ft|4|', 'three_arc_ft|23.75|',
-           'three_corner_ft|22|', 'three_corner_len_ft|14|from baseline', 'key_width_ft|16|', 'ft_line_from_baseline_ft|19|',
-           'restricted_radius_ft|4|', 'center_circle_radius_ft|6|'],
+ 'court': ['#v1|value|note'] + ['%s|%s|%s' % r for r in COURT],
+ 'movement': ['#v1|value|note'] + ['%s|%s|%s' % r for r in MOVEMENT],
  'teams': ['#v1|city|name|abbr|color1|color2|conf'], 'players': ['#v1|team|first|last|pos|ovr|height_in'],
  'badges': ['#v1|name|category|tiers'], 'anims': ['#v1|costume_base|frames|fps'],
  'menus': ['#v2|title|kind|items|back'] + ['|'.join(r) for r in MENUS],
@@ -214,11 +240,106 @@ for a in ACTIONS: T('rs', CONTROL_LABELS[a])
 for t in ['RESET ALL TO DEFAULTS']: T('rs', t)
 for t in ['ACTION', 'KEYBOARD', 'CONTROLLER']: T('colh', t)
 for t in ['PRESS A KEY', 'PRESS A BUTTON']: T('cellmsg', t)
-for t in ['SELECT', 'BACK', 'TABS', 'OPTIONS', 'MOVE', 'CHANGE', 'REBIND', 'COLUMN', 'RESUME', 'WAITING FOR INPUT  ·  5 S TO CANCEL']: T('hint', t)
+for t in ['SELECT', 'BACK', 'TABS', 'OPTIONS', 'MOVE', 'CHANGE', 'REBIND', 'COLUMN', 'RESUME', 'SPRINT', 'PAUSE', 'WAITING FOR INPUT  ·  5 S TO CANCEL']: T('hint', t)
 for t in ['NEW PROFILE', 'CONTINUE', 'LAST USED']: T('subm', t)
-T('mid', 'COMING SOON'); T('ps', 'PRESS'); T('feat', 'FEATURED'); T('ver', 'PHASE 1  ·  MENU SHELL')
+T('mid', 'COMING SOON'); T('ps', 'PRESS'); T('feat', 'FEATURED'); T('ver', 'PHASE 2  ·  COURT + MOVEMENT')
 for t in ['FPS', 'MS', 'WORST', 'DRAW MS', 'STAMPS', 'BOOTS', 'SAVE OK', 'SAVE OFF']: T('ml', t)
 CI = {c['name'].rsplit('@', 1)[0]: i + 1 for i, c in enumerate(costumes)}
+
+# ======================= COURT + PLAYERS (Phase 2) =======================
+G = {k: v for k, v, _ in COURT if not str(v).count(',')}
+PPF = G['px_per_ft']; HL = G['length_ft'] / 2; HW = G['width_ft'] / 2; MARGIN = G['arena_margin_ft']; APRON = G['apron_ft']
+CW, CH = int((HL + MARGIN) * PPF * 2), int((HW + MARGIN) * PPF * 2)
+def X(x): return CW / 2 + x * PPF
+def Y(y): return CH / 2 - y * PPF
+def poly_arc(cx, cy, r, a0, a1, n=48):
+    pts = [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+    return 'M' + ' L'.join(f'{X(px):.2f} {Y(py):.2f}' for px, py in pts)
+def court_svg():
+    LW = G['line_px']; hoopx = HL - G['hoop_from_baseline_ft']; kw = G['key_width_ft'] / 2; ftx = HL - G['ft_line_from_baseline_ft']
+    floor, plank, paint, apron, seats = '#cf9b62', '#b5824c', '#a8141c', '#1b2233', '#0b0e15'
+    out = [f'<defs><pattern id="pl" width="60" height="{PPF}" patternUnits="userSpaceOnUse"><rect width="60" height="{PPF}" fill="{floor}"/>'
+           f'<rect y="{PPF - 1}" width="60" height="1" fill="{plank}" opacity="0.45"/><rect x="36" width="1" height="{PPF}" fill="{plank}" opacity="0.35"/></pattern>'
+           f'<pattern id="st" width="14" height="12" patternUnits="userSpaceOnUse"><rect width="14" height="12" fill="{seats}"/><rect x="2" y="2" width="10" height="7" rx="2" fill="#1f2535"/></pattern></defs>',
+           f'<rect width="{CW}" height="{CH}" fill="url(#st)"/>',
+           f'<rect x="{X(-HL - APRON)}" y="{Y(HW + APRON)}" width="{(HL + APRON) * 2 * PPF}" height="{(HW + APRON) * 2 * PPF}" fill="{apron}"/>',
+           f'<rect x="{X(-HL)}" y="{Y(HW)}" width="{2 * HL * PPF}" height="{2 * HW * PPF}" fill="url(#pl)"/>']
+    for s in (1, -1):   # paint + painted FT circle half
+        x0, x1 = sorted((s * HL, s * ftx))
+        out.append(f'<rect x="{X(x0)}" y="{Y(kw)}" width="{(x1 - x0) * PPF}" height="{2 * kw * PPF}" fill="{paint}"/>')
+    out.append(f'<circle cx="{X(0)}" cy="{Y(0)}" r="{G["center_circle_radius_ft"] * PPF}" fill="{paint}"/>')
+    # Heat Hoops centre logo (original art): ball + flame
+    out.append(f'<g transform="translate({X(0)} {Y(0)})"><circle r="34" fill="#ff7a1a"/><path d="M-34 0 H34 M0 -34 V34 M-24 -24 Q-7 0 -24 24 M24 -24 Q7 0 24 24" stroke="#11151f" stroke-width="2.5" fill="none"/>'
+               '<path d="M-17 -31 Q-4 -54 10 -39 Q17 -58 26 -37 Q37 -49 32 -22" fill="#ffd34d" opacity="0.9"/></g>')
+    L = []   # every line below is computed from the DATA court rows
+    L.append(f'M{X(-HL)} {Y(HW)} H{X(HL)} V{Y(-HW)} H{X(-HL)} Z')
+    L.append(f'M{X(0)} {Y(HW)} V{Y(-HW)}')
+    L.append(poly_arc(0, 0, G['center_circle_radius_ft'], 0, 360, 96))
+    L.append(poly_arc(0, 0, G['center_inner_radius_ft'], 0, 360, 48))
+    r3, yc = G['three_arc_ft'], G['three_corner_ft']; dx = math.sqrt(r3 * r3 - yc * yc); ang = math.degrees(math.atan2(yc, -dx))
+    for s in (1, -1):
+        hx = s * hoopx
+        L.append(f'M{X(s * HL)} {Y(kw)} H{X(s * ftx)} V{Y(-kw)} H{X(s * HL)}')                          # key
+        for d in (7, 8, 11, 14):                                                                               # lane marks
+            L.append(f'M{X(s * (HL - d))} {Y(kw)} V{Y(kw + 0.6)} M{X(s * (HL - d))} {Y(-kw)} V{Y(-kw - 0.6)}')
+        corner_end = s * (hoopx - dx) if s > 0 else -(hoopx - dx)
+        L.append(f'M{X(s * HL)} {Y(yc)} H{X(corner_end)} M{X(s * HL)} {Y(-yc)} H{X(corner_end)}')            # corner 3s
+        if s > 0: L.append(poly_arc(hx, 0, r3, ang, 360 - ang, 96))                                          # 3pt arc
+        else: L.append(poly_arc(hx, 0, r3, 180 - ang, -(180 - ang), 96))
+        rr = G['restricted_radius_ft']
+        L.append(poly_arc(hx, 0, rr, 90, 270, 32) if s > 0 else poly_arc(hx, 0, rr, 90, -90, 32))            # restricted area
+        fr = G['ft_circle_radius_ft']
+        L.append(poly_arc(s * ftx, 0, fr, 90, 270, 48) if s > 0 else poly_arc(s * ftx, 0, fr, 90, -90, 48))   # FT circle, court side solid
+        out.append(f'<path d="{poly_arc(s * ftx, 0, fr, -90, 90, 48) if s > 0 else poly_arc(s * ftx, 0, fr, 90, 270, 48)}" stroke="#fff" stroke-width="{LW}" fill="none" stroke-dasharray="8 7"/>')
+        sx = s * (HL + 3.5)   # basket stanchion pad on the apron
+        out.append(f'<rect x="{X(sx) - 15}" y="{Y(3)}" width="30" height="{6 * PPF}" rx="4" fill="#0e1320" stroke="#2a3142"/>')
+    out.append(f'<path d="{" ".join(L)}" stroke="#ffffff" stroke-width="{LW}" fill="none" stroke-linejoin="round"/>')
+    # apron branding (original): sidelines + baselines
+    for yy, txt in ((HW + APRON / 2, 'HEAT HOOPS'), (-(HW + APRON / 2), 'JOCKSTAR GAMES')):
+        for xx in (-HL / 2, HL / 2):
+            out.append(f'<text x="{X(xx)}" y="{Y(yy) + 13}" font-family="{FONT}" font-size="34" font-weight="bold" font-style="italic" fill="#ffffff" fill-opacity="0.85" text-anchor="middle" letter-spacing="3">{txt}</text>')
+    for s in (1, -1):
+        out.append(f'<text transform="translate({X(s * (HL + APRON / 2)) + 12 * s} {Y(0)}) rotate({-90 * s})" x="0" y="0" font-family="{FONT}" font-size="30" font-weight="bold" fill="#d8202a" text-anchor="middle" letter-spacing="4">HH2K</text>')
+    return ''.join(out)
+costume('court', court_svg(), CW, CH, CW / 2, CH / 2)
+def hoop(key, s):
+    bb = (G['hoop_from_baseline_ft'] - G['backboard_from_baseline_ft']) * PPF; rim = G['rim_radius_ft'] * PPF; bw = G['backboard_width_ft'] * PPF
+    w, h = 40, int(bw + 8); cx = w / 2 - s * 4; cy = h / 2
+    bx = cx + s * bb
+    body = (f'<rect x="{bx - 2 if s > 0 else bx - 2}" y="{cy - bw / 2}" width="4" height="{bw}" rx="1" fill="#ffffff" stroke="#11151f" stroke-width="1"/>'
+            f'<rect x="{min(cx, bx) + (rim if s < 0 else 0)}" y="{cy - 1.5}" width="{abs(bx - cx) - rim}" height="3" fill="#ff7a1a"/>'
+            f'<circle cx="{cx}" cy="{cy}" r="{rim - 1}" fill="#ffffff" fill-opacity="0.25" stroke="#ffffff" stroke-width="1" stroke-dasharray="2 1.5"/>'
+            f'<circle cx="{cx}" cy="{cy}" r="{rim}" fill="none" stroke="#ff5a1a" stroke-width="2"/>')
+    costume(key, body, w, h, cx, cy)
+hoop('hoop:R', 1); hoop('hoop:L', -1)
+TEAM = [('#16181e', '#d8202a', '#d8202a'), ('#f4f4f4', '#1d2b53', '#1d2b53')]   # jersey, trim, shoes
+SKIN, HAIR = '#8d5a3b', '#2a1b12'
+STRIDE = [0, 5, 0, -5]
+for t, (jer, trim, shoe) in enumerate(TEAM):
+    for k in range(16):
+        rot = 90 - k * 22.5
+        for f in range(4):
+            s = STRIDE[f]
+            # drawn 1.4x life size for readability (top-down sports convention); still vector at shown size
+            g = (f'<g transform="translate(24 24) scale(1.4) translate(-17 -17)"><ellipse cx="17" cy="19" rx="11" ry="8" fill="#000" fill-opacity="0.25"/>'
+                 f'<g transform="rotate({rot} 17 17)">'
+                 f'<ellipse cx="12" cy="{17 - s}" rx="2.6" ry="3.6" fill="{shoe}"/><ellipse cx="22" cy="{17 + s}" rx="2.6" ry="3.6" fill="{shoe}"/>'
+                 f'<path d="M9 17 L6.5 {17 + s * 0.7:.1f} M25 17 L27.5 {17 - s * 0.7:.1f}" stroke="{SKIN}" stroke-width="3" stroke-linecap="round"/>'
+                 f'<circle cx="6.5" cy="{17 + s * 0.7:.1f}" r="2.4" fill="{SKIN}"/><circle cx="27.5" cy="{17 - s * 0.7:.1f}" r="2.4" fill="{SKIN}"/>'
+                 f'<ellipse cx="17" cy="17" rx="10" ry="6.2" fill="{jer}" stroke="{trim}" stroke-width="1.5"/>'
+                 f'<circle cx="17" cy="14.6" r="5" fill="{SKIN}"/><circle cx="17" cy="16.4" r="4.7" fill="{HAIR}"/></g></g>')
+            costume(f'pl:{t}:{k}:{f}', g, 48, 48, 24, 24)
+costume('ring', '<ellipse cx="24" cy="18" rx="22" ry="16" fill="none" stroke="#ff7a1a" stroke-width="3"/>', 48, 36, 24, 18)
+costume('ball', '<circle cx="6.5" cy="6.5" r="6" fill="#f07a1a" stroke="#7a3208" stroke-width="1"/><path d="M0.8 6.5 H12.2 M6.5 0.5 V12.5 M3 2.2 Q5.4 6.5 3 10.8 M10 2.2 Q7.6 6.5 10 10.8" stroke="#3b1804" stroke-width="0.8" fill="none"/>', 13, 13, 6.5, 6.5)
+costume('ballsh', '<ellipse cx="6" cy="3.5" rx="5.5" ry="3" fill="#000" fill-opacity="0.35"/>', 12, 7, 6, 3.5)
+for i in range(21):
+    w = round(28 * i / 20); col = '#2fb34a' if i > 10 else '#e0b400' if i > 5 else '#d8202a'
+    costume(f'stam:{i}', f'<rect x="0" y="0" width="30" height="5" rx="2" fill="#000" fill-opacity="0.6"/><rect x="1" y="1" width="{w}" height="3" rx="1" fill="{col}"/>', 30, 5, 15, 2.5)
+bw_ = text_w('OUT OF BOUNDS', 20) + 28
+costume('banner:OUT OF BOUNDS', f'<rect width="{bw_}" height="32" rx="16" fill="#d8202a"/><text x="{bw_ / 2}" y="22.5" font-family="{FONT}" font-size="20" font-weight="bold" fill="#fff" text-anchor="middle">OUT OF BOUNDS</text>', bw_, 32, bw_ / 2, 16)
+gw = text_w('PRACTICE  ·  FREE ROAM', 13) + 20
+costume('gl:PRACTICE  ·  FREE ROAM', f'<rect width="{gw}" height="24" rx="4" fill="#000" fill-opacity="0.6"/><rect width="4" height="24" fill="#d8202a"/><text x="12" y="16.5" font-family="{FONT}" font-size="13" font-weight="bold" fill="#fff">PRACTICE  ·  FREE ROAM</text>', gw, 24, 0, 12)
+rect('hstrip', 640, 36, '#000000', rx=0, opacity=0.55)
 
 # ---- stage backdrops (static art lives in the backdrop, never re-stamped) ----
 def backdrop(name, body):

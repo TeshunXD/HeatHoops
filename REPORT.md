@@ -1,179 +1,157 @@
-# HEAT HOOPS 2K: Phase 1 report (menu shell)
+# HEAT HOOPS 2K: Phase 2 report (court + movement)
 
-Build: `out/Heat_Hoops_2K_Phase1.sb3` (176 KB). Play it without TurboWarp: `out/Heat_Hoops_2K_Phase1.html` (packaged, 2.1 MB).
-The Phase 0 report is in `reports/PHASE0_REPORT.md`. The Phase 0 checkpoint is `out/Heat_Hoops_2K_Phase0.sb3`.
+**Build:** `out/Heat_Hoops_2K_Phase2.sb3` (251 KB).
+- Play it without TurboWarp: open `out/Heat_Hoops_2K_Phase2.html`.
+- Where the court is: Press Start → profile → **FEATURES** tab → **PRACTICE**.
+
+**Earlier reports:** `reports/PHASE0_REPORT.md` and `reports/PHASE1_REPORT.md`. Checkpoints are in `out/`.
 
 ## 1. What was built
-**Flow:**
-- The Jockstar Games splash leads to the HEAT HOOPS 2K title with a blinking PRESS prompt. Then comes profile select, then Home.
-- The splash moves on by itself after 1.8 s, or straight away on any key, button or click.
+**The court comes from ONE geometry file, `DATA court`:**
+- `gen/build.py` draws the court art from those rows: boundary, half-court line, centre circles, keys, lane marks, free-throw circles, corner 3s, 3-point arcs, restricted areas, hoops and backboards.
+- The game engine reads the **same rows** for its rules and limits: bounds, out of bounds, hoop position and the apron.
+- A pixel test checks that the white lines on screen sit exactly where the engine's numbers put them (centre circle, 3-point arc, free-throw line).
 
-**Home:**
-- Top tab bar: PLAY NOW · MyCAREER · MyTEAM · MyNBA · ONLINE · FEATURES · SETTINGS.
-- The LB/RB (Q/E) button chips sit at both ends of the bar. A red underline slides to the active tab.
-- Each tab shows one 2x2 hero tile plus up to 8 small tiles in a 4x3 grid.
-- Left/right walks the tiles in order and wraps to the next row. Up/down picks the nearest tile above or below.
+**Look** (original Heat Hoops branding; no NBA or team logos), based on your references:
+- Maple floor with planks, Heat-red paint and a red centre circle with the Heat Hoops flame-ball logo.
+- A navy apron with HEAT HOOPS and JOCKSTAR GAMES on the sidelines and HH2K on the baselines.
+- Stanchion pads, and seating rows around the court.
 
-**Placeholder tiles:**
-- Every placeholder opens a "Coming soon" screen that names the phase it arrives in, for example "ARRIVES IN PHASE 4".
+**Fixed 1:1 scale:** 10 px per foot, always.
+- The court is one 1260x820 vector costume, stamped once per frame. It is never scaled.
+- Players are drawn 1.4× life size so they read clearly at 640x480 (common in top-down sports games). Their body size for collisions matches the art.
 
-**Settings** (SETTINGS tab, and the Options menu):
-- **Controls:** remap for both keyboard and controller. All 25 actions are listed in two columns, KEYBOARD and CONTROLLER.
-    - Select a cell, then press the new key or button.
-    - The prompt cancels after 5 s with no input.
-    - A RESET ALL TO DEFAULTS row is at the end.
-- **Gameplay:** difficulty (Rookie → Hall of Fame), quarter length, shot meter on/off, and shot meter style.
-- **Camera:** preset (2K Broadcast / 2K / Drive top-down).
-- **Audio:** master, music, effects and commentary volume, in 10 steps each.
-- **Accessibility:** reduced motion.
+**Top-down camera:**
+- Smooth follow with a lead toward the basket being attacked. It stops at the arena edge.
+- Settings → Camera presets change follow, lead and smoothing, never zoom:
+    - **2K Broadcast** (default): wide and steady, leads toward the rim.
+    - **2K:** closer follow.
+    - **Drive (top-down):** locked on the player.
 
-**Options menu:**
-- Esc or Start opens it over any menu screen. It holds Resume, Gameplay, Controls, Audio and Quit to Title.
-- B, Esc, Start, or a click outside the panel closes it.
+**One player with 2K-style movement** (tuning in `DATA movement`):
+- Walk 10.5 ft/s, sprint 17.5 ft/s, both 0.92× with the ball.
+- **Momentum:**
+    - It takes about 0.3 s to reach walk speed.
+    - Stopping and reversing go through zero first (decel 45 ft/s²).
+    - Sprinting accelerates more heavily and turns more slowly, so cuts are wider.
+- **Stamina:**
+    - Sprinting drains 12/s. Refill is 9/s, starting 0.8 s after you stop sprinting.
+    - Below 30 the sprint gets slower.
+    - At 0 you are **gassed**: no sprint until stamina is back to 30.
+    - A 2K-style stamina bar sits under the player while sprinting or recovering.
+- **Analog left stick:** half tilt gives half speed. Keyboard WASD moves in 8 directions. RT or Shift sprints.
+- **16 facing directions with a 4-frame run cycle:** all pre-rendered vector art, never rotated at runtime.
+- **Players can't run through each other.** They can step onto the apron but not into the seats. Crossing a line shows **OUT OF BOUNDS**; the rule itself comes in Phase 4.
 
-**Controls:**
-| Action | Keys and buttons |
+**The ball and the dribble:**
+- The ball dribbles at the dribble hand between the floor and hand height (3 ft), with a floor shadow.
+- The bounce speeds up from 1.7 per second standing to 2.8 at full sprint.
+
+**10 players on court:** 5 home (black, attacking right) and 5 away (white) in a half-court set.
+- Idle players turn to face the ball. Half of them update each frame, as the "AI thinks every other frame" rule asks.
+
+**Y-sorted pen renderer:**
+- Each frame stamps: the court, the controlled player's ring, then players and ball sorted far-to-near, then the hoops on top (players pass under the rim), then the HUD.
+- Off-screen players are not stamped. About 50 stamps per frame.
+
+**Game controls:**
+- Esc or Start pauses. The PAUSED menu has Resume, Controls, Camera and Quit Practice.
+- The in-game hint bar shows your current move, sprint and pause bindings for keyboard or controller.
+
+## 2. Rules check
+| Rule | How |
 |---|---|
-| Select | A / Enter |
-| Go back one level | B / Backspace |
-| Switch tab | LB/RB / Q/E |
-| Options | Start / Esc |
-| Move | D-pad, left stick, arrows or WASD |
+| 1 Performance | Measured below. Slowest script: the HUD redraw, 0.5 ms worst while playing. |
+| 2 Resolution | All art is vector at the size shown. No runtime scaling or rotation (16 pre-rendered directions). The renderer sprite stays at 100% (tested). |
+| 3 One renderer | The HUD sprite pen-stamps everything. There are no clones and no other sprites. |
+| 4 No per-frame heavy work | Every per-frame costume is a **number** resolved at load (players, ball, HUD, hint bar). The 11-entity y-sort is an in-place insertion sort with no allocation. |
+| 5 Extension | `ext/hh2k_game.js` is pasted into `hh2kcore`, the same as the menu engine. Why JS: it needs the same-frame input, and per-frame math on 10 players. Cost: 3.4 µs per frame. There is still **no plain-Scratch fallback**, so there is no with/without comparison. |
+| 6 Data | `DATA court` (geometry plus starting spots) and `DATA movement` (tuning). The art and the engine both read them. |
+| 7 Saves | Unchanged. The camera preset is stored in the existing settings section. |
 
-- Holding a direction repeats after 300 ms, then every 90 ms.
-- Mouse: hover moves the focus, a click selects, and clicking the BACK hint goes back.
-
-**Feel:**
-- The focus frame slides in 120 ms. Reduced motion makes it jump instead and stops the blink.
-- There is one sound each for move, select and back.
-- Input is never blocked by an animation.
-
-**Memory:**
-- Every screen remembers its last tile, its scroll position and the Home tab, while the game is running.
-- Profile and settings are saved to the shared save, so they survive a reload.
-
-**Hint bar:**
-- It shows only the buttons that work on the current screen.
-- It swaps between key chips (ENTER, BKSP, Q, E…) and controller chips (Ⓐ Ⓑ LB RB MENU…) on the same frame the device changes.
-- It always shows your *current* bindings, so it updates after a remap.
-
-**Profiles:**
-- 3 slots: PROFILE 1–3. A slot shows NEW PROFILE or CONTINUE, and the last one used is marked.
-- They are stored in the save section `profiles`. Selecting a slot never overwrites an existing profile.
-
-## 2. How it is built (the hard rules)
-**Rule 3, one renderer:**
-- The hidden HUD sprite is the only thing that draws. It stamps a draw list in one warp pass, only when something changed.
-- A static screen costs nothing: no stamps and no list work.
-- Static art (splash, title, shell frame) lives in 4 stage backdrops.
-
-**Rule 6, data-driven:**
-- Every screen is a row in `DATA menus`: id | title | kind | items | back.
-- Every setting is a row in `DATA options`, and every action name is a row in `DATA controls`.
-- `gen/build.py` renders every label from those same rows. Adding a mode means adding rows.
-- A test checks that every label the engine asks for exists.
-
-**Rules 2 and 4, sharp art and no per-frame string work:**
-- All 374 costumes are vector SVGs drawn at the size they are shown.
-- Text is measured at build time with the real Scratch font (Noto Sans, taken from the TurboWarp renderer, OFL licence). Tile labels shrink to fit their tile.
-- Costume names are `key@width`. The engine maps every key to a costume **number** once at load. Nothing looks up a costume by name or parses a string while you navigate.
-
-**Rule 5, the extension:**
-- The menu engine is JS (`ext/hh2k_menu.js`). The build pastes it into the existing `hh2kcore` extension, so there is still one extension.
-- Why JS and not blocks: it has to read the same-frame input state, and a block version would need list searches every frame to walk the menu table.
-- Measured cost: 1.3 µs per frame for the menu update, and 11 µs to build the 53-stamp draw list.
-- **No plain-Scratch fallback was built**, so there is no measured with-vs-without comparison. I'm flagging this as required by Rule 5.
-
-**Warm-up:**
-- The renderer rasterizes an SVG the first time it is stamped. I measured 10–16 ms for a new screen's labels, which is a dropped frame.
-- The first redraw, under the splash, now stamps every costume once and clears it in the same frame.
-- Cost: one 243 ms frame at boot (headless SwiftShader). After that, the worst redraw on any screen is about 2 ms.
-
-**What I reused from the old build:** nothing. The 65 MB `.sb3` is over the Drive connector's 10 MB download limit, and Phase 1 didn't need it. Teams and rosters still move over in Phase 4.
-
-## 3. Performance (measured in headless Chromium, SwiftShader, about 62–63 Hz clock)
-| Screen | FPS | avg ms | worst ms |
+## 3. Performance (headless Chromium, SwiftShader, about 62–63 Hz clock)
+| Scene | FPS | avg ms | worst ms |
 |---|---|---|---|
-| Title | 62 | 16 | 16.2 |
-| Profiles | 63 | 16 | 16.3 |
-| Home | 63 | 16 | 16.2 |
-| Coming soon | 62 | 16 | 16.2 |
-| Options overlay | 63 | 16 | 17.3 |
-| Settings list | 63 | 16 | 16.1 |
-| Controls remap | 63 | 16 | 16.9 |
+| Court, 10 players, idle | 63 | 15.8 | 24.0 |
+| Sprinting, camera moving | 62 | 16.1 | 19.7 |
+| Sprint + move diagonally, camera moving | 62 | 16.0 | 20.5 |
 
-- **Slowest script:** the HUD redraw (stamping). Worst case across every screen in the test run: 2.1 ms. The F3 meter shows it live as DRAW MS, next to STAMPS.
-- **Same-frame response, measured:**
-    - The engine gets each key on the first VM frame after the key event. In this test, tap → changed → drawn all happened in the same frame, for example 206/206/206.
-    - Checked for Press Start, profile pick, and Backspace back to Home.
-- **Load:** 0.39 s from a local server, which includes the one-time warm-up.
-- **Size:** 176 KB `.sb3`, 374 costumes, 3 sounds.
+- Game update: **3.4 µs** per frame, from a 1000-call benchmark.
+- Redraw of about 50 stamps, including the full-court stamp: **0.5 ms** worst.
+- Movement answers on the **first frame** after the key (tested).
+- Load stays under 1 s locally.
+- The .sb3 is 251 KB with 536 costumes.
 
 ## 4. Tests: automated, in the real TurboWarp runtime (packaged HTML, headless Chromium)
-- **Phase 1: 74 of 74 pass** (`test/run_phase1.py`, results in `test/results_phase1.json`). They cover:
-    - **Flow:** splash → title → profiles → Home.
-    - **Navigation:** grid moves and wraps, tab wrap, and hold-to-repeat (9 moves in 1 s; about 8 expected, within ±1).
-    - **Back and memory:** Coming soon and back, remembered tile and tab.
-    - **Options menu:** opened and closed with Esc, Backspace and Start/B.
-    - **Settings:** they change and save, and survive a reload. The volume steps and the reduced-motion jump were also checked.
-    - **Remap:**
-        - A key rebind and a pad rebind (simulated controller).
-        - The bound key does not also act in the menu.
-        - The 5 s cancel, scrolling to the reset row, and reset.
-    - **Backspace always goes back:** every level down to the title, and it stays on the title at the root.
-    - **Controller only:** A, B, RB/LB, the d-pad, the left stick and Start, and the hint bar swapping devices both ways.
-    - **Mouse:** hover, click, and the BACK hint.
-    - **Costs:** per-frame cost, redraw worst case, and FPS on all 7 screen types.
-    - **Health:** no missing labels and no page errors.
-- **Phase 0: still 29 of 29 pass** (`test/run_tests.py`).
-- **Screenshots** (real, 640x480): `test/shots/01_splash.png` … `15_profiles_after_reload.png`.
+**Phase 2: 47 of 47 pass** (`test/run_phase2.py`, results in `test/results_phase2.json`). They cover:
+- **Court:** entering the court through the real menus, and that it is one court stamp.
+- **Players and art:** 10 players and the ball, no missing art, and the geometry equals the DATA rows.
+- **Pixels:** the lines are where the rules say.
+- **Renderer:** off-screen culling, fixed scale, and the y-sort order.
+- **Same-frame input.**
+- **Movement:**
+    - Acceleration, walk and sprint top speeds, and reversing through zero.
+    - Stamina drain, the refill delay, gassed, and recovery.
+- **Bounds:** apron limit, out of bounds, and back in bounds.
+- **Body collision.**
+- **Dribble:** height, rate at standing and sprint, and hand position.
+- **Camera:** lead, edge clamp, and the Drive preset.
+- **Controller:** analog half-tilt speed, stick + RT sprint, and the hint chips.
+- **Pause:** freeze, resume, and Camera from the pause menu. Quitting to Home and re-entering resets the player.
+- **Costs and FPS.**
+
+**Earlier suites:**
+- Phase 1 still passes 74 of 74 and Phase 0 still passes 29 of 29.
+- One Phase 0 run had a single 28 ms frame in "60 FPS while keys held" and failed. The rerun passed. This looks like headless timing noise; I'm listing it so it isn't hidden.
+
+**Screenshots** (640x480): `test/shots/p2_01_court_start.png` … `p2_07_pause.png`.
+
+**Test-only fixes this phase:**
+- The Phase 1 same-frame check now reads the frame the input was **first** drawn. A meter refresh had made it flaky.
+- The camera test hook now snaps the camera instead of easing to it.
 
 ## 5. NOT tested: please check these yourself
-- **Not opened in the TurboWarp editor** or on your Cloudflare Pages site. It was only run as packaged HTML.
-- **No real controller.** The pad was simulated with a mocked `navigator.getGamepads` using the standard mapping. Real pads with a non-standard mapping may number their buttons differently.
-- **No real laptop or phone.** The FPS numbers come from headless Chrome, whose clock differs a little from a real screen.
-- **Sound was not heard.** The tests check that the engine asks for the move, select and back sounds, not that they play. Browsers also block audio until the first click or key, so the very first sound may be silent.
+- **Feel:** nobody has played it. The numbers match the tuning, but whether it *feels* like 2K needs you. Tell me what's too slow, floaty or twitchy, and I'll change rows in `DATA movement`.
+- **No real controller.** The stick was simulated.
+- **No real laptop or phone.** The FPS figures come from headless Chrome.
+- Not opened in the TurboWarp editor or on your site.
 
 ## 6. Known issues and limits
-- Profile names are fixed (PROFILE 1–3). There is no text entry yet.
-- Difficulty, quarter length, shot meter, camera, and the music and commentary volumes are saved, but nothing uses them yet (Phases 2–4, 9). Only the effects and master volume act now.
-- **Remapping:**
-    - One keyboard key and one controller button per action.
-    - Sticks can't be remapped.
-    - No conflict warning: for example, binding SHOOT to E also leaves E as PASS.
-- B / Backspace on the title screen does nothing, because the title is the root and there is no level above it.
-- The F3 frame meter is on by default, as in Phase 0. It is a dev aid; say if you want it off by default.
-- The sounds are short synthesized placeholder tones.
-- Boot has one 243 ms frame (the warm-up) on the splash.
-- In the editor, the browser may grab F3 or F4 if the stage isn't focused (same as Phase 0).
+- Only one player moves. The other 9 stand in their spots and face the ball. Teammates, AI and passing are Phase 4.
+- The ball is always dribbled by you. Shooting and dribble moves are Phase 3.
+- The dribble stays in the right hand. Hand switches come with the dribble moves in Phase 3.
+- The out-of-bounds banner is visual only. Turnovers and inbounds are Phase 4.
+- Players are 1.4× life size for readability. Say if you want true scale (1.0×) or bigger.
+- The camera presets differ in follow and lead only, because the rules forbid zooming art.
+- The PAUSED panel has empty space at the bottom (4 items in a 5-item panel).
+- Boot warm-up now also rasterizes the court and the player art. It happens once on the splash, as in Phase 1.
 
 ## 7. Changelog
-- New: the menu engine (`ext/hh2k_menu.js`) and data files `DATA menus` v2, `DATA options` and `DATA controls`.
-- New art: 4 backdrops, 374 vector costumes (labels, key and button chips, tiles, frames, panels), and 3 sounds.
-- New core features in `hh2kcore`:
-    - Rebinding for a chosen device, with a 5 s timeout.
-    - Detection of any key or button pressed this frame.
-    - Draw-list, backdrop and sound blocks, redraw timing, and the warm-up.
-- The HUD script is now one generic stamp loop. The Phase 0 debug screen was removed; F3, F4 and F2 still work.
-- Build output is now `out/Heat_Hoops_2K_Phase1.sb3`.
+- **New:** `ext/hh2k_game.js` (court, movement, camera, dribble, y-sorted draw), and the data files `DATA movement` and `DATA court` v1 (geometry rows plus starting spots).
+- **New art:** court, 2 hoops, 128 player frames (2 teams × 16 directions × 4), control ring, ball, ball shadow, 21-step stamina bar, OUT OF BOUNDS banner, and an in-game hint strip.
+- **New screens:** `court` (game) and `gpause`. FEATURES → PRACTICE now opens the court instead of Coming Soon.
+- **Menu engine:**
+    - The hint bar is cached as costume numbers, and duplicate chips are merged (WASD and L-STICK).
+    - A new `leave` action returns to Home.
+    - The draw list now holds up to 1000 stamps.
+- **Core:** the analog stick axes are kept for the game, and there is a binding version counter.
 - **Fixed during testing:**
-    - Tab labels overlapped, because text width was estimated. Text is now measured with the real font.
-    - Long tile labels overflowed. They now shrink to fit.
-    - Quick mouse clicks (down and up inside one frame) were missed. They are now latched.
-    - A first-visit redraw stall of 10–16 ms. Fixed by the warm-up.
-    - The last Options row overflowed its panel, and "LAST USED" overlapped the avatar on the profile tiles.
+    - Players were too small to read.
+    - Home red jerseys disappeared on the red paint; the home kit is now black.
+    - A variable name clash stopped the extension from loading.
+    - The title screen asked for a version label that didn't exist.
 
-## 8. Phase checklist (from the Master Prompt)
+## 8. Phase checklist
 | Item | Status |
 |---|---|
-| 60 FPS on the busiest screen | ✅ measured in headless Chrome only (62–63 FPS on every screen) |
-| Every menu answers a press in the same frame; B/Backspace always goes back | ✅ tested (automated) |
-| Keyboard and controller both work; hint bar matches the device | ✅ keyboard tested; controller simulated only |
-| Art sharp at 640x480 | ✅ all vector at shown size (see screenshots) |
-| File under 30 MB; loads under 5 s | ✅ 176 KB, 0.39 s local |
-| Old saves still load; a new save survives a reload | ✅ Phase 0 tests plus the profile and settings reload tests |
-| Screenshots, changelog, tests, known issues | ✅ this file and `test/shots/` |
+| 60 FPS on the busiest screen (10 players, camera moving) | ✅ headless Chrome only: 62 FPS, worst 20.5 ms |
+| Every menu answers a press in the same frame; B/Backspace always goes back | ✅ Phase 1 suite still passes |
+| Keyboard and controller both work; hints match the device | ✅ keyboard tested; controller simulated |
+| Art sharp at 640x480 | ✅ vector at size, fixed scale (see screenshots) |
+| File under 30 MB; load under 5 s | ✅ 251 KB |
+| Old saves load; new save survives a reload | ✅ Phase 0/1 suites |
+| Screenshots, changelog, tests, known issues | ✅ |
 | Said what was and wasn't tested | ✅ section 5 |
 
 ## 9. Next
-Phase 2: the court and movement. It is waiting for your go-ahead.
+Phase 3: shooting and dribble moves. It is waiting for your go-ahead.

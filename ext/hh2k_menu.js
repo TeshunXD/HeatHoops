@@ -27,7 +27,7 @@
   }
 
   // ---------- draw list ----------
-  const MAXD = 600;
+  const MAXD = 1000;
   const DC = new Float64Array(MAXD), DX = new Float64Array(MAXD), DY = new Float64Array(MAXD);
   let DN = 0, BG = 1;
   function S(key, x, y) {
@@ -84,7 +84,10 @@
   const top = () => stack[stack.length - 1];
   let sfxPending = 0;
   function sfx(n) { sfxPending = n; }
-  function go(id, extra) { stack.push(Object.assign({ id }, extra || {})); dirty = true; }
+  function go(id, extra) {
+    stack.push(Object.assign({ id }, extra || {})); dirty = true;
+    if (SCREENS[id] && SCREENS[id].kind === 'game') gameStart();
+  }
   function back() {
     const s = top(); if (!s) return;
     if (stack.length > 1) { stack.pop(); sfx(3); dirty = true; return; }
@@ -106,6 +109,7 @@
     else if (a.indexOf('profile:') === 0) selectProfile(+a.slice(8));
     else if (a === 'resume') { stack.pop(); dirty = true; }
     else if (a === 'quit') toTitle();
+    else if (a === 'leave') { while (stack.length > 1 && top().id !== 'home') stack.pop(); dirty = true; }
     else if (a === 'reset') { resetBindings(); saveControls(); dirty = true; }
   }
 
@@ -183,7 +187,7 @@
 
   // ---------- per-frame update ----------
   let splashT0 = 0, blinkOn = true, blinkT = 0, animDirty = false;
-  let lastActFrame = -1, lastDrawFrame = -1, lastDrawDoneFrame = -1;
+  let lastActFrame = -1, lastDrawFrame = -1, lastDrawDoneFrame = -1, actDrawnFrame = -1;   // actDrawnFrame: the frame the last input was drawn
   let swallow = false;                // after a rebind, ignore menu input until everything is released
 
   function menuUpdate() {
@@ -257,6 +261,9 @@
         keepVisible(m, n, REMAP_VIS);
         break;
       }
+      case 'game':
+        gameUpdate();
+        break;
       case 'soon':
         if (pressed('BACK') || pressed('CONFIRM')) back();
         else if (pressed('PAUSE')) { sfx(2); go('pause'); }
@@ -301,17 +308,32 @@
     remap: [[['CONFIRM'], 'REBIND'], [['MENU_LEFT', 'MENU_RIGHT'], 'COLUMN'], [['BACK'], 'BACK'], [['PAUSE'], 'OPTIONS']],
     soon: [[['BACK'], 'BACK'], [['PAUSE'], 'OPTIONS']],
     pause: [[['CONFIRM'], 'SELECT'], [['BACK'], 'RESUME']],
+    game: [[['MOVE_UP', 'MOVE_LEFT', 'MOVE_DOWN', 'MOVE_RIGHT'], 'MOVE'], [['SPRINT'], 'SPRINT'], [['PAUSE'], 'PAUSE']],
   };
+  // The hint bar only changes when the screen kind, the device or a binding changes, so its stamps are
+  // cached as costume numbers (the game redraws every frame and must not redo name lookups).
+  let hintSig = '', hintC = [], hintX = [], hintHot = [];
   function drawHints(kind) {
     if (rebindTarget >= 0) { S('hint:WAITING FOR INPUT  ·  5 S TO CANCEL', -304, -222); return; }
-    let x = -304;
-    for (const [acts, label] of HINTS[kind] || []) {
-      const x0 = x;
-      for (const a of acts) { const k = chipKey(a), w = W(k); S(k, x + w / 2, -222); x += w + 4; }
-      x += 4; x += S('hint:' + label, x, -222);
-      if (acts[0] === 'BACK') HOT.push({ x0, x1: x, y0: -238, y1: -206, c: () => back() });
-      x += 22;
+    const sig = kind + '|' + device + '|' + bindVer;
+    if (sig !== hintSig) {
+      hintSig = sig; hintC = []; hintX = []; hintHot = [];
+      let x = -304;
+      for (const [acts, label] of HINTS[kind] || []) {
+        const x0 = x, seen = {};
+        for (const a of acts) {
+          const k = chipKey(a); if (seen[k]) continue; seen[k] = 1;   // 4 x L-STICK -> one chip
+          const w = W(k); if (COS[k]) { hintC.push(COS[k].n); hintX.push(x + w / 2); } else missing.add(k); x += w + 4;
+        }
+        x += 4; const hk = 'hint:' + label;
+        if (COS[hk]) { hintC.push(COS[hk].n); hintX.push(x); } else missing.add(hk);
+        x += W(hk);
+        if (acts[0] === 'BACK') hintHot.push([x0, x]);
+        x += 22;
+      }
     }
+    for (let i = 0; i < hintC.length; i++) if (DN < MAXD) { DC[DN] = hintC[i]; DX[DN] = Math.round(hintX[i]); DY[DN] = -222; DN++; }
+    for (const [x0, x1] of hintHot) HOT.push({ x0, x1, y0: -238, y1: -206, c: () => back() });
   }
   // Warm-up: the renderer rasterizes an SVG the first time it is stamped (measured 10-16 ms for a new
   // screen's labels). So the very first redraw, under the splash, stamps every costume once; pen clear
@@ -345,7 +367,7 @@
           const ck = chipKey('CONFIRM'), w1 = W('ps:PRESS'), w2 = W(ck), x = -(w1 + 10 + w2) / 2;
           S('ps:PRESS', x, -150); S(ck, x + w1 + 10 + w2 / 2, -150);
         }
-        S('ver:PHASE 1  ·  MENU SHELL', 304, -228);
+        S('ver:PHASE 2  ·  COURT + MOVEMENT', 304, -228);
         hot({ x0: -320, x1: 320, y0: -240, y1: 240, c: () => { sfx(2); go('profiles'); } });
         break;
       }
@@ -442,6 +464,9 @@
         S(m.focus < N ? 'cellframe' : 'rowframe', f[0], f[1]);
         break;
       }
+      case 'game':
+        gameDraw();
+        break;
       case 'soon':
         BG = 4;
         S('ttl:' + scr.title, -300, 204);
@@ -484,7 +509,7 @@
     const d = now() - drawT0;
     if (warm) { warm = false; warmMs = d; dirty = true; return; }   // next frame draws the real screen over a clean pen layer
     if (d > drawMsWorst) drawMsWorst = d; if (d > drawWorstAll) drawWorstAll = d;
-    lastStamps = DN; lastDrawDoneFrame = frameId;
+    lastStamps = DN; lastDrawDoneFrame = frameId; if (lastActFrame === frameId) actDrawnFrame = frameId;
   }
   function meterWindow() { shownDrawMs = Math.round(drawMsWorst * 100) / 100; shownStamps = lastStamps; drawMsWorst = 0; }
 

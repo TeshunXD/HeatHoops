@@ -1,0 +1,256 @@
+{
+ "results": [
+  [
+   "FEATURES tab, PRACTICE tile focused",
+   true,
+   ""
+  ],
+  [
+   "PRACTICE opens the court",
+   true,
+   "['title', 'profiles', 'home', 'court']"
+  ],
+  [
+   "court drawn as ONE stamp, first in the list",
+   true,
+   "['court', 'ring', 'pl:0:11:0']"
+  ],
+  [
+   "10 players + ball on court",
+   true,
+   "10 players on screen"
+  ],
+  [
+   "no missing art",
+   true,
+   "[]"
+  ],
+  [
+   "engine geometry == DATA court rows",
+   true,
+   "hoopX 41.75, 3pt 23.75"
+  ],
+  [
+   "pixels: centre circle, 3pt arc and FT line are drawn exactly where the rules put them",
+   true,
+   "line brightness 255/255/255, floor 1.5 ft inside the arc 98"
+  ],
+  [
+   "only on-screen players are stamped",
+   true,
+   "1 of 10 drawn with the camera on the far end"
+  ],
+  [
+   "fixed 1:1 scale: the renderer sprite stays at 100% (art is never scaled)",
+   true,
+   ""
+  ],
+  [
+   "players stamped far-to-near (sorted by y, top of screen first)",
+   true,
+   "[104, 64, 4, -21, -56, -66, -126, -156, -236]"
+  ],
+  [
+   "movement answers on the first frame after the key",
+   true,
+   "frame 287->288, vx 0.52 ft/s"
+  ],
+  [
+   "momentum: speed builds up (not instant)",
+   true,
+   "3.7 ft/s after ~0.12 s"
+  ],
+  [
+   "walk top speed (with ball) reached",
+   true,
+   "9.66 ft/s (expect 9.66)"
+  ],
+  [
+   "momentum: reversing slows through zero first",
+   true,
+   "vx 5.95 ft/s 70 ms after reversing"
+  ],
+  [
+   "...then runs the other way at walk speed",
+   true,
+   "vx -9.66"
+  ],
+  [
+   "stops when the stick is released (decel)",
+   true,
+   ""
+  ],
+  [
+   "sprint top speed",
+   true,
+   "16.10 ft/s (expect 16.10)"
+  ],
+  [
+   "sprinting drains stamina",
+   true,
+   "86.7 after ~1.5 s"
+  ],
+  [
+   "stamina waits 0.8 s, then refills",
+   true,
+   "77.5 -> 77.5 (0.5 s) -> 85.8 (1.7 s)"
+  ],
+  [
+   "empty stamina = gassed: no sprint, walk speed only",
+   true,
+   "gassed True, 9.66 ft/s"
+  ],
+  [
+   "gassed clears once stamina is back to 30",
+   true,
+   "34.121"
+  ],
+  [
+   "players can step onto the apron but stop before the seats",
+   true,
+   "x 53.60 (limit 53.6)"
+  ],
+  [
+   "past the baseline = OUT OF BOUNDS (rule + banner)",
+   true,
+   ""
+  ],
+  [
+   "inside the line = in bounds",
+   true,
+   ""
+  ],
+  [
+   "players cannot run through each other",
+   true,
+   "closest 2.80 ft (bodies 2.8 ft)"
+  ],
+  [
+   "ball dribbles between the floor and the hand",
+   true,
+   "z 0.06..3.00 ft"
+  ],
+  [
+   "dribble is faster when sprinting",
+   true,
+   "1.70 -> 2.71 bounces/s"
+  ],
+  [
+   "ball stays at the dribble hand",
+   true,
+   ""
+  ],
+  [
+   "camera follows the player with a lead toward the basket",
+   true,
+   "cam x -229 px for player at -300 px"
+  ],
+  [
+   "camera stops at the arena edge",
+   true,
+   "[310, 170]"
+  ],
+  [
+   "DRIVE camera preset centres on the player (presets never zoom)",
+   true,
+   "[5.048869864906856e-05, 2.768735087206982e-05]"
+  ],
+  [
+   "half stick tilt = half speed (analog)",
+   true,
+   "4.83 ft/s (expect 4.83)"
+  ],
+  [
+   "full stick + RT = sprint",
+   true,
+   "16.10"
+  ],
+  [
+   "in-game hints show controller buttons (one L-STICK chip)",
+   true,
+   "['p:ls', 'p:7', 'p:9']"
+  ],
+  [
+   "Esc pauses the game",
+   true,
+   ""
+  ],
+  [
+   "the game is frozen while paused",
+   true,
+   ""
+  ],
+  [
+   "Backspace resumes",
+   true,
+   ""
+  ],
+  [
+   "PAUSED > CAMERA opens the camera setting",
+   true,
+   ""
+  ],
+  [
+   "back to the game",
+   true,
+   ""
+  ],
+  [
+   "game update cost < 50 us per frame",
+   true,
+   "3.60 us per call (1000-call benchmark; the browser timer is too coarse for one call)"
+  ],
+  [
+   "redraw (all stamps) worst < 4 ms while playing",
+   true,
+   "0.40 ms, 50 stamps"
+  ],
+  [
+   "60 FPS: court idle (10 players) (headless)",
+   true,
+   "{'fps': 63, 'avg': 15.8, 'worst': 24.1}"
+  ],
+  [
+   "60 FPS: court sprinting (headless)",
+   true,
+   "{'fps': 64, 'avg': 15.7, 'worst': 22.5}"
+  ],
+  [
+   "60 FPS: court sprint + camera moving (headless)",
+   true,
+   "{'fps': 63, 'avg': 16, 'worst': 18.1}"
+  ],
+  [
+   "QUIT PRACTICE returns to Home",
+   true,
+   "['title', 'profiles', 'home']"
+  ],
+  [
+   "re-entering starts fresh at the PG spot",
+   true,
+   ""
+  ],
+  [
+   "no page errors",
+   true,
+   ""
+  ]
+ ],
+ "fps": {
+  "court idle (10 players)": {
+   "fps": 63,
+   "avg": 15.8,
+   "worst": 24.1
+  },
+  "court sprinting": {
+   "fps": 64,
+   "avg": 15.7,
+   "worst": 22.5
+  },
+  "court sprint + camera moving": {
+   "fps": 63,
+   "avg": 16,
+   "worst": 18.1
+  }
+ }
+}

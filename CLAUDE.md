@@ -5,7 +5,7 @@ Full spec: `reference/Heat Hoops 2K — Ultimate Remake Prompt.docx` (Master Pro
 
 ## Phase discipline
 - Do ONLY the phase the user sends, fully working, then stop and report. Never start the next phase unasked.
-- Phases 0 (audit + foundation) and 1 (menu shell) are done. Next: Phase 2 (court + movement). Reports: `REPORT.md` (latest), `reports/`.
+- Phases 0 (audit + foundation), 1 (menu shell) and 2 (court + movement) are done. Next: Phase 3 (shooting + dribble moves). Reports: `REPORT.md` (latest), `reports/`.
 - Each phase delivers: the .sb3, readable extension source, real 640x480 screenshots, changelog, test list with results, known issues (update `REPORT.md`).
 
 ## HARD RULES (every phase)
@@ -32,9 +32,11 @@ Style: 2K layout/flow (top tabs, tile grid, bottom hint bar) but no NBA/2K logos
 - `gen/fonts/scratch-sans-serif.woff2` — Scratch's Noto Sans (OFL), used to measure text at build time.
 - `ext/hh2k_core.js` — core extension: input layer, frame meter, save system, data files. Embedded by build.py.
 - `ext/hh2k_menu.js` — menu engine, pasted into the core at the `//@@MENU@@` marker (shares its state). Produces a draw list; the HUD sprite is the only renderer.
+- `ext/hh2k_game.js` — game engine (court, movement, camera, dribble, y-sorted draw), pasted at `//@@GAME@@`. Screen kind `game` (`court`), pause screen `gpause`. Entry: FEATURES > PRACTICE.
 - `test/pack.js` — packages an .sb3 to HTML with `@turbowarp/packager`.
 - `test/run_tests.py` — builds, packages to `test/index.html`, then runs the Phase 0 Playwright tests; writes `test/results.json`.
 - `test/run_phase1.py` — Phase 1 menu tests on the same `test/index.html` (`--build` to rebuild first); writes `test/results_phase1.json` + `test/shots/`.
+- `test/run_phase2.py` — Phase 2 court/movement tests (incl. pixel checks that the drawn lines match `DATA court`); writes `test/results_phase2.json` + `test/shots/p2_*`.
 - `out/` — build output; keep each phase's .sb3 (and packaged .html, so the user can play without a terminal) as a checkpoint.
 
 ## Workflow
@@ -43,11 +45,13 @@ Browser: the tests use `/opt/pw-browsers/chromium` if present, else `/usr/bin/go
 
 Build + test:
 ```
-python3 gen/build.py out/Heat_Hoops_2K_Phase0.sb3   # build only
+python3 gen/build.py out/Heat_Hoops_2K_Phase2.sb3   # build only
 python3 test/run_tests.py                            # build + package + Phase 0 tests (--no-build reuses test/index.html)
 python3 test/run_phase1.py                           # Phase 1 tests on that package
+python3 test/run_phase2.py                           # Phase 2 tests
 ```
-Baseline: Phase 0 29/29, Phase 1 74/74. Every phase must keep earlier tests passing and add its own (`test/run_phaseN.py`).
+The three suites take ~4 min together: run them in the background or with a long timeout.
+Baseline: Phase 0 29/29, Phase 1 74/74, Phase 2 47/47 (Phase 0's "60 FPS while keys held" was flaky once in headless). Every phase must keep earlier tests passing and add its own (`test/run_phaseN.py`).
 Update `build.py`'s output name and the tests' SB3 path to the new phase. Look at the screenshots yourself before reporting.
 
 ## Engine conventions (Phase 1+)
@@ -55,4 +59,8 @@ Update `build.py`'s output name and the tests' SB3 path to the new phase. Look a
 - Costume names are `key@width`; the engine resolves keys to numbers once at load. Never look up costumes by name at runtime.
 - Measure text with `text_w()` (real font), never estimate.
 - All costumes are pre-warmed on the first (splash) frame, so new screens don't stall.
-- Same-frame rule: frameStep (input) -> menuUpdate -> hudDirty/render -> stamp, inside one VM frame. Tests check `lastActFrame == lastDrawDoneFrame`.
+- Same-frame rule: frameStep (input) -> menuUpdate -> hudDirty/render -> stamp, inside one VM frame. Tests check `lastActFrame == actDrawnFrame`.
+- Game: world units are feet (origin centre court, +x to the right basket), screen = ft * px_per_ft - camera. Never scale art; the camera only moves. Court art and rules both come from `DATA court`; tuning from `DATA movement`.
+- Per-frame game stamps use costume NUMBERS cached at load (`PLC`, `GC`, `SN()`), never `S('key')` string lookups.
+- `performance.now()` is ~100 us coarse in Chrome: benchmark per-frame costs over 1000 calls.
+- Players are drawn 1.4x life size (readability); body radius in `DATA movement` matches the art.

@@ -136,6 +136,7 @@
     if (nm !== padName) { padName = nm; dirty = true; }
     const btns = pad ? pad.buttons.map(b => (b.pressed || b.value > 0.5) ? 1 : 0) : [];
     const axes = pad ? pad.axes : [];
+    lastAxes = axes;
 
     // rebind mode: next NEW key or button becomes the binding for the target action
     if (rebindTarget >= 0) {
@@ -248,7 +249,9 @@
   }
   function section(name) { if (!save) loadSave(); if (!save.sections[name]) save.sections[name] = { v: 1, data: {} }; return save.sections[name].data; }
 
+  let bindVer = 0;   // bumped on every binding change (hint bar cache key)
   function saveControls() {
+    bindVer++;
     const st = store(); if (!st) return;
     try { st.setItem(CONTROLS_KEY, JSON.stringify({ v: 1, keys: bindKeys, btns: bindBtns })); } catch (e) {}
   }
@@ -281,6 +284,7 @@
   }
 
 //@@MENU@@
+//@@GAME@@
 
   class HH2KCore {
     getInfo() {
@@ -364,10 +368,13 @@
   // test hook (read-only handle for automated tests)
   globalThis.__HH2K = { ACTIONS, IDX, get save() { return save; }, writeSave, loadSave, tick, get status() { return saveStatus; }, get fps() { return fps; }, get avgMs() { return avgMs; }, get worstMs() { return worstMs; }, get device() { return device; }, get meterOn() { return meterOn; }, frameStep, get loops() { return loops; }, binding: i => bindKeys[i].concat(bindBtns[i].map(b => 'B' + b)), get held() { return held; }, DATA,
     menu: { get stack() { return stack.map(e => e.id); }, get top() { return top(); }, mem, get frameId() { return frameId; },
-      get lastActFrame() { return lastActFrame; }, get lastDrawFrame() { return lastDrawFrame; }, get lastDrawDoneFrame() { return lastDrawDoneFrame; },
+      get lastActFrame() { return lastActFrame; }, get lastDrawFrame() { return lastDrawFrame; }, get lastDrawDoneFrame() { return lastDrawDoneFrame; }, get actDrawnFrame() { return actDrawnFrame; },
       get missing() { return Array.from(missing); }, get warmMs() { return warmMs; }, get drawWorstAll() { return drawWorstAll; }, resetDrawWorst: () => { drawWorstAll = 0; }, get drawCount() { return DN; }, get backdrop() { return BG; }, get rebinding() { return rebindTarget; },
       draw: () => Array.from({ length: DN }, (_, i) => [DC[i], DX[i], DY[i]]), costumeKey: n => Object.keys(COS).find(k => COS[k].n === n),
-      optIndex, SCREENS, get hot() { return HOT.length; }, menuUpdateCost: () => { const t0 = now(); for (let i = 0; i < 1000; i++) menuUpdate(); return (now() - t0); },
+      optIndex, SCREENS, hudSize: () => runtime.targets.find(t => t.sprite && t.sprite.name === 'HUD').size,
+      game: { P, ball, CT, MV, get user() { return P[user]; }, get stamina() { return stamina; }, get gassed() { return gassed; }, get sprinting() { return sprinting; },
+        get oob() { return oob; }, get cam() { return [camX, camY]; }, lockCam: (x, y) => { camLock = x === null ? null : [x, y]; if (camLock) { camX = x; camY = y; } }, get cost() { return gameCost; }, costBench: () => { const t0 = now(); for (let i = 0; i < 1000; i++) gameUpdate(); return (now() - t0); },
+        get drawn() { return lastDrawnPlayers; }, setStamina: v => { stamina = v; }, place: (x, y) => { const u = P[user]; u.x = x; u.y = y; u.vx = 0; u.vy = 0; } }, get hot() { return HOT.length; }, menuUpdateCost: () => { const t0 = now(); for (let i = 0; i < 1000; i++) menuUpdate(); return (now() - t0); },
       renderCost: () => { const t0 = now(); for (let i = 0; i < 200; i++) render(); return (now() - t0) / 200; } } };
   Scratch.extensions.register(new HH2KCore());
 })(Scratch);
