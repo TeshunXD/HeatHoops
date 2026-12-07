@@ -1,0 +1,4 @@
+node_modules/
+test/index.html
+reference/*.sb3
+__pycache__/
