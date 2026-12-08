@@ -35,9 +35,9 @@
   // ---------- state (allocated once per game, never per frame) ----------
   const NP = 10;
   const P = [];                                  // players: {x,y,vx,vy,face,phase,team,k,frame}
-  for (let i = 0; i < NP; i++) P.push({ x: 0, y: 0, vx: 0, vy: 0, face: 0, phase: 0, team: 0, k: 0, frame: 0 });
+  for (let i = 0; i < NP; i++) P.push({ x: 0, y: 0, z: 0, vx: 0, vy: 0, face: 0, phase: 0, team: 0, k: 0, frame: 0 });
   let user = 0, ballOwner = 0;
-  const ball = { x: 0, y: 0, z: 0, phase: 0 };
+  const ball = { x: 0, y: 0, z: 0, phase: 0, vx: 0, vy: 0, vz: 0 };
   let stamina = 100, gassed = false, sinceSprint = 99, sprinting = false, oob = false;
   let camX = 0, camY = 0, camLock = null, gameFrame = 0, gameLastT = 0;
   let gameCost = 0;                              // us spent in the last gameUpdate (shown to tests)
@@ -55,7 +55,7 @@
       p.k = dirIndex(p.face);
     });
     user = 0; ballOwner = 0; stamina = 100; gassed = false; sinceSprint = 99; sprinting = false; oob = false;
-    ball.phase = 0; camLock = null; gameLastT = 0;
+    ball.phase = 0; camLock = null; gameLastT = 0; shootReset();
     const t = camTarget(); camX = t[0]; camY = t[1];
     dirty = true;
   }
@@ -67,9 +67,10 @@
   function loadGameDataOnce() {
     if (gameDataLoaded) return; gameDataLoaded = true; loadGameData();
     const n = k => { const c = COS[k]; if (!c) missing.add(k); return c ? c.n : 1; };
-    for (let t = 0; t < 2; t++) { PLC[t] = []; for (let d = 0; d < 16; d++) { PLC[t][d] = []; for (let f = 0; f < 4; f++) PLC[t][d][f] = n('pl:' + t + ':' + d + ':' + f); } }
+    for (let t = 0; t < 2; t++) { PLC[t] = []; for (let d = 0; d < 16; d++) { PLC[t][d] = []; for (let f = 0; f < 6; f++) PLC[t][d][f] = n('pl:' + t + ':' + d + ':' + f); } }
     for (let i = 0; i <= 20; i++) STC[i] = n('stam:' + i);
     for (const k of ['court', 'ring', 'ballsh', 'ball', 'hoop:R', 'hoop:L', 'banner:OUT OF BOUNDS', 'gl:PRACTICE  ·  FREE ROAM', 'hstrip']) GC[k] = n(k);
+    shootCostumes(n);
   }
   function SN(c, x, y) { if (DN < MAXD) { DC[DN] = c; DX[DN] = Math.round(x); DY[DN] = Math.round(y); DN++; } }
 
@@ -99,7 +100,8 @@
 
     const u = P[user];
     const [ix, iy, mag] = moveInput();
-    const hasBall = ballOwner === user;
+    const hasBall = ballOwner === user && ballState === 'held';
+    shootInput(u, ix, iy, mag);
     const wantSprint = !!down[IDX.SPRINT] && mag > 0.5;
     const canSprint = !gassed && stamina > 0;
     let speed = MV.walk_fts * mag;
@@ -115,7 +117,8 @@
     const cur = Math.hypot(u.vx, u.vy);
     const braking = mag === 0 || (u.vx * ix + u.vy * iy) < 0 || speed < cur;
     const rate = (braking ? MV.decel : sprinting ? MV.sprint_accel : MV.accel) * dt;
-    if (dl > rate) { u.vx += dvx / dl * rate; u.vy += dvy / dl * rate; } else { u.vx += dvx; u.vy += dvy; }
+    const scripted = actStep(u, dt);                // shot / dunk / dribble move own the velocity this frame
+    if (!scripted) { if (dl > rate) { u.vx += dvx / dl * rate; u.vy += dvy / dl * rate; } else { u.vx += dvx; u.vy += dvy; } }
     u.x += u.vx * dt; u.y += u.vy * dt;
 
     // bodies: the user slides around other players (they hold their spot)
@@ -136,10 +139,13 @@
 
     // facing turns toward the movement at a limited rate (slower when sprinting = wider cuts)
     const sp = Math.hypot(u.vx, u.vy);
-    const want = sp > 0.6 ? Math.atan2(u.vy, u.vx) : mag > 0 ? Math.atan2(iy, ix) : u.face;
-    u.face = turnToward(u.face, want, (sprinting ? MV.sprint_turn_dps : MV.turn_dps) * Math.PI / 180 * dt);
+    if (!scripted || (act && act.kind === 'move' && act.mv !== 'spin' && act.mv !== 'stepback' && act.mv !== 'btb')) {
+      const want = sp > 0.6 ? Math.atan2(u.vy, u.vx) : mag > 0 ? Math.atan2(iy, ix) : u.face;
+      if (!scripted || act.mv !== 'crossover' && act.mv !== 'inout') u.face = turnToward(u.face, want, (sprinting ? MV.sprint_turn_dps : MV.turn_dps) * Math.PI / 180 * dt);
+    }
     u.k = dirIndex(u.face);
-    u.phase += sp * dt / MV.stride_ft; u.frame = sp > 0.6 ? (Math.floor(u.phase) % 4) : 0;
+    u.phase += sp * dt / MV.stride_ft;
+    if (!act || act.kind === 'move') u.frame = sp > 0.6 ? (Math.floor(u.phase) % 4) : 0;
 
     // stamina
     if (sprinting && sp > MV.walk_fts * 0.9) { stamina -= MV.stamina_drain * dt; sinceSprint = 0; }
@@ -149,13 +155,25 @@
     if (gassed && stamina >= MV.gassed_recover) gassed = false;
 
     // dribble: faster bounce at speed; ball sits at the dribble hand (front-right of the facing)
+    if (ballState !== 'held') ballStep(dt);
+    else if (act && (act.kind === 'shot' || act.kind === 'pump' || act.kind === 'dunk')) {   // ball in the hands, above the head
+      const o = P[ballOwner], fx = Math.cos(o.face), fy = Math.sin(o.face);
+      ball.x = o.x + fx * 0.6; ball.y = o.y + fy * 0.6; ball.z = (act.kind === 'dunk' ? 6 : 7) + o.z;
+    } else {
     const o = P[ballOwner];
     const hz = MV.dribble_hz_idle + (MV.dribble_hz_sprint - MV.dribble_hz_idle) * Math.min(1, Math.hypot(o.vx, o.vy) / MV.sprint_fts);
     ball.phase += hz * dt;
     ball.z = MV.dribble_height * Math.abs(Math.cos(Math.PI * ball.phase));
     const fx = Math.cos(o.face), fy = Math.sin(o.face);
-    ball.x = o.x + fx * MV.hand_forward_ft + fy * MV.hand_side_ft;
-    ball.y = o.y + fy * MV.hand_forward_ft - fx * MV.hand_side_ft;
+    ball.x = o.x + fx * MV.hand_forward_ft + fy * MV.hand_side_ft * handSide;
+    ball.y = o.y + fy * MV.hand_forward_ft - fx * MV.hand_side_ft * handSide;
+    if (act && act.kind === 'move' && (act.mv === 'crossover' || act.mv === 'btb' || act.mv === 'btl') ) {   // ball travels across the body
+      const s = Math.min(1, act.t / act.dur), c = Math.cos(Math.PI * Math.min(1, s / 0.45)), from = act.hFrom;
+      const side = from * c; ball.x = o.x + fx * (act.mv === 'crossover' ? 1.0 : -0.5) + fy * MV.hand_side_ft * side; ball.y = o.y + fy * (act.mv === 'crossover' ? 1.0 : -0.5) - fx * MV.hand_side_ft * side;
+      ball.z = Math.min(ball.z, 1.2);
+    }
+    }
+    shootTimers(dt);
 
     // idle AI: half the players think each frame (staggered) and square up to the ball
     for (let i = gameFrame & 1; i < NP; i += 2) {
@@ -214,18 +232,20 @@
       const i = order[n];
       if (i === NP) {
         const bx = ball.x * ppf - cx, by = ball.y * ppf - cy;
-        SN(GC.ballsh, bx, by); SN(GC.ball, bx, by + ball.z * ppf * 0.5);
+        SN(GC.ballsh, bx, by); SN(BALLC[Math.min(7, Math.floor(ball.z / 2.2))], bx, by + ball.z * ppf * 0.5);
         continue;
       }
       const p = P[i], sx = p.x * ppf - cx, sy = p.y * ppf - cy;
       if (sx < -340 || sx > 340 || sy < -260 || sy > 260) continue;   // off screen: not stamped
-      SN(PLC[p.team][p.k][p.frame], sx, sy); drawn++;
+      if (p.z > 0.05 || p.frame >= 4) { SN(GC.plsh, sx, sy); SN(PLC[p.team][p.k][p.frame], sx, sy + p.z * ppf * 0.5); }
+      else SN(PLC[p.team][p.k][p.frame], sx, sy);
+      drawn++;
     }
     lastDrawnPlayers = drawn;
     SN(GC['hoop:R'], CT.hoopX * ppf - cx, -cy); SN(GC['hoop:L'], -CT.hoopX * ppf - cx, -cy);
     if (stamina < 100 || sprinting) SN(STC[Math.round(stamina / 5)], u.x * ppf - cx, u.y * ppf - cy - 32);
     if (oob) SN(GC['banner:OUT OF BOUNDS'], 0, 150);
-    SN(GC['gl:PRACTICE  ·  FREE ROAM'], -306, 204);
+    drawShootHud(cx, cy);
     SN(GC.hstrip, 0, -222);
   }
   let lastDrawnPlayers = 0;

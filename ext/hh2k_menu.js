@@ -367,7 +367,7 @@
           const ck = chipKey('CONFIRM'), w1 = W('ps:PRESS'), w2 = W(ck), x = -(w1 + 10 + w2) / 2;
           S('ps:PRESS', x, -150); S(ck, x + w1 + 10 + w2 / 2, -150);
         }
-        S('ver:PHASE 2  ·  COURT + MOVEMENT', 304, -228);
+        S('ver:PHASE 3  ·  SHOOTING + MOVES', 304, -228);
         hot({ x0: -320, x1: 320, y0: -240, y1: 240, c: () => { sfx(2); go('profiles'); } });
         break;
       }

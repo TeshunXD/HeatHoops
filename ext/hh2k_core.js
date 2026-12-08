@@ -285,6 +285,7 @@
 
 //@@MENU@@
 //@@GAME@@
+//@@SHOOT@@
 
   class HH2KCore {
     getInfo() {
@@ -374,7 +375,13 @@
       optIndex, SCREENS, hudSize: () => runtime.targets.find(t => t.sprite && t.sprite.name === 'HUD').size,
       game: { P, ball, CT, MV, get user() { return P[user]; }, get stamina() { return stamina; }, get gassed() { return gassed; }, get sprinting() { return sprinting; },
         get oob() { return oob; }, get cam() { return [camX, camY]; }, lockCam: (x, y) => { camLock = x === null ? null : [x, y]; if (camLock) { camX = x; camY = y; } }, get cost() { return gameCost; }, costBench: () => { const t0 = now(); for (let i = 0; i < 1000; i++) gameUpdate(); return (now() - t0); },
-        get drawn() { return lastDrawnPlayers; }, setStamina: v => { stamina = v; }, place: (x, y) => { const u = P[user]; u.x = x; u.y = y; u.vx = 0; u.vy = 0; } }, get hot() { return HOT.length; }, menuUpdateCost: () => { const t0 = now(); for (let i = 0; i < 1000; i++) menuUpdate(); return (now() - t0); },
+        get drawn() { return lastDrawnPlayers; }, setStamina: v => { stamina = v; }, place: (x, y) => { const u = P[user]; u.x = x; u.y = y; u.vx = 0; u.vy = 0; },
+        // Phase 3 shooting hooks
+        get stats() { return Object.assign({}, stats); }, get lastShot() { return lastShot; }, get ballState() { return ballState; }, get act() { return act && { kind: act.kind, type: act.type, mv: act.mv, t: act.t, target: act.target, meter: act.meter, released: act.released }; },
+        get handSide() { return handSide; }, get lastMove() { return lastMove; }, get combo() { return comboCount; }, setSeed: v => { seed = v >>> 0; }, SH, SCF, MOV, RT,
+        pickShot: (ix, iy, mag) => pickShot(P[user], ix, iy, mag), isThree, coverage: (x, y) => coverage(x, y), giveBall: () => { ballState = 'held'; ballOwner = user; act = null; },
+        moveOther: (i, x, y) => { P[i].x = x; P[i].y = y; }, face: a => { P[user].face = a; }, setVel: (vx, vy) => { P[user].vx = vx; P[user].vy = vy; },
+        startFreeThrow: () => startFreeThrow(), get fb() { return { type: fbT > 0 ? fbType : 0, timing: fbT > 0 ? fbTiming : 0, cov: fbT > 0 ? fbCov : 0, res: resT > 0 ? resC : 0, move: mvnT > 0 ? mvnC : 0 }; } }, get hot() { return HOT.length; }, menuUpdateCost: () => { const t0 = now(); for (let i = 0; i < 1000; i++) menuUpdate(); return (now() - t0); },
       renderCost: () => { const t0 = now(); for (let i = 0; i < 200; i++) render(); return (now() - t0) / 200; } } };
   Scratch.extensions.register(new HH2KCore());
 })(Scratch);

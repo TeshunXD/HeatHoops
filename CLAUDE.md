@@ -5,7 +5,7 @@ Full spec: `reference/Heat Hoops 2K — Ultimate Remake Prompt.docx` (Master Pro
 
 ## Phase discipline
 - Do ONLY the phase the user sends, fully working, then stop and report. Never start the next phase unasked.
-- Phases 0 (audit + foundation), 1 (menu shell) and 2 (court + movement) are done. Next: Phase 3 (shooting + dribble moves). Reports: `REPORT.md` (latest), `reports/`.
+- Phases 0 (audit + foundation), 1 (menu shell), 2 (court + movement) and 3 (shooting + dribble moves) are done. Next: Phase 4 (needs the user's roster export). Reports: `REPORT.md` (latest), `reports/`.
 - Each phase delivers: the .sb3, readable extension source, real 640x480 screenshots, changelog, test list with results, known issues (update `REPORT.md`).
 
 ## HARD RULES (every phase)
@@ -32,11 +32,13 @@ Style: 2K layout/flow (top tabs, tile grid, bottom hint bar) but no NBA/2K logos
 - `gen/fonts/scratch-sans-serif.woff2` — Scratch's Noto Sans (OFL), used to measure text at build time.
 - `ext/hh2k_core.js` — core extension: input layer, frame meter, save system, data files. Embedded by build.py.
 - `ext/hh2k_menu.js` — menu engine, pasted into the core at the `//@@MENU@@` marker (shares its state). Produces a draw list; the HUD sprite is the only renderer.
+- `ext/hh2k_shoot.js` — shooting, meter, shot types, free throws, dribble moves, ball flight, feedback; pasted at `//@@SHOOT@@`. Data: `DATA shots`, `DATA moves`, `DATA players` v2.
 - `ext/hh2k_game.js` — game engine (court, movement, camera, dribble, y-sorted draw), pasted at `//@@GAME@@`. Screen kind `game` (`court`), pause screen `gpause`. Entry: FEATURES > PRACTICE.
 - `test/pack.js` — packages an .sb3 to HTML with `@turbowarp/packager`.
 - `test/run_tests.py` — builds, packages to `test/index.html`, then runs the Phase 0 Playwright tests; writes `test/results.json`.
 - `test/run_phase1.py` — Phase 1 menu tests on the same `test/index.html` (`--build` to rebuild first); writes `test/results_phase1.json` + `test/shots/`.
 - `test/run_phase2.py` — Phase 2 court/movement tests (incl. pixel checks that the drawn lines match `DATA court`); writes `test/results_phase2.json` + `test/shots/p2_*`.
+- `test/run_phase3.py` — Phase 3 shooting/moves tests; writes `test/results_phase3.json` + `test/shots/p3_*`.
 - `out/` — build output; keep each phase's .sb3 (and packaged .html, so the user can play without a terminal) as a checkpoint.
 
 ## Workflow
@@ -45,13 +47,14 @@ Browser: the tests use `/opt/pw-browsers/chromium` if present, else `/usr/bin/go
 
 Build + test:
 ```
-python3 gen/build.py out/Heat_Hoops_2K_Phase2.sb3   # build only
+python3 gen/build.py out/Heat_Hoops_2K_Phase3.sb3   # build only
 python3 test/run_tests.py                            # build + package + Phase 0 tests (--no-build reuses test/index.html)
 python3 test/run_phase1.py                           # Phase 1 tests on that package
 python3 test/run_phase2.py                           # Phase 2 tests
+python3 test/run_phase3.py                           # Phase 3 tests
 ```
-The three suites take ~4 min together: run them in the background or with a long timeout.
-Baseline: Phase 0 29/29, Phase 1 74/74, Phase 2 47/47 (Phase 0's "60 FPS while keys held" was flaky once in headless). Every phase must keep earlier tests passing and add its own (`test/run_phaseN.py`).
+The four suites take ~6 min together: run them in the background or with a long timeout.
+Baseline: Phase 0 29/29, Phase 1 74/74, Phase 2 47/47, Phase 3 42/42 (Phase 0's "60 FPS while keys held" is flaky in headless; it failed on the old Phase 2 build too when the container was slow). Every phase must keep earlier tests passing and add its own (`test/run_phaseN.py`).
 Update `build.py`'s output name and the tests' SB3 path to the new phase. Look at the screenshots yourself before reporting.
 
 ## Engine conventions (Phase 1+)

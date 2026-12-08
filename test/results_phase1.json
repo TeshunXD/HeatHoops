@@ -18,7 +18,7 @@
   [
    "same-frame: press handled on the first VM frame after the key, and drawn in that frame",
    true,
-   "pressed before frame 175, handled 175, drawn 175"
+   "pressed before frame 166, handled 166, drawn 166"
   ],
   [
    "profile focus moves right",
@@ -33,12 +33,12 @@
   [
    "select PROFILE 1 -> Home",
    true,
-   "['title', 'profiles', 'home'] frames 293/293/293"
+   "['title', 'profiles', 'home'] frames 285/285/285"
   ],
   [
    "profile created in the shared save and written",
    true,
-   "{'p1': 1796685224200, 'active': 1, 'p1_last': 1796685224200}"
+   "{'p1': 1796688008882, 'active': 1, 'p1_last': 1796688008882}"
   ],
   [
    "E / RB -> next tab",
@@ -78,7 +78,7 @@
   [
    "holding a direction repeats after 300 ms, then every 90 ms",
    true,
-   "9 moves in 1012 ms (expected about 8)"
+   "9 moves in 1009 ms (expected about 8)"
   ],
   [
    "a placeholder tile opens Coming Soon",
@@ -88,7 +88,7 @@
   [
    "Backspace goes back to Home, same frame",
    true,
-   "frames 687/687/687"
+   "frames 676/676/676"
   ],
   [
    "Home remembers the selected tile",
@@ -298,22 +298,22 @@
   [
    "redraw (stamping) worst case across every screen visited < 4 ms",
    true,
-   "2.50 ms worst; one-time warm-up under the splash 456 ms"
+   "2.40 ms worst; one-time warm-up under the splash 531 ms"
   ],
   [
    "menu update cost < 20 us per frame",
    true,
-   "1.20 us per call"
+   "0.60 us per call"
   ],
   [
    "draw-list build < 0.3 ms",
    true,
-   "9.5 us for 55 stamps"
+   "10.5 us for 57 stamps"
   ],
   [
    "60 FPS on title (headless)",
    true,
-   "{'fps': 63, 'avg': 16, 'worst': 16.1}"
+   "{'fps': 63, 'avg': 16, 'worst': 16.7}"
   ],
   [
    "60 FPS on profiles (headless)",
@@ -323,27 +323,27 @@
   [
    "60 FPS on home (headless)",
    true,
-   "{'fps': 62, 'avg': 16, 'worst': 16.2}"
+   "{'fps': 62, 'avg': 16, 'worst': 16.3}"
   ],
   [
    "60 FPS on soon (headless)",
    true,
-   "{'fps': 63, 'avg': 16, 'worst': 16.1}"
+   "{'fps': 63, 'avg': 16, 'worst': 16.2}"
   ],
   [
    "60 FPS on pause (headless)",
    true,
-   "{'fps': 63, 'avg': 16, 'worst': 16.3}"
+   "{'fps': 62, 'avg': 16.1, 'worst': 18.3}"
   ],
   [
    "60 FPS on list (headless)",
    true,
-   "{'fps': 62, 'avg': 16, 'worst': 16.5}"
+   "{'fps': 63, 'avg': 16, 'worst': 16.1}"
   ],
   [
    "60 FPS on remap (headless)",
    true,
-   "{'fps': 63, 'avg': 16, 'worst': 16.4}"
+   "{'fps': 62, 'avg': 16, 'worst': 16.5}"
   ],
   [
    "settings survive a reload",
@@ -375,7 +375,7 @@
   "title": {
    "fps": 63,
    "avg": 16,
-   "worst": 16.1
+   "worst": 16.7
   },
   "profiles": {
    "fps": 63,
@@ -385,27 +385,27 @@
   "home": {
    "fps": 62,
    "avg": 16,
-   "worst": 16.2
+   "worst": 16.3
   },
   "soon": {
    "fps": 63,
    "avg": 16,
-   "worst": 16.1
+   "worst": 16.2
   },
   "pause": {
-   "fps": 63,
-   "avg": 16,
-   "worst": 16.3
+   "fps": 62,
+   "avg": 16.1,
+   "worst": 18.3
   },
   "list": {
+   "fps": 63,
+   "avg": 16,
+   "worst": 16.1
+  },
+  "remap": {
    "fps": 62,
    "avg": 16,
    "worst": 16.5
-  },
-  "remap": {
-   "fps": 63,
-   "avg": 16,
-   "worst": 16.4
   }
  }
 }

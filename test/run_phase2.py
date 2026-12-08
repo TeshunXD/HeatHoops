@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 os.chdir(HERE)
-SB3 = os.path.join(ROOT, 'out', 'Heat_Hoops_2K_Phase2.sb3')
+SB3 = os.path.join(ROOT, 'out', 'Heat_Hoops_2K_Phase3.sb3')
 if '--build' in sys.argv or not os.path.exists('index.html'):
     subprocess.run([sys.executable, os.path.join(ROOT, 'gen', 'build.py'), SB3], check=True)
     subprocess.run(['node', os.path.join(HERE, 'pack.js'), SB3, os.path.join(HERE, 'index.html')], check=True)

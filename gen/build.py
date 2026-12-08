@@ -1,14 +1,15 @@
 # HEAT HOOPS 2K - project generator (Phase 2: court + movement, on the Phase 0/1 foundation).
 # Builds a NEW project from scratch. The old .sb3 is never read or patched.
-# Usage: python3 gen/build.py out/Heat_Hoops_2K_Phase2.sb3
+# Usage: python3 gen/build.py out/Heat_Hoops_2K_Phase3.sb3
 import json, hashlib, zipfile, os, sys, itertools, base64, math, struct, io, wave
-OUT = sys.argv[1] if len(sys.argv) > 1 else 'Heat_Hoops_2K_Phase2.sb3'
+OUT = sys.argv[1] if len(sys.argv) > 1 else 'Heat_Hoops_2K_Phase3.sb3'
 HERE = os.path.dirname(os.path.abspath(__file__))
 CORE = open(os.path.join(HERE, '..', 'ext', 'hh2k_core.js')).read()
 MENU = open(os.path.join(HERE, '..', 'ext', 'hh2k_menu.js')).read()
 GAME = open(os.path.join(HERE, '..', 'ext', 'hh2k_game.js')).read()
 assert '//@@MENU@@' in CORE and '//@@GAME@@' in CORE
-EXT_SRC = CORE.replace('//@@MENU@@', MENU).replace('//@@GAME@@', GAME)
+SHOOT = open(os.path.join(HERE, '..', 'ext', 'hh2k_shoot.js')).read()
+EXT_SRC = CORE.replace('//@@MENU@@', MENU).replace('//@@GAME@@', GAME).replace('//@@SHOOT@@', SHOOT)
 EXT_URL = 'data:application/javascript;base64,' + base64.b64encode(EXT_SRC.encode()).decode()
 
 # ======================= DATA FILES (one per system) =======================
@@ -61,6 +62,28 @@ MOVEMENT = [   # 2K-style movement tuning (feet, seconds). Phase 5 scales these 
  ('dribble_height', 3.0, 'ft, hand height'), ('hand_forward_ft', 1.0, ''), ('hand_side_ft', 1.3, 'dribble hand to the right'),
  ('stick_deadzone', 0.25, 'radial, analog move'),
 ]
+# Every shot type (Phase 3). meter_ms = time to fill; green_ms = half-width of the green window at 75 rating;
+# base = make chance for a non-green release (x rating x coverage x timing); rating = which player rating drives it.
+SHOTS = [
+ ('jumper', 560, 45, 0.50, 'JUMPER', 'auto'), ('pullup', 520, 38, 0.44, 'PULL-UP', 'auto'), ('stepback', 560, 34, 0.40, 'STEP-BACK', 'auto'),
+ ('fade', 560, 34, 0.42, 'FADEAWAY', 'mid'), ('layup', 420, 60, 0.62, 'LAYUP', 'layup'), ('euro', 440, 55, 0.58, 'EURO STEP', 'layup'),
+ ('reverse', 440, 50, 0.55, 'REVERSE LAYUP', 'layup'), ('floater', 480, 40, 0.48, 'FLOATER', 'close'),
+ ('dunk', 0, 0, 0.90, 'DUNK', 'dunk'), ('standdunk', 0, 0, 0.85, 'STANDING DUNK', 'dunk'), ('oop', 0, 0, 0.80, 'ALLEY-OOP', 'dunk'),
+ ('ft', 700, 55, 0.70, 'FREE THROW', 'ft'),
+ # cfg_* rows: shared rules (value in the meter_ms column)
+ ('cfg_target', 0.86, 0, 0, 'green window centre as a share of the fill', ''), ('cfg_pumpfake_ms', 120, 0, 0, 'release sooner = pump fake', ''),
+ ('cfg_good_x', 2.2, 0, 0, 'GOOD = within this many windows', ''), ('cfg_slight_x', 4, 0, 0, 'SLIGHTLY early/late = within this many', ''),
+ ('cfg_slight_p', 0.55, 0, 0, 'make % multiplier when slightly off', ''), ('cfg_very_p', 0.15, 0, 0, 'make % multiplier when very off', ''),
+ ('cfg_meteroff_bonus', 1.2, 0, 0, 'bigger window with the meter OFF', ''),
+ ('cfg_cov_wide', 10, 0, 0, 'ft: wide open beyond', ''), ('cfg_cov_open', 6, 0, 0, 'ft: open beyond', ''), ('cfg_cov_light', 4, 0, 0, 'ft: lightly contested beyond', ''),
+ ('cfg_cov_heavy', 2.5, 0, 0, 'ft: heavily contested beyond, smothered closer', ''),
+ ('cfg_covp_0', 1.08, 0, 0, 'make % x wide open', ''), ('cfg_covp_1', 1.0, 0, 0, 'open', ''), ('cfg_covp_2', 0.85, 0, 0, 'lightly', ''), ('cfg_covp_3', 0.62, 0, 0, 'heavily', ''), ('cfg_covp_4', 0.40, 0, 0, 'smothered', ''),
+ ('cfg_covw_0', 1.15, 0, 0, 'green window x wide open', ''), ('cfg_covw_1', 1.0, 0, 0, 'open', ''), ('cfg_covw_2', 0.8, 0, 0, 'lightly', ''), ('cfg_covw_3', 0.55, 0, 0, 'heavily', ''), ('cfg_covw_4', 0.35, 0, 0, 'smothered', ''),
+]
+MOVES = [   # right-stick dribble moves: ms = length at 75 handle, burst = ft/s of the move, stamina cost
+ ('crossover', 380, 14, 2, 'CROSSOVER'), ('inout', 360, 10, 1.5, 'IN-AND-OUT'), ('btl', 420, 6, 1.5, 'BETWEEN THE LEGS'),
+ ('btb', 420, 12, 2, 'BEHIND THE BACK'), ('hesi', 480, 14, 1.5, 'HESITATION'), ('spin', 520, 13, 3, 'SPIN MOVE'), ('stepback', 420, 16, 2.5, 'STEP-BACK'),
+]
 VOL = ';'.join(str(i * 10) for i in range(11))
 OPTIONS = [  # key|label|values|default index
  ('difficulty', 'DIFFICULTY', 'ROOKIE;PRO;ALL-STAR;SUPERSTAR;HALL OF FAME', 1),
@@ -83,7 +106,11 @@ CONTROL_LABELS = {'MOVE_UP':'MOVE UP','MOVE_DOWN':'MOVE DOWN','MOVE_LEFT':'MOVE 
 DATA = {
  'court': ['#v1|value|note'] + ['%s|%s|%s' % r for r in COURT],
  'movement': ['#v1|value|note'] + ['%s|%s|%s' % r for r in MOVEMENT],
- 'teams': ['#v1|city|name|abbr|color1|color2|conf'], 'players': ['#v1|team|first|last|pos|ovr|height_in'],
+ 'teams': ['#v1|city|name|abbr|color1|color2|conf'],
+ 'players': ['#v2|team|first|last|pos|ovr|height_in|close|mid|three|layup|dunk|ft|handle|speed',
+             'prac1|HH|PRACTICE|PLAYER|PG|75|75|75|75|75|75|75|75|75|75'],   # v2 adds the ratings; rosters arrive in Phase 4
+ 'shots': ['#v1|meter_ms|green_ms|base|label|rating'] + ['%s|%s|%s|%s|%s|%s' % r for r in SHOTS],
+ 'moves': ['#v1|ms|burst|stamina|label'] + ['%s|%s|%s|%s|%s' % r for r in MOVES],
  'badges': ['#v1|name|category|tiers'], 'anims': ['#v1|costume_base|frames|fps'],
  'menus': ['#v2|title|kind|items|back'] + ['|'.join(r) for r in MENUS],
  'options': ['#v1|label|values|default'] + ['%s|%s|%s|%d' % r for r in OPTIONS],
@@ -242,7 +269,7 @@ for t in ['ACTION', 'KEYBOARD', 'CONTROLLER']: T('colh', t)
 for t in ['PRESS A KEY', 'PRESS A BUTTON']: T('cellmsg', t)
 for t in ['SELECT', 'BACK', 'TABS', 'OPTIONS', 'MOVE', 'CHANGE', 'REBIND', 'COLUMN', 'RESUME', 'SPRINT', 'PAUSE', 'WAITING FOR INPUT  ·  5 S TO CANCEL']: T('hint', t)
 for t in ['NEW PROFILE', 'CONTINUE', 'LAST USED']: T('subm', t)
-T('mid', 'COMING SOON'); T('ps', 'PRESS'); T('feat', 'FEATURED'); T('ver', 'PHASE 2  ·  COURT + MOVEMENT')
+T('mid', 'COMING SOON'); T('ps', 'PRESS'); T('feat', 'FEATURED'); T('ver', 'PHASE 3  ·  SHOOTING + MOVES')
 for t in ['FPS', 'MS', 'WORST', 'DRAW MS', 'STAMPS', 'BOOTS', 'SAVE OK', 'SAVE OFF']: T('ml', t)
 CI = {c['name'].rsplit('@', 1)[0]: i + 1 for i, c in enumerate(costumes)}
 
@@ -318,15 +345,20 @@ STRIDE = [0, 5, 0, -5]
 for t, (jer, trim, shoe) in enumerate(TEAM):
     for k in range(16):
         rot = 90 - k * 22.5
-        for f in range(4):
-            s = STRIDE[f]
+        for f in range(6):
+            s = STRIDE[f] if f < 4 else 0
             # drawn 1.4x life size for readability (top-down sports convention); still vector at shown size
-            g = (f'<g transform="translate(24 24) scale(1.4) translate(-17 -17)"><ellipse cx="17" cy="19" rx="11" ry="8" fill="#000" fill-opacity="0.25"/>'
+            shadow = '' if f >= 4 else '<ellipse cx="17" cy="19" rx="11" ry="8" fill="#000" fill-opacity="0.25"/>'
+            arms = (f'<path d="M9 17 L6.5 {17 + s * 0.7:.1f} M25 17 L27.5 {17 - s * 0.7:.1f}" stroke="{SKIN}" stroke-width="3" stroke-linecap="round"/>'
+                    f'<circle cx="6.5" cy="{17 + s * 0.7:.1f}" r="2.4" fill="{SKIN}"/><circle cx="27.5" cy="{17 - s * 0.7:.1f}" r="2.4" fill="{SKIN}"/>')
+            if f == 4: arms = (f'<path d="M9 17 L14 8 M25 17 L20 8" stroke="{SKIN}" stroke-width="3" stroke-linecap="round"/>'
+                               f'<circle cx="14" cy="7.5" r="2.4" fill="{SKIN}"/><circle cx="20" cy="7.5" r="2.4" fill="{SKIN}"/>')
+            if f == 5: arms = (f'<path d="M9 17 L6.5 20 M25 17 L22 4" stroke="{SKIN}" stroke-width="3" stroke-linecap="round"/>'
+                               f'<circle cx="6.5" cy="20" r="2.4" fill="{SKIN}"/><circle cx="22" cy="3.5" r="2.6" fill="{SKIN}"/>')
+            g = (f'<g transform="translate(24 24) scale(1.4) translate(-17 -17)">{shadow}'
                  f'<g transform="rotate({rot} 17 17)">'
                  f'<ellipse cx="12" cy="{17 - s}" rx="2.6" ry="3.6" fill="{shoe}"/><ellipse cx="22" cy="{17 + s}" rx="2.6" ry="3.6" fill="{shoe}"/>'
-                 f'<path d="M9 17 L6.5 {17 + s * 0.7:.1f} M25 17 L27.5 {17 - s * 0.7:.1f}" stroke="{SKIN}" stroke-width="3" stroke-linecap="round"/>'
-                 f'<circle cx="6.5" cy="{17 + s * 0.7:.1f}" r="2.4" fill="{SKIN}"/><circle cx="27.5" cy="{17 - s * 0.7:.1f}" r="2.4" fill="{SKIN}"/>'
-                 f'<ellipse cx="17" cy="17" rx="10" ry="6.2" fill="{jer}" stroke="{trim}" stroke-width="1.5"/>'
+                 f'{arms}<ellipse cx="17" cy="17" rx="10" ry="6.2" fill="{jer}" stroke="{trim}" stroke-width="1.5"/>'
                  f'<circle cx="17" cy="14.6" r="5" fill="{SKIN}"/><circle cx="17" cy="16.4" r="4.7" fill="{HAIR}"/></g></g>')
             costume(f'pl:{t}:{k}:{f}', g, 48, 48, 24, 24)
 costume('ring', '<ellipse cx="24" cy="18" rx="22" ry="16" fill="none" stroke="#ff7a1a" stroke-width="3"/>', 48, 36, 24, 18)
@@ -341,6 +373,58 @@ gw = text_w('PRACTICE  ·  FREE ROAM', 13) + 20
 costume('gl:PRACTICE  ·  FREE ROAM', f'<rect width="{gw}" height="24" rx="4" fill="#000" fill-opacity="0.6"/><rect width="4" height="24" fill="#d8202a"/><text x="12" y="16.5" font-family="{FONT}" font-size="13" font-weight="bold" fill="#fff">PRACTICE  ·  FREE ROAM</text>', gw, 24, 0, 12)
 rect('hstrip', 640, 36, '#000000', rx=0, opacity=0.55)
 
+# ===== Phase 3: shot meter, ball heights, feedback labels, practice stats (all vector, at shown size) =====
+costume('plsh', '<ellipse cx="15.5" cy="11" rx="15.4" ry="11" fill="#000" fill-opacity="0.25"/>', 31, 22, 15.5, 8)
+for i in range(1, 8):    # the ball higher in the air = a little bigger (pre-rendered sizes, never scaled at runtime)
+    r = 6 + i * 0.55; d = r * 2 + 1; c = d / 2
+    costume(f'ball:{i}', f'<circle cx="{c:.2f}" cy="{c:.2f}" r="{r:.2f}" fill="#f07a1a" stroke="#7a3208" stroke-width="1"/>'
+            f'<path d="M{c - r + 0.4:.2f} {c:.2f} H{c + r - 0.4:.2f} M{c:.2f} {c - r:.2f} V{c + r:.2f}" stroke="#3b1804" stroke-width="0.8" fill="none"/>', round(d, 2), round(d, 2), c, c)
+# vertical meter: 12x54 box, fill from the bottom, green window at cfg_target
+MH, MT = 48, 0.86
+costume('mv:bg', f'<rect x="0" y="0" width="12" height="54" rx="3" fill="#000" fill-opacity="0.7" stroke="#fff" stroke-width="1.2"/>', 12, 54, 6, 27)
+for i in range(31):
+    h = MH * i / 30
+    costume(f'mv:f:{i}', f'<rect x="3" y="{51 - h:.2f}" width="6" height="{h:.2f}" fill="#ffffff" fill-opacity="0.85"/>', 12, 54, 6, 27)
+for i in range(1, 13):
+    yc = 51 - MH * MT
+    costume(f'mv:z:{i}', f'<rect x="1" y="{yc - i:.2f}" width="10" height="{2 * i}" fill="none" stroke="#3be05a" stroke-width="1.6"/>', 12, 54, 6, 27)
+for i, col in enumerate(['#3be05a', '#ffd21a', '#ff3b30']):
+    costume(f'mv:r:{i}', f'<rect x="0" y="0" width="12" height="54" rx="3" fill="#000" fill-opacity="0.7" stroke="{col}" stroke-width="1.5"/><rect x="3" y="3" width="6" height="48" fill="{col}"/>', 12, 54, 6, 27)
+# arc meter: a half ring under the player, filling left to right
+def arcpath(a0, a1, r=22, cx=26, cy=26):
+    p0 = (cx - r * math.cos(math.radians(a0)), cy + r * math.sin(math.radians(a0))); p1 = (cx - r * math.cos(math.radians(a1)), cy + r * math.sin(math.radians(a1)))
+    return f'M{p0[0]:.2f} {p0[1]:.2f} A{r} {r} 0 0 0 {p1[0]:.2f} {p1[1]:.2f}'
+costume('ma:bg', f'<path d="{arcpath(0, 180)}" fill="none" stroke="#000" stroke-opacity="0.7" stroke-width="8" stroke-linecap="round"/>', 52, 52, 26, 26)
+for i in range(31):
+    body = f'<path d="{arcpath(0, max(0.5, 180 * i / 30))}" fill="none" stroke="#fff" stroke-opacity="0.85" stroke-width="4"/>' if i else ''
+    costume(f'ma:f:{i}', body or '<g/>', 52, 52, 26, 26)
+for i in range(1, 13):
+    a = 180 * MT; da = i * 180 / MH
+    costume(f'ma:z:{i}', f'<path d="{arcpath(a - da, a + da)}" fill="none" stroke="#3be05a" stroke-width="8" stroke-opacity="0.9"/>', 52, 52, 26, 26)
+for i, col in enumerate(['#3be05a', '#ffd21a', '#ff3b30']):
+    costume(f'ma:r:{i}', f'<path d="{arcpath(0, 180)}" fill="none" stroke="{col}" stroke-width="8" stroke-linecap="round"/>', 52, 52, 26, 26)
+def pill(key, text, size, fg, bg, op=0.78):
+    w = text_w(text, size) + 14; h = int(size * 1.6)
+    costume(key, f'<rect width="{w}" height="{h}" rx="{h / 2}" fill="{bg}" fill-opacity="{op}"/><text x="{w / 2}" y="{h * 0.7:.1f}" font-family="{FONT}" font-size="{size}" font-weight="bold" font-style="italic" fill="{fg}" text-anchor="middle">{esc(text)}</text>', w, h, w / 2, h / 2)
+TCOL = {'EXCELLENT': '#3be05a', 'GOOD': '#c9f24a', 'SLIGHTLY EARLY': '#ffd21a', 'SLIGHTLY LATE': '#ffd21a', 'VERY EARLY': '#ff3b30', 'VERY LATE': '#ff3b30'}
+for t, c in TCOL.items(): pill('fbt:' + t, t, 13, c, '#000')
+CCOL = {'WIDE OPEN': '#3be05a', 'OPEN': '#c9f24a', 'LIGHTLY CONTESTED': '#ffd21a', 'HEAVILY CONTESTED': '#ff8a1a', 'SMOTHERED': '#ff3b30', 'FREE THROW': '#ffffff'}
+for t, c in CCOL.items(): pill('fbc:' + t, t, 11, c, '#000')
+for k, *_r in SHOTS:
+    if not k.startswith('cfg_'): pill('fbs:' + k, _r[3], 12, '#fff', '#1d2b53')
+pill('fbs:pump', 'PUMP FAKE', 12, '#fff', '#1d2b53')
+for k, *_r in MOVES: pill('mvn:' + k, _r[3], 11, '#ffd21a', '#000', 0.6)
+for t in ['2PTS MADE!', '3PTS MADE!', 'FT GOOD', 'DUNK!', 'ALLEY-OOP!']: pill('res:' + t, t, 22, '#fff', '#d8202a', 0.92)
+for t in ['FT MISSED', 'MISS', 'AIRBALL', 'RIM OUT']: pill('res:' + t, t, 22, '#fff', '#11151f', 0.85)
+for d in '0123456789/':
+    costume('hd' + ('/' if d == '/' else d), f'<text x="4.5" y="13" font-family="{FONT}" font-size="14" font-weight="bold" fill="#fff" text-anchor="middle">{d}</text>', 9, 18, 4.5, 9)
+for t in ['FG', '3PT', 'FT']:
+    w = text_w(t, 12) + 4
+    costume('hl:' + t, f'<text x="2" y="13" font-family="{FONT}" font-size="12" font-weight="bold" fill="#ff7a1a">{t}</text>', w, 18, 0, 9)
+costume('stats:bg', '<rect width="262" height="24" rx="4" fill="#000" fill-opacity="0.6"/><rect width="4" height="24" fill="#d8202a"/>', 262, 24, 0, 12)
+ftl = 'FREE THROW SPOT  ·  HOLD SHOOT'; fw = text_w(ftl, 13) + 24
+costume('gl:' + ftl, f'<rect width="{fw}" height="26" rx="13" fill="#000" fill-opacity="0.7"/><text x="{fw / 2}" y="17.5" font-family="{FONT}" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">{ftl}</text>', fw, 26, fw / 2, 13)
+
 # ---- stage backdrops (static art lives in the backdrop, never re-stamped) ----
 def backdrop(name, body):
     s = f'<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480">{body}</svg>'
@@ -354,11 +438,36 @@ BALL = ('<g transform="translate(320 168)"><circle r="62" fill="#ff7a1a"/>'
         '<path d="M-62 0 H62 M0 -62 V62" stroke="#11151f" stroke-width="4"/>'
         '<path d="M-44 -44 Q-12 0 -44 44 M44 -44 Q12 0 44 44" stroke="#11151f" stroke-width="4" fill="none"/>'
         '<path d="M-30 -58 Q-8 -96 18 -70 Q30 -104 46 -66 Q66 -88 58 -40" fill="#d8202a" opacity="0.95"/></g>')
-title_bd = backdrop('title', '<defs><radialGradient id="r" cx="0.5" cy="0.38" r="0.7"><stop offset="0" stop-color="#3a1014"/><stop offset="1" stop-color="#07080c"/></radialGradient></defs>'
-    f'<rect width="640" height="480" fill="url(#r)"/>{BALL}'
-    f'<text x="320" y="300" font-family="{FONT}" font-size="62" font-weight="bold" font-style="italic" fill="#fff" text-anchor="middle">HEAT HOOPS</text>'
-    '<rect x="270" y="314" width="100" height="44" rx="6" fill="#d8202a"/>'
-    f'<text x="320" y="348" font-family="{FONT}" font-size="34" font-weight="bold" font-style="italic" fill="#fff" text-anchor="middle">2K</text>')
+# Title: the Heat Hoops logo the user supplied (purple/navy field, red/blue split badge with the white
+# cat-and-ball mark, heavy italic cyan HH). Redrawn as vector; the cat silhouette is an approximation.
+CAT = ('<g fill="#fff">'
+       '<path d="M-6 -30 L-2 -40 L2 -31 Z M6 -31 L10 -40 L13 -29 Z"/>'          # ears
+       '<ellipse cx="4" cy="-24" rx="10" ry="9"/>'                                   # head
+       '<path d="M-4 -16 Q-14 -2 -8 10 L-2 10 Q-6 -2 4 -14 Z"/>'                     # back
+       '<path d="M4 -16 Q16 -8 10 6 L2 8 Z"/>'                                       # chest
+       '<path d="M-8 8 L-18 30 L-12 32 L-2 12 Z"/>'                                  # standing leg
+       '<path d="M8 4 L28 14 L26 20 L4 12 Z"/>'                                      # kicking leg
+       '<path d="M-6 -6 Q-30 -10 -34 -30" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>'   # tail
+       '<path d="M10 -10 L24 -20" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>'
+       '<g transform="translate(34 22)"><circle r="9" fill="#fff"/><path d="M-9 0 H9 M0 -9 V9 M-6 -6 Q-2 0 -6 6 M6 -6 Q2 0 6 6" stroke="#1a2a8a" stroke-width="1.4" fill="none"/></g>')
+BADGE = ('<g transform="translate(168 176) skewX(-6)">'
+         '<path d="M-62 -62 H62 L-62 62 Z" fill="#e0202a"/><path d="M62 -62 V62 H-62 Z" fill="#1f3fc8"/>'
+         '<rect x="-62" y="-62" width="124" height="124" fill="none" stroke="#fff" stroke-width="4"/>'
+         f'<g transform="translate(-2 4) scale(1.35)">{CAT}</g></g>')
+def slant_text(x, y, size, fill, text, ls=0, stroke=None):
+    st = f' stroke="{stroke}" stroke-width="3" paint-order="stroke"' if stroke else ''
+    return (f'<text x="{x}" y="{y}" font-family="{FONT}" font-size="{size}" font-weight="bold" font-style="italic" fill="{fill}"'
+            f' letter-spacing="{ls}"{st}>{esc(text)}</text>')
+PW = text_w('STANDARD EDITION', 18) + 15 * 3 + 30   # letter-spacing 3 x 15 gaps + padding
+title_bd = backdrop('title', '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a1d7a"/><stop offset="0.55" stop-color="#241a5c"/><stop offset="1" stop-color="#0b1030"/></linearGradient></defs>'
+    '<rect width="640" height="480" fill="url(#g)"/>'
+    '<g stroke="#ffffff" stroke-opacity="0.05" stroke-width="2" fill="none"><circle cx="320" cy="240" r="190"/><circle cx="320" cy="240" r="120"/></g>'
+    + BADGE
+    + slant_text(252, 196, 110, '#2fd8f0', 'HH', -4, '#0b1030') + slant_text(420, 196, 74, '#ffffff', '2K', 0, '#0b1030')
+    + slant_text(256, 236, 22, '#ffffff', 'HEAT HOOPS', 9)
+    + f'<rect x="256" y="252" width="{PW}" height="34" rx="17" fill="#ffffff"/>'
+    + f'<text x="{256 + PW / 2}" y="276" font-family="{FONT}" font-size="18" font-weight="bold" font-style="italic" fill="#241a5c" text-anchor="middle" letter-spacing="3">STANDARD EDITION</text>'
+    + f'<text x="320" y="330" font-family="{FONT}" font-size="12" font-weight="bold" fill="#9aa3c8" text-anchor="middle" letter-spacing="4">JOCKSTAR GAMES</text>')
 shell_bd = backdrop('shell', '<rect width="640" height="480" fill="#0d1017"/>'
     '<g stroke="#ffffff" stroke-opacity="0.035" stroke-width="3" fill="none"><circle cx="320" cy="250" r="120"/><line x1="320" y1="56" x2="320" y2="444"/><path d="M0 120 H150 V380 H0"/><path d="M640 120 H490 V380 H640"/></g>'
     '<rect x="0" y="0" width="640" height="56" fill="#141925"/><rect x="0" y="56" width="640" height="2" fill="#d8202a"/>'
