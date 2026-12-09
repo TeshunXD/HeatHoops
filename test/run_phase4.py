@@ -29,10 +29,15 @@ def keys_drawn(page): return ev(page, f"{M}.draw().map(d => {M}.costumeKey(d[0])
 def MT(page, k): return ev(page, f"{X}.MT.{k}")
 def box_tot(page, s):
     return ev(page, f"(()=>{{const MT={X}.MT,t={{}};for(const pid of MT.roster[{s}]){{const b=MT.box[pid];for(const k in b)t[k]=(t[k]||0)+b[k];}}return t;}})()")
+def to_tab(page, tab, scr, focus):
+    """Land Home on `tab` with `focus`: start one tab right and press TAB_LEFT once (no wrap if a press is slow)."""
+    for _ in range(4):
+        ev(page, f"{M}.mem['home'].tab={tab + 1}; {M}.mem['{scr}'] = {M}.mem['{scr}'] || {{}}; {M}.mem['{scr}'].focus={focus}"); tap(page, 'KeyQ', 250)
+        if ev(page, f"{M}.mem['home'].tab") == tab: return
 def start_match(page, home, away, cpu, enter='PLAY NOW'):
     """From Home: open PLAY NOW (or CPU VS CPU), pick teams through the hook, confirm the versus screen."""
     while top(page) != 'home': tap(page, 'Backspace')
-    ev(page, f"{M}.mem['home'].tab=0; {M}.mem['tab_play'].focus={2 if cpu else 0}"); tap(page, 'KeyE'); tap(page, 'KeyQ')
+    to_tab(page, 0, 'tab_play', 2 if cpu else 0)
     tap(page, 'Enter'); ev(page, f"{X}.sel({home},{away},{str(cpu).lower()})"); tap(page, 'Enter'); tap(page, 'Enter', 400)
 
 with sync_playwright() as p:
@@ -53,7 +58,7 @@ with sync_playwright() as p:
     ng = [t for t in teams if 'NORTHGATE' in (t['city'] + ' ' + t['name']).upper()]
     check('Northgate is its own team (one entry, not shared with another city)', len(ng) == 1, [t['city'] + ' ' + t['name'] for t in ng])
     # ---- PLAY NOW -> team select -> versus -> game ----
-    ev(page, f"{M}.mem['home'].tab=0; {M}.mem['tab_play'].focus=0"); tap(page, 'KeyE'); tap(page, 'KeyQ')
+    to_tab(page, 0, 'tab_play', 0)
     tap(page, 'Enter'); check('PLAY NOW opens team select', top(page) == 'teamsel', top(page))
     a0 = ev(page, f"{X}.MSEL.home"); tap(page, 'ArrowRight')
     check('left/right cycles the team, same frame', ev(page, f"{X}.MSEL.home") != a0 and ev(page, f"{M}.lastActFrame === {M}.actDrawnFrame"))
@@ -226,7 +231,7 @@ with sync_playwright() as p:
 
     # ---- rosters screen ----
     while top(page) != 'home': tap(page, 'Backspace')
-    ev(page, f"{M}.mem['home'].tab=5; {M}.mem['tab_features'].focus=2"); tap(page, 'KeyE'); tap(page, 'KeyQ'); tap(page, 'Enter')
+    to_tab(page, 5, 'tab_features', 2); tap(page, 'Enter')
     check('FEATURES > ROSTERS opens the roster viewer', top(page) == 'rosters', top(page))
     tap(page, 'ArrowRight'); page.wait_for_timeout(200); shot(page, 'p4_12_rosters')
     kd = keys_drawn(page)
