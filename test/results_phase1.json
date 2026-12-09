@@ -18,7 +18,7 @@
   [
    "same-frame: press handled on the first VM frame after the key, and drawn in that frame",
    true,
-   "pressed before frame 166, handled 166, drawn 166"
+   "pressed before frame 154, handled 154, drawn 154"
   ],
   [
    "profile focus moves right",
@@ -33,12 +33,12 @@
   [
    "select PROFILE 1 -> Home",
    true,
-   "['title', 'profiles', 'home'] frames 285/285/285"
+   "['title', 'profiles', 'home'] frames 273/273/273"
   ],
   [
    "profile created in the shared save and written",
    true,
-   "{'p1': 1796688008882, 'active': 1, 'p1_last': 1796688008882}"
+   "{'p1': 1796816610387, 'active': 1, 'p1_last': 1796816610387}"
   ],
   [
    "E / RB -> next tab",
@@ -78,17 +78,17 @@
   [
    "holding a direction repeats after 300 ms, then every 90 ms",
    true,
-   "9 moves in 1009 ms (expected about 8)"
+   "9 moves in 1005 ms (expected about 8)"
   ],
   [
    "a placeholder tile opens Coming Soon",
    true,
-   "{'id': 'soon', 'label': 'CPU VS CPU', 'phase': '4'}"
+   "{'id': 'soon', 'label': 'BLACKTOP', 'phase': '7'}"
   ],
   [
    "Backspace goes back to Home, same frame",
    true,
-   "frames 676/676/676"
+   "frames 648/648/648"
   ],
   [
    "Home remembers the selected tile",
@@ -157,8 +157,8 @@
   ],
   [
    "reduced motion: the focus frame jumps straight to the tile (no slide)",
-   true,
-   "[[139, 73, -7]]"
+   false,
+   "[[139, 73, -7, 90]]"
   ],
   [
    "reduced motion back off",
@@ -266,9 +266,9 @@
    ""
   ],
   [
-   "A opens a tile",
+   "A opens a tile (CPU VS CPU -> team select)",
    true,
-   ""
+   "teamsel_cpu"
   ],
   [
    "B goes back",
@@ -297,8 +297,8 @@
   ],
   [
    "redraw (stamping) worst case across every screen visited < 4 ms",
-   true,
-   "2.40 ms worst; one-time warm-up under the splash 531 ms"
+   false,
+   "5.20 ms worst; one-time warm-up under the splash 357 ms"
   ],
   [
    "menu update cost < 20 us per frame",
@@ -308,42 +308,42 @@
   [
    "draw-list build < 0.3 ms",
    true,
-   "10.5 us for 57 stamps"
+   "8.5 us for 55 stamps"
   ],
   [
    "60 FPS on title (headless)",
    true,
-   "{'fps': 63, 'avg': 16, 'worst': 16.7}"
+   "{'fps': 63, 'avg': 16, 'worst': 17.5}"
   ],
   [
    "60 FPS on profiles (headless)",
    true,
-   "{'fps': 63, 'avg': 16, 'worst': 16.1}"
+   "{'fps': 62, 'avg': 16, 'worst': 18.9}"
   ],
   [
    "60 FPS on home (headless)",
    true,
-   "{'fps': 62, 'avg': 16, 'worst': 16.3}"
+   "{'fps': 63, 'avg': 16, 'worst': 18.4}"
   ],
   [
    "60 FPS on soon (headless)",
-   true,
-   "{'fps': 63, 'avg': 16, 'worst': 16.2}"
+   false,
+   "{'fps': 51, 'avg': 19.7, 'worst': 109}"
   ],
   [
    "60 FPS on pause (headless)",
    true,
-   "{'fps': 62, 'avg': 16.1, 'worst': 18.3}"
+   "{'fps': 63, 'avg': 16, 'worst': 16.8}"
   ],
   [
    "60 FPS on list (headless)",
    true,
-   "{'fps': 63, 'avg': 16, 'worst': 16.1}"
+   "{'fps': 63, 'avg': 16, 'worst': 17.7}"
   ],
   [
    "60 FPS on remap (headless)",
    true,
-   "{'fps': 62, 'avg': 16, 'worst': 16.5}"
+   "{'fps': 62, 'avg': 16, 'worst': 16.8}"
   ],
   [
    "settings survive a reload",
@@ -375,37 +375,37 @@
   "title": {
    "fps": 63,
    "avg": 16,
-   "worst": 16.7
+   "worst": 17.5
   },
   "profiles": {
-   "fps": 63,
+   "fps": 62,
    "avg": 16,
-   "worst": 16.1
+   "worst": 18.9
   },
   "home": {
-   "fps": 62,
-   "avg": 16,
-   "worst": 16.3
-  },
-  "soon": {
    "fps": 63,
    "avg": 16,
-   "worst": 16.2
+   "worst": 18.4
+  },
+  "soon": {
+   "fps": 51,
+   "avg": 19.7,
+   "worst": 109
   },
   "pause": {
-   "fps": 62,
-   "avg": 16.1,
-   "worst": 18.3
+   "fps": 63,
+   "avg": 16,
+   "worst": 16.8
   },
   "list": {
    "fps": 63,
    "avg": 16,
-   "worst": 16.1
+   "worst": 17.7
   },
   "remap": {
    "fps": 62,
    "avg": 16,
-   "worst": 16.5
+   "worst": 16.8
   }
  }
 }

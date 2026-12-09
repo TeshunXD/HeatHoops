@@ -16,9 +16,9 @@
    "['btb', 'btl', 'crossover', 'hesi', 'inout', 'spin', 'stepback']"
   ],
   [
-   "DATA players v2 carries ratings",
+   "DATA players (v3 since Phase 4) carries ratings",
    true,
-   "#v2"
+   "#v3"
   ],
   [
    "shot rules read from cfg rows",
@@ -53,12 +53,12 @@
   [
    "jumper: release in the green = EXCELLENT",
    true,
-   "{'type': 'jumper', 'grade': 0, 'early': False, 'cov': 0, 'p': 0.6158918918918919, 'made': True, 'three': False, 'dist': 21.75, 'window': 59.022972972972966, 'err': 14.400000000000034}"
+   "{'type': 'jumper', 'grade': 0, 'early': False, 'cov': 0, 'p': 0.6158918918918919, 'made': True, 'three': False, 'dist': 21.75, 'window': 59.022972972972966, 'err': 15.100000000186299}"
   ],
   [
    "feedback shows shot type, timing and coverage",
    true,
-   "{'type': 715, 'timing': 703, 'cov': 709, 'res': 0, 'move': 0}"
+   "{'type': 539, 'timing': 527, 'cov': 533, 'res': 0, 'move': 0}"
   ],
   [
    "make counted in practice stats (FG 1/1)",
@@ -83,17 +83,17 @@
   [
    "releasing far too soon = VERY EARLY",
    true,
-   "{'grade': 3, 'early': True, 'err': -267.99999999990683, 'window': 59.022972972972966}"
+   "{'grade': 3, 'early': True, 'err': -266.30000000018623, 'window': 59.022972972972966}"
   ],
   [
    "releasing a bit late = GOOD or SLIGHTLY LATE (not green)",
    true,
-   "{'grade': 1, 'err': 110.20000000027943, 'window': 59.022972972972966}"
+   "{'grade': 2, 'err': 135.96666666610787, 'window': 59.022972972972966}"
   ],
   [
    "a quick tap of SHOOT is a pump fake (no shot)",
    true,
-   "{'kind': 'pump', 'type': None, 'mv': None, 't': 32.299999999813735, 'target': None, 'meter': None, 'released': None}"
+   "{'kind': 'pump', 'type': None, 'mv': None, 't': 33.299999999813735, 'target': None, 'meter': None, 'released': None}"
   ],
   [
    "heavily contested shot has a smaller green window than open",
@@ -103,12 +103,12 @@
   [
    "green 3 from 25.75 ft counts 3PT made",
    true,
-   "({'type': 'jumper', 'grade': 0, 'early': False, 'cov': 0, 'p': 0.5673904054054054, 'made': True, 'three': True, 'dist': 25.75, 'window': 54.374913851351344, 'err': 21.83333333296082}, {'fga': 7, 'fgm': 3, 'tpa': 1, 'tpm': 1, 'fta': 0, 'ftm': 0})"
+   "({'type': 'jumper', 'grade': 0, 'early': False, 'cov': 0, 'p': 0.5673904054054054, 'made': True, 'three': True, 'dist': 25.75, 'window': 54.374913851351344, 'err': 16.69999999981377}, {'fga': 7, 'fgm': 3, 'tpa': 1, 'tpm': 1, 'fta': 0, 'ftm': 0})"
   ],
   [
    "free throw: own slower meter, never contested",
    true,
-   "{'type': 'ft', 'grade': 0, 'early': False, 'cov': 0, 'p': 0.7983783783783782, 'made': True, 'three': False, 'dist': 14.75, 'window': 62.729729729729726, 'err': 29.100000000093132}"
+   "{'type': 'ft', 'grade': 0, 'early': False, 'cov': 0, 'p': 0.7983783783783782, 'made': True, 'three': False, 'dist': 14.75, 'window': 62.729729729729726, 'err': 21.90000000037253}"
   ],
   [
    "FT counted (FT 1/1) and not as a field goal",
@@ -123,7 +123,7 @@
   [
    "sprint drive + SHOOT = dunk (leaps to the rim)",
    true,
-   "({'kind': 'dunk', 'type': 'dunk', 'mv': None, 't': 33.8000000002794, 'target': None, 'meter': None, 'released': None}, 'dunk')"
+   "({'kind': 'dunk', 'type': 'dunk', 'mv': None, 't': 34.40000000037253, 'target': None, 'meter': None, 'released': None}, 'dunk')"
   ],
   [
    "LOB on the drive throws it up; SHOOT near the rim = alley-oop",
@@ -188,22 +188,22 @@
   [
    "game update (incl. shooting) < 50 us per frame",
    true,
-   "2.90 us per call (1000-call benchmark)"
+   "1.90 us per call (1000-call benchmark)"
   ],
   [
    "redraw worst < 4 ms while shooting",
    true,
-   "3.00 ms"
+   "2.20 ms"
   ],
   [
    "60 FPS: shot meter + move + camera (headless)",
    true,
-   "{'fps': 62, 'avg': 16.2, 'worst': 23.3}"
+   "{'fps': 61, 'avg': 16.3, 'worst': 27.6}"
   ],
   [
    "60 FPS: ball in flight + feedback (headless)",
    true,
-   "{'fps': 62, 'avg': 16.2, 'worst': 19.5}"
+   "{'fps': 59, 'avg': 16.9, 'worst': 25.7}"
   ],
   [
    "no page errors",
@@ -213,14 +213,14 @@
  ],
  "fps": {
   "shot meter + move + camera": {
-   "fps": 62,
-   "avg": 16.2,
-   "worst": 23.3
+   "fps": 61,
+   "avg": 16.3,
+   "worst": 27.6
   },
   "ball in flight + feedback": {
-   "fps": 62,
-   "avg": 16.2,
-   "worst": 19.5
+   "fps": 59,
+   "avg": 16.9,
+   "worst": 25.7
   }
  }
 }

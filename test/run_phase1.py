@@ -144,7 +144,7 @@ with sync_playwright() as p:
     tap(page, 'Enter'); check('REDUCED MOTION toggles on', page.evaluate(f"{M}.optIndex('reduced_motion')") == 1)
     tap(page, 'Backspace'); tap(page, 'ArrowLeft', 15)
     fr = [d for d in page.evaluate(M + '.draw()') if page.evaluate(f"{M}.costumeKey({d[0]})") == 'frame:small']
-    check('reduced motion: the focus frame jumps straight to the tile (no slide)', fr and fr[0][1:] == [73, -7], fr)
+    check('reduced motion: the focus frame jumps straight to the tile (no slide)', fr and fr[0][1:3] == [73, -7], fr)
     tap(page, 'ArrowRight'); tap(page, 'Enter'); tap(page, 'Enter'); tap(page, 'Backspace')
     check('reduced motion back off', page.evaluate(f"{M}.optIndex('reduced_motion')") == 0)
 
