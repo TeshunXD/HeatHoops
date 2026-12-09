@@ -168,7 +168,7 @@ with sync_playwright() as p:
     h = live_owner(page); s = h // 5; d = 5 if s == 0 else 0
     ev(page, f"{X}.MT.tf[{1 - s}] = 4"); ev(page, f"{X}.foul({d + 1}, {h}, 'reach', 0)")
     page.wait_for_timeout(300)
-    check('team foul 5 in a quarter = bonus: reach-in goes to the line', ev(page, f"{X}.MT.ft !== null") and MT(page, 'state') in ('dead', 'ft'), (MT(page, 'state'), MT(page, 'tf')))
+    check('team foul 5 in a quarter = bonus: reach-in goes to the line', ev(page, f"({X}.MT.next && {X}.MT.next.kind === 'ft' && {X}.MT.next.n === 2) || {X}.MT.state === 'ft'"), (MT(page, 'state'), MT(page, 'tf'), ev(page, f"{X}.MT.next")))
     page.wait_for_function(f"{X}.MT.state === 'live'", timeout=15000)
     h = live_owner(page); s = h // 5; d = 5 if s == 0 else 0
     pid = ev(page, f"{X}.P[{d + 2}].pid"); ev(page, f"{X}.MT.box[{pid}].pf = 5"); ev(page, f"{X}.foul({d + 2}, {h}, 'reach', 0)")
