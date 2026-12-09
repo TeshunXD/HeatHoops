@@ -34,7 +34,8 @@ def to_home(page):
     for _ in range(12):
         t = top(page)
         if t == 'home': return
-        if t == 'match': tap(page, 'Escape'); ev(page, f"{M}.mem['mpause'].focus=4"); tap(page, 'Enter', 300)
+        if t == 'match': tap(page, 'Escape', 300)
+        elif t == 'mpause': ev(page, f"({M}.mem['mpause'] = {M}.mem['mpause'] || {{}}).focus = 4"); tap(page, 'Enter', 300)
         else: tap(page, 'Backspace')
     raise RuntimeError('could not get back to Home: ' + str(ev(page, M + '.stack')))
 def to_tab(page, tab, scr, focus):
@@ -193,7 +194,7 @@ with sync_playwright() as p:
 
     # ---- box score ----
     ev(page, f"{X}.sim(60, 1/60)")
-    tap(page, 'Escape'); ev(page, f"{M}.mem['mpause'].focus=2"); tap(page, 'Enter')
+    tap(page, 'Escape'); ev(page, f"({M}.mem['mpause'] = {M}.mem['mpause'] || {{}}).focus = 2"); tap(page, 'Enter')
     check('BOX SCORE opens from pause', top(page) == 'box', top(page))
     page.wait_for_timeout(200); shot(page, 'p4_09_box')
     sc = MT(page, 'score')
