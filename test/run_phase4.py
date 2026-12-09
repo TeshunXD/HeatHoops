@@ -29,6 +29,10 @@ def keys_drawn(page): return ev(page, f"{M}.draw().map(d => {M}.costumeKey(d[0])
 def MT(page, k): return ev(page, f"{X}.MT.{k}")
 def box_tot(page, s):
     return ev(page, f"(()=>{{const MT={X}.MT,t={{}};for(const pid of MT.roster[{s}]){{const b=MT.box[pid];for(const k in b)t[k]=(t[k]||0)+b[k];}}return t;}})()")
+def live_owner(page, ms=15000):
+    """Wait for live play with a player holding the ball; return that player's index."""
+    page.wait_for_function(f"{X}.MT.state === 'live' && {X}.ballState === 'held' && {X}.ballOwner >= 0", timeout=ms)
+    return ev(page, f"{X}.ballOwner")
 def to_home(page):
     """Back out to Home; a running game is left through pause > QUIT GAME (BACK does nothing in a game)."""
     for _ in range(12):
@@ -142,19 +146,17 @@ with sync_playwright() as p:
     def fresh(home=2, away=3):
         start_match(page, home, away, False); page.wait_for_function(f"{X}.MT.state === 'live'", timeout=8000)
     fresh()
-    off = MT(page, 'off'); h = ev(page, f"{X}.ballOwner")
-    ev(page, f"{X}.MT.front=true; {X}.setShot(0.03)"); page.wait_for_timeout(250)
+    h = live_owner(page); off = h // 5
+    ev(page, f"{X}.place({h}, 20*{X}.dirOf({off}), 0); {X}.MT.front=true; {X}.setShot(0.03)"); page.wait_for_timeout(250)
     check('shot clock violation stops play and flips possession', 'SHOT CLOCK VIOLATION' in MT(page, 'events') and MT(page, 'state') in ('dead', 'inbound'), MT(page, 'events')[-3:])
     page.wait_for_function(f"{X}.MT.state === 'live'", timeout=8000)
     check('...the other team inbounds and play resumes with a fresh 24', MT(page, 'off') != off and MT(page, 'shot') > 20, (MT(page, 'off'), MT(page, 'shot')))
     h = ev(page, f"{X}.ballOwner"); ev(page, f"{X}.place({h}, 0, {X}.MT.flip*0 + 26)"); page.wait_for_timeout(200)
     check('a handler stepping out of bounds is a violation', 'OUT OF BOUNDS' in MT(page, 'events'), MT(page, 'events')[-3:])
-    page.wait_for_function(f"{X}.MT.state === 'live'", timeout=8000)
-    h = ev(page, f"{X}.ballOwner"); s = h // 5
+    h = live_owner(page); s = h // 5
     ev(page, f"{X}.MT.front=false; {X}.MT.backT=7.95; {X}.place({h}, -30*{X}.dirOf({s}), 0)"); page.wait_for_timeout(250)
     check('8-second violation in the backcourt', '8 SECOND VIOLATION' in MT(page, 'events'), MT(page, 'events')[-3:])
-    page.wait_for_function(f"{X}.MT.state === 'live'", timeout=8000)
-    sc0 = MT(page, 'score'); h = ev(page, f"{X}.ballOwner"); d = (h // 5 == 0) and 5 or 0
+    h = live_owner(page); sc0 = MT(page, 'score'); d = (h // 5 == 0) and 5 or 0
     ev(page, f"{X}.foul({d}, {h}, 'shoot', 2)"); page.wait_for_function(f"{X}.MT.state === 'ft'", timeout=6000)
     check('shooting foul -> 2 free throws for the fouled player', MT(page, 'state') == 'ft' and ev(page, f"{X}.MT.ft && {X}.MT.ft.n") == 2, ev(page, f"{X}.MT.ft"))
     page.wait_for_timeout(300); shot(page, 'p4_06_free_throw')
@@ -162,12 +164,12 @@ with sync_playwright() as p:
     fta = sum(box_tot(page, s)['fta'] for s in (0, 1))
     check('both free throws are taken, scored to the box and the score', fta == 2 and sum(MT(page, 'score')) - sum(sc0) == sum(box_tot(page, s)['ftm'] for s in (0, 1)), (fta, MT(page, 'score')))
     # bonus: the 5th team foul in a quarter sends a non-shooting foul to the line
-    h = ev(page, f"{X}.ballOwner"); s = h // 5; d = 5 if s == 0 else 0
+    h = live_owner(page); s = h // 5; d = 5 if s == 0 else 0
     ev(page, f"{X}.MT.tf[{1 - s}] = 4"); ev(page, f"{X}.foul({d + 1}, {h}, 'reach', 0)")
     page.wait_for_timeout(300)
     check('team foul 5 in a quarter = bonus: reach-in goes to the line', ev(page, f"{X}.MT.ft !== null") and MT(page, 'state') in ('dead', 'ft'), (MT(page, 'state'), MT(page, 'tf')))
     page.wait_for_function(f"{X}.MT.state === 'live'", timeout=15000)
-    h = ev(page, f"{X}.ballOwner"); s = h // 5; d = 5 if s == 0 else 0
+    h = live_owner(page); s = h // 5; d = 5 if s == 0 else 0
     pid = ev(page, f"{X}.P[{d + 2}].pid"); ev(page, f"{X}.MT.box[{pid}].pf = 5"); ev(page, f"{X}.foul({d + 2}, {h}, 'reach', 0)")
     check('6th personal foul = fouled out', 'FOULED OUT ' + str(pid) in MT(page, 'events'), MT(page, 'events')[-4:])
     page.wait_for_function(f"{X}.MT.state === 'live' || {X}.MT.state === 'ft'", timeout=15000)
