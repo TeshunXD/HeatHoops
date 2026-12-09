@@ -965,7 +965,7 @@
   }
   function ballUpdate(dt) {
     if (ballState === 'held' && ballOwner >= 0) holdBall(dt);
-    else if (ballState === 'pass') passStep(dt);
+    else if (ballState === 'pass') { if (MT.pass) passStep(dt); else ballState = 'loose'; }   // no pass record: treat as a loose ball
     else if (ballState === 'tip') { /* tipStep moves it */ }
     else ballStep(dt);
   }

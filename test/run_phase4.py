@@ -37,7 +37,7 @@ def to_home(page):
         if t == 'match': tap(page, 'Escape', 300)
         elif t == 'mpause': ev(page, f"({M}.mem['mpause'] = {M}.mem['mpause'] || {{}}).focus = 4"); tap(page, 'Enter', 300)
         else: tap(page, 'Backspace')
-    raise RuntimeError('could not get back to Home: ' + str(ev(page, M + '.stack')))
+    raise RuntimeError('could not get back to Home: ' + str(ev(page, M + '.stack')) + ' state ' + str(ev(page, f"[{X}.MT.state, {X}.MT.period, {X}.MT.clock, {X}.ballState, {X}.ballOwner]")))
 def to_tab(page, tab, scr, focus):
     """Land Home on `tab` with `focus`: start one tab right and press TAB_LEFT once (no wrap if a press is slow)."""
     for _ in range(4):
@@ -136,6 +136,7 @@ with sync_playwright() as p:
     check('a defender in the passing lane intercepts sometimes, not always', 5 <= ints <= 180, f'{ints}/200')
     ints_b = ev(page, f"""(()=>{{const H={X};let n=0;for(let k=0;k<200;k++){{H.MT.state='live';H.give(5);H.place(5,0,0);H.place(6,20,0);H.place(0,10,8);H.pass(5,6,'chest');if(H.MT.pass&&H.MT.pass.thief)n++;H.MT.pass=null;}}return n;}})()""")
     check('a defender far from the lane never intercepts', ints_b == 0, ints_b)
+    ev(page, f"{X}.give(5)")   # the loops above leave a fake pass state: hand the ball back
 
     # ---- rules: shot clock, out of bounds, 8 seconds, fouls, bonus, foul out, free throws ----
     def fresh(home=2, away=3):
