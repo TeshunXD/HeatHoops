@@ -178,7 +178,7 @@ with sync_playwright() as p:
     check('energy drains while on court', en1 < en0 or ev(page, f"{X}.P[0].pid") != ev(page, f"{X}.MT.roster[0][0]"), (en0, en1))
     tap(page, 'Escape'); check('PAUSE opens the game pause menu', top(page) == 'mpause', top(page))
     page.wait_for_timeout(200); shot(page, 'p4_07_pause')
-    ev(page, f"{M}.mem['mpause'] && ({M}.mem['mpause'].focus=1)"); tap(page, 'Enter')
+    ev(page, f"({M}.mem['mpause'] = {M}.mem['mpause'] || {{}}).focus = 1"); tap(page, 'Enter')
     check('SUBSTITUTIONS opens from pause', top(page) == 'subs', top(page))
     us = ev(page, f"{X}.MT.userSide"); on0 = ev(page, f"{X}.MT.on[{us}].slice()")
     tap(page, 'Enter'); [tap(page, 'ArrowDown', 60) for _ in range(5)]; tap(page, 'Enter')
