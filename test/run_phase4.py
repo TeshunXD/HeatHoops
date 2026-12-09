@@ -165,12 +165,12 @@ with sync_playwright() as p:
     fta = sum(box_tot(page, s)['fta'] for s in (0, 1))
     check('both free throws are taken, scored to the box and the score', fta == 2 and sum(MT(page, 'score')) - sum(sc0) == sum(box_tot(page, s)['ftm'] for s in (0, 1)), (fta, MT(page, 'score')))
     # bonus: the 5th team foul in a quarter sends a non-shooting foul to the line
-    h = live_owner(page); s = h // 5; d = 5 if s == 0 else 0
+    live_owner(page); ev(page, f"{X}.give(5)"); h = 5; s = 1; d = 0   # CPU fouled: the CPU shoots its own FTs
     ev(page, f"{X}.MT.tf[{1 - s}] = 4"); ev(page, f"{X}.foul({d + 1}, {h}, 'reach', 0)")
     page.wait_for_timeout(300)
     check('team foul 5 in a quarter = bonus: reach-in goes to the line', ev(page, f"({X}.MT.next && {X}.MT.next.kind === 'ft' && {X}.MT.next.n === 2) || {X}.MT.state === 'ft'"), (MT(page, 'state'), MT(page, 'tf'), ev(page, f"{X}.MT.next")))
     page.wait_for_function(f"{X}.MT.state === 'live'", timeout=15000)
-    h = live_owner(page); s = h // 5; d = 5 if s == 0 else 0
+    live_owner(page); ev(page, f"{X}.give(5)"); h = 5; s = 1; d = 0
     pid = ev(page, f"{X}.P[{d + 2}].pid"); ev(page, f"{X}.MT.box[{pid}].pf = 5"); ev(page, f"{X}.foul({d + 2}, {h}, 'reach', 0)")
     check('6th personal foul = fouled out', 'FOULED OUT ' + str(pid) in MT(page, 'events'), MT(page, 'events')[-4:])
     page.wait_for_function(f"{X}.MT.state === 'live' || {X}.MT.state === 'ft'", timeout=15000)
