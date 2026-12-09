@@ -39,6 +39,7 @@ def to_home(page):
         t = top(page)
         if t == 'home': return
         if t == 'match': tap(page, 'Escape', 300)
+        elif t == 'endgame': ev(page, f"({M}.mem['endgame'] = {M}.mem['endgame'] || {{}}).focus = 2"); tap(page, 'Enter', 300)
         elif t == 'mpause': ev(page, f"({M}.mem['mpause'] = {M}.mem['mpause'] || {{}}).focus = 4"); tap(page, 'Enter', 300)
         else: tap(page, 'Backspace')
     raise RuntimeError('could not get back to Home: ' + str(ev(page, M + '.stack')) + ' state ' + str(ev(page, f"[{X}.MT.state, {X}.MT.period, {X}.MT.clock, {X}.ballState, {X}.ballOwner]")))
@@ -191,7 +192,8 @@ with sync_playwright() as p:
     tap(page, 'Backspace'); tap(page, 'Backspace')
     if top(page) == 'mpause': tap(page, 'Escape')
     check('back to the game', top(page) == 'match', top(page))
-    ev(page, f"{X}.setShot(0.02); {X}.MT.front=true"); page.wait_for_timeout(300)
+    h = live_owner(page)
+    ev(page, f"{X}.place({h}, 20*{X}.dirOf({h // 5}), 0); {X}.MT.front=true; {X}.setShot(0.02)"); page.wait_for_timeout(300)
     page.wait_for_function(f"{X}.MT.state === 'live'", timeout=10000)
     on1 = ev(page, f"{X}.MT.on[{us}].slice()")
     check('the queued sub comes in at the next dead ball', on1 != on0 and len(ev(page, f"{X}.pending")) == 0, (on0, on1))
