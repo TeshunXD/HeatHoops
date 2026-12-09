@@ -1250,7 +1250,7 @@
       S(ri % 2 ? 'bx:row' : 'bx:rowa', 0, y);
       if (onCourt(side, ri) >= 0 && matchMode) S('dot', -296, y);
       NM(pid, -288, y);
-      if (fouledOut(pid)) S('tag:FOULED OUT', -150, y);
+      if (fouledOut(pid)) S('tag:OUT', -150, y);
       const vals = [Math.floor(b.sec / 60), b.pts, b.reb, b.ast, b.stl, b.blk];
       vals.forEach((v, k) => bdC(v, BXC[k], y));
       pairC(b.fgm, b.fga, BXC[6], y); pairC(b.tpm, b.tpa, BXC[7], y); pairC(b.ftm, b.fta, BXC[8], y);

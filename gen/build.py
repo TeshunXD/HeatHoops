@@ -573,7 +573,7 @@ for i in range(21):
     costume(f'enb:{i}', f'<rect width="70" height="8" rx="3" fill="#000" fill-opacity="0.6" stroke="#2a3142"/><rect x="1" y="1" width="{68 * i / 20:.1f}" height="6" rx="2" fill="{col}"/>', 70, 8, 35, 4)
 for t in ['TEAM OVR', 'OVR', 'QUARTERS', 'DIFFICULTY', 'PLAYER', 'TOTAL', 'POS', 'ENERGY', 'PF', 'MIN', 'STATUS', 'SWAPS HAPPEN AT THE NEXT DEAD BALL',
           'TOP PERFORMER', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'FG', '3PT', 'FT', 'TO', '#', 'MID', 'CLS', 'DNK', 'HND', 'PAS', 'SPD', 'DEF']: T('colh', t)
-for t in ['HOME', 'AWAY', 'FOULED OUT', 'SUB PENDING', 'FINAL', 'FINAL / OT']: T('tag', t)
+for t in ['HOME', 'AWAY', 'FOULED OUT', 'OUT', 'SUB PENDING', 'FINAL', 'FINAL / OT']: T('tag', t)
 for t in ['CPU', 'YOU', 'ON COURT']: T('tag2', t)
 for t in ['PG', 'SG', 'SF', 'PF', 'C', 'BN']: T('pos', t)
 T('ttl', 'SUBSTITUTIONS'); T('ttl', 'ROSTERS')

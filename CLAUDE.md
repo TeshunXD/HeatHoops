@@ -5,7 +5,7 @@ Full spec: `reference/Heat Hoops 2K — Ultimate Remake Prompt.docx` (Master Pro
 
 ## Phase discipline
 - Do ONLY the phase the user sends, fully working, then stop and report. Never start the next phase unasked.
-- Phases 0 (audit + foundation), 1 (menu shell), 2 (court + movement) and 3 (shooting + dribble moves) are done. Next: Phase 4 (needs the user's roster export). Reports: `REPORT.md` (latest), `reports/`.
+- Phases 0 (audit + foundation), 1 (menu shell), 2 (court + movement), 3 (shooting + dribble moves) and 4 (5v5 game, 30 teams) are done. Next: Phase 5. Reports: `REPORT.md` (latest), `reports/`.
 - Each phase delivers: the .sb3, readable extension source, real 640x480 screenshots, changelog, test list with results, known issues (update `REPORT.md`).
 
 ## HARD RULES (every phase)
@@ -25,7 +25,7 @@ Style: 2K layout/flow (top tabs, tile grid, bottom hint bar) but no NBA/2K logos
 
 ## Old build
 `reference/Heat_Hoops_MyCOURT.sb3` (65 MB) is a PARTS LIBRARY only. Never patch it or build on it. Reuse data/art only after checking it is clean and fast, and report what was reused and why.
-(Not in git: 65 MB, over GitHub's and the Drive connector's limits; the user can't move it. Phase 4 needs its teams/rosters — ask the user for an export of that data then, or extract what they can share.)
+(Not in git: 65 MB, over GitHub's and the Drive connector's limits. Its rosters were extracted to `reference/old_rosters.json`; Phase 4's 30 teams/300 players are in `gen/teams.py`.)
 
 ## Layout
 - `gen/build.py` — generates the .sb3 from scratch (source of truth; never hand-edit the .sb3). Holds the DATA files (menus, options, controls, court...) and all art (vector SVG, pre-rendered labels).
@@ -33,28 +33,32 @@ Style: 2K layout/flow (top tabs, tile grid, bottom hint bar) but no NBA/2K logos
 - `ext/hh2k_core.js` — core extension: input layer, frame meter, save system, data files. Embedded by build.py.
 - `ext/hh2k_menu.js` — menu engine, pasted into the core at the `//@@MENU@@` marker (shares its state). Produces a draw list; the HUD sprite is the only renderer.
 - `ext/hh2k_shoot.js` — shooting, meter, shot types, free throws, dribble moves, ball flight, feedback; pasted at `//@@SHOOT@@`. Data: `DATA shots`, `DATA moves`, `DATA players` v2.
+- `ext/hh2k_match.js` — 5v5 match (Phase 4): teams/rosters, passing, defense, NBA rules, AI, subs, fatigue, score bug, box score, versus/team select/end screens; pasted at `//@@MATCH@@`. Data: `DATA teams` v2, `DATA players` v3, `DATA rules`. Entry: PLAY NOW / CPU VS CPU.
+- `gen/teams.py` — the 30 original teams and 300 players; `gen/vtext.py` — converts SVG text to vector paths at build time (needs `pip install fonttools brotli`).
 - `ext/hh2k_game.js` — game engine (court, movement, camera, dribble, y-sorted draw), pasted at `//@@GAME@@`. Screen kind `game` (`court`), pause screen `gpause`. Entry: FEATURES > PRACTICE.
 - `test/pack.js` — packages an .sb3 to HTML with `@turbowarp/packager`.
 - `test/run_tests.py` — builds, packages to `test/index.html`, then runs the Phase 0 Playwright tests; writes `test/results.json`.
 - `test/run_phase1.py` — Phase 1 menu tests on the same `test/index.html` (`--build` to rebuild first); writes `test/results_phase1.json` + `test/shots/`.
 - `test/run_phase2.py` — Phase 2 court/movement tests (incl. pixel checks that the drawn lines match `DATA court`); writes `test/results_phase2.json` + `test/shots/p2_*`.
 - `test/run_phase3.py` — Phase 3 shooting/moves tests; writes `test/results_phase3.json` + `test/shots/p3_*`.
+- `test/run_phase4.py` — Phase 4 match tests (incl. a full CPU-vs-CPU game sim); writes `test/results_phase4.json` + `test/shots/p4_*`.
 - `out/` — build output; keep each phase's .sb3 (and packaged .html, so the user can play without a terminal) as a checkpoint.
 
 ## Workflow
-Setup (once): `npm i` (installs @turbowarp/packager) and `pip install playwright`.
+Setup (once): `npm i` (installs @turbowarp/packager) and `pip install playwright fonttools brotli`.
 Browser: the tests use `/opt/pw-browsers/chromium` if present, else `/usr/bin/google-chrome`, or `$CHROME_PATH`. Run `playwright install chromium` only if none exists.
 
 Build + test:
 ```
-python3 gen/build.py out/Heat_Hoops_2K_Phase3.sb3   # build only
+python3 gen/build.py out/Heat_Hoops_2K_Phase4.sb3   # build only
 python3 test/run_tests.py                            # build + package + Phase 0 tests (--no-build reuses test/index.html)
 python3 test/run_phase1.py                           # Phase 1 tests on that package
 python3 test/run_phase2.py                           # Phase 2 tests
 python3 test/run_phase3.py                           # Phase 3 tests
+python3 test/run_phase4.py                           # Phase 4 tests
 ```
-The four suites take ~6 min together: run them in the background or with a long timeout.
-Baseline: Phase 0 29/29, Phase 1 74/74, Phase 2 47/47, Phase 3 42/42 (Phase 0's "60 FPS while keys held" is flaky in headless; it failed on the old Phase 2 build too when the container was slow). Every phase must keep earlier tests passing and add its own (`test/run_phaseN.py`).
+The five suites take ~10 min together: run them in the background or with a long timeout.
+Baseline: Phase 0 27/29 (load time 4.3–6.7 s in headless, around the 5 s budget; "60 FPS while keys held" is flaky in headless), Phase 1 74/74, Phase 2 47/47, Phase 3 42/42, Phase 4 62/62. Every phase must keep earlier tests passing and add its own (`test/run_phaseN.py`).
 Update `build.py`'s output name and the tests' SB3 path to the new phase. Look at the screenshots yourself before reporting.
 
 ## Engine conventions (Phase 1+)
@@ -67,3 +71,5 @@ Update `build.py`'s output name and the tests' SB3 path to the new phase. Look a
 - Per-frame game stamps use costume NUMBERS cached at load (`PLC`, `GC`, `SN()`), never `S('key')` string lookups.
 - `performance.now()` is ~100 us coarse in Chrome: benchmark per-frame costs over 1000 calls.
 - Players are drawn 1.4x life size (readability); body radius in `DATA movement` matches the art.
+- Player art is authored unrotated, one costume per pose: the draw list carries a direction (DD) and the HUD sprite turns each stamp. Never pre-rotate facings into costumes (load time grows with costume count).
+- Player names are stamped glyph by glyph (`gl:` costumes, offsets built at load), not one costume per name.
