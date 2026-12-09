@@ -216,7 +216,7 @@ with sync_playwright() as p:
     tap(page, 'Backspace'); tap(page, 'Escape')
 
     # ---- periods + end of game ----
-    p0 = MT(page, 'period'); ev(page, f"{X}.setClock(0.02)"); page.wait_for_timeout(400)
+    live_owner(page); p0 = MT(page, 'period'); ev(page, f"{X}.setClock(0.02)"); page.wait_for_timeout(400)
     check('clock hits 0:00 -> buzzer -> end of quarter break', MT(page, 'state') == 'brk' or MT(page, 'period') == p0 + 1, (MT(page, 'state'), MT(page, 'period')))
     page.wait_for_function(f"{X}.MT.period === {p0 + 1} && {X}.MT.state !== 'brk'", timeout=12000)
     check('next quarter starts with a full clock', MT(page, 'clock') > MT(page, 'qlen') - 3, MT(page, 'clock'))

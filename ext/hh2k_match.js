@@ -92,7 +92,7 @@
 
   // ---------- game state ----------
   const MT = {
-    tid: [0, 1], userSide: 0, roster: [[], []], on: [[0, 1, 2, 3, 4], [0, 1, 2, 3, 4]],
+    tid: [0, 1], userSide: 0, roster: [[], []], on: [[0, 1, 2, 3, 4], [0, 1, 2, 3, 4]], lock: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]],
     score: [0, 0], period: 1, qlen: 300, clock: 300, shot: 24, off: 0, tf: [0, 0], gt: 0,
     state: 'tip', stT: 0, deadT: 0, next: null, clockRun: false, buzzer: false,
     box: [], EN: [], front: false, backT: 0, holdT: 0, lastTouch: 0, lastHolder: -1, rimHit: false, shotLive: false, reb: false,
@@ -116,7 +116,7 @@
     MT.tid[0] = MSEL.home; MT.tid[1] = MSEL.away; MT.userSide = cpuOnly ? -1 : 0;
     for (let s = 0; s < 2; s++) {
       MT.roster[s] = []; for (let j = 0; j < 10; j++) { const pid = MT.tid[s] * 10 + j; MT.roster[s].push(pid); MT.EN[pid] = 100; MT.box[pid] = newBox(); }
-      MT.on[s] = [0, 1, 2, 3, 4];
+      MT.on[s] = [0, 1, 2, 3, 4]; MT.lock[s] = [0, 0, 0, 0, 0];
     }
     for (let i = 0; i < NP; i++) {
       const p = P[i], s = i < 5 ? 0 : 1; p.team = s; p.z = 0; p.vx = 0; p.vy = 0; p.ai = null; p.cool = 0; p.paintT = 0;
@@ -514,7 +514,7 @@
     MT.subFlash = false;
     for (let s = 0; s < 2; s++) {
       const auto = cpuOnly || s !== MT.userSide || optIndex('auto_subs') === 0;
-      if (s === MT.userSide) { for (const [j, ri] of MT.pend) if (onCourt(s, ri) < 0 && !fouledOut(MT.roster[s][ri])) swapIn(s, j, ri); MT.pend.length = 0; }
+      if (s === MT.userSide) { for (const [j, ri] of MT.pend) if (onCourt(s, ri) < 0 && !fouledOut(MT.roster[s][ri])) { swapIn(s, j, ri); MT.lock[s][j] = ri !== j ? 1 : 0; } MT.pend.length = 0; }
       for (let j = 0; j < 5; j++) {
         const pid = MT.roster[s][MT.on[s][j]], out = fouledOut(pid);
         if (!out && (!auto || MT.EN[pid] >= RL.sub_out)) continue;
@@ -528,7 +528,7 @@
       }
       if (auto) for (let j = 0; j < 5; j++) {                          // rested starters come back to their own slot
         const st = MT.roster[s][j];
-        if (MT.on[s][j] !== j && onCourt(s, j) < 0 && MT.EN[st] >= RL.sub_back && !fouledOut(st)) swapIn(s, j, j);
+        if (!MT.lock[s][j] && MT.on[s][j] !== j && onCourt(s, j) < 0 && MT.EN[st] >= RL.sub_back && !fouledOut(st)) swapIn(s, j, j);   // a slot the user filled by hand stays as set
       }
     }
     if (MT.subFlash && MT.bannerT <= 0) banner('SUBSTITUTION');

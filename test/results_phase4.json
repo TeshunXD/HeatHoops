@@ -1,0 +1,322 @@
+{
+ "results": [
+  {
+   "name": "DATA teams has 30 teams",
+   "pass": true,
+   "detail": "30"
+  },
+  {
+   "name": "team names, cities and abbreviations are unique",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "Northgate is its own team (one entry, not shared with another city)",
+   "pass": true,
+   "detail": "['NORTHGATE WOLVES']"
+  },
+  {
+   "name": "PLAY NOW opens team select",
+   "pass": true,
+   "detail": "teamsel"
+  },
+  {
+   "name": "left/right cycles the team, same frame",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "Enter opens the versus screen",
+   "pass": true,
+   "detail": "versus"
+  },
+  {
+   "name": "versus shows both team logos (120 px) and VS",
+   "pass": true,
+   "detail": "['lg:0:120', 'lg:1:120']"
+  },
+  {
+   "name": "versus -> game starts at the tip",
+   "pass": true,
+   "detail": "('match', 'tip')"
+  },
+  {
+   "name": "DATA players v3 holds 300 league players + practice row",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "every team has 10 players with positions and ratings 40-99",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "DATA rules loaded (shot clock 24, 6 fouls)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "tip-off is won and play goes live",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "score bug drawn (bar, team tags, logos at 22 px)",
+   "pass": true,
+   "detail": "['sb:bg', 'sb:poss', 'sb:sc', 'sbt:0', 'sbt:1']"
+  },
+  {
+   "name": "10 players drawn, each body stamped with its own facing",
+   "pass": true,
+   "detail": "10"
+  },
+  {
+   "name": "match update cost < 1 ms/frame (1000 frames)",
+   "pass": true,
+   "detail": "0.019 ms"
+  },
+  {
+   "name": "PASS throws a chest pass to a teammate",
+   "pass": true,
+   "detail": "pass"
+  },
+  {
+   "name": "the teammate catches it and control follows the pass",
+   "pass": true,
+   "detail": "(3, 3)"
+  },
+  {
+   "name": "BOUNCE pass hits the floor mid-way",
+   "pass": true,
+   "detail": "[0.3285485058461485, 0.045585010718620644, 0.689484576550391]"
+  },
+  {
+   "name": "LOB pass arcs high (apex above 9 ft)",
+   "pass": true,
+   "detail": "10.651155493131276"
+  },
+  {
+   "name": "ICON PASS shows a button icon over each teammate",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "pressing an icon button passes to that teammate",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "on defense PASS switches to the defender nearest the ball",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "reach-in steals happen at a rated rate (2-40% per reach)",
+   "pass": true,
+   "detail": "21/400"
+  },
+  {
+   "name": "failed reaches can draw reach-in fouls",
+   "pass": true,
+   "detail": "57"
+  },
+  {
+   "name": "a defender in the passing lane intercepts sometimes, not always",
+   "pass": true,
+   "detail": "24/200"
+  },
+  {
+   "name": "a defender far from the lane never intercepts",
+   "pass": true,
+   "detail": "0"
+  },
+  {
+   "name": "shot clock violation stops play and flips possession",
+   "pass": true,
+   "detail": "['TIP WON 1', 'V SHOT CLOCK VIOLATION', 'SHOT CLOCK VIOLATION']"
+  },
+  {
+   "name": "...the other team inbounds and play resumes with a fresh 24",
+   "pass": true,
+   "detail": "(0, 23.984600000000558)"
+  },
+  {
+   "name": "a handler stepping out of bounds is a violation",
+   "pass": true,
+   "detail": "['SHOT CLOCK VIOLATION', 'V OUT OF BOUNDS', 'OUT OF BOUNDS']"
+  },
+  {
+   "name": "8-second violation in the backcourt",
+   "pass": true,
+   "detail": "['OUT OF BOUNDS', 'V 8 SECOND VIOLATION', '8 SECOND VIOLATION']"
+  },
+  {
+   "name": "shooting foul -> 2 free throws for the fouled player",
+   "pass": true,
+   "detail": "{'shooter': 5, 'n': 2, 'k': 1, 'after': '', 'ready': False, 'shooting': False}"
+  },
+  {
+   "name": "both free throws are taken, scored to the box and the score",
+   "pass": true,
+   "detail": "(2, [0, 2])"
+  },
+  {
+   "name": "team foul 5 in a quarter = bonus: reach-in goes to the line",
+   "pass": true,
+   "detail": "('dead', [5, 0], {'kind': 'ft', 'shooter': 5, 'n': 2, 'after': ''})"
+  },
+  {
+   "name": "6th personal foul = fouled out",
+   "pass": true,
+   "detail": "['MADE 1 side 1', 'FREE THROW 2 OF 2', 'FOULED OUT 22', 'REACH-IN FOUL']"
+  },
+  {
+   "name": "a fouled-out player is replaced at the next dead ball",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "energy drains while on court",
+   "pass": true,
+   "detail": "(99.28929879999997, 94.62009879999376)"
+  },
+  {
+   "name": "PAUSE opens the game pause menu",
+   "pass": true,
+   "detail": "mpause"
+  },
+  {
+   "name": "SUBSTITUTIONS opens from pause",
+   "pass": true,
+   "detail": "subs"
+  },
+  {
+   "name": "picking a starter then a bench player queues the swap",
+   "pass": true,
+   "detail": "[[0, 5]]"
+  },
+  {
+   "name": "back to the game",
+   "pass": true,
+   "detail": "match"
+  },
+  {
+   "name": "the queued sub comes in at the next dead ball",
+   "pass": false,
+   "detail": "([0, 1, 7, 3, 4], [0, 1, 7, 3, 4])"
+  },
+  {
+   "name": "BOX SCORE opens from pause",
+   "pass": true,
+   "detail": "box"
+  },
+  {
+   "name": "box score points add up to the score",
+   "pass": true,
+   "detail": "([0, 11], [0, 11])"
+  },
+  {
+   "name": "left/right switches team in the box score",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "clock hits 0:00 -> buzzer -> end of quarter break",
+   "pass": false,
+   "detail": "('dead', 1)"
+  },
+  {
+   "name": "next quarter starts with a full clock",
+   "pass": true,
+   "detail": "300"
+  },
+  {
+   "name": "a tie after the 4th goes to overtime",
+   "pass": true,
+   "detail": "brk"
+  },
+  {
+   "name": "overtime is 5:00 (or the quarter length if shorter) and starts with a jump ball",
+   "pass": true,
+   "detail": "300"
+  },
+  {
+   "name": "final buzzer -> end of game screen",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "result recorded in the save (records section, never wiping others)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "REMATCH restarts the same matchup",
+   "pass": true,
+   "detail": "('match', [0, 0])"
+  },
+  {
+   "name": "CPU VS CPU starts a game with no user player",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "a full CPU game reaches FINAL",
+   "pass": true,
+   "detail": "('endgame', 'over', 4)"
+  },
+  {
+   "name": "CPU game stats are basketball-like (FG 30-65%, some threes, FTs, passes)",
+   "pass": true,
+   "detail": "score [37, 41]  FG 33/57  3P 8/19  FT 4/5  TO 12  passes 95  ast 6  sim 332 ms"
+  },
+  {
+   "name": "turnovers per team are sane (< 16 in 20 minutes)",
+   "pass": true,
+   "detail": "(7, 5)"
+  },
+  {
+   "name": "no defensive-3-seconds flood (< 4 technical FTs)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "box score points = final score",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "FEATURES > ROSTERS opens the roster viewer",
+   "pass": true,
+   "detail": "rosters"
+  },
+  {
+   "name": "rosters show a team logo and 10 names (glyph stamps)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "no missing costume was requested",
+   "pass": true,
+   "detail": "[]"
+  },
+  {
+   "name": "no page errors",
+   "pass": true,
+   "detail": "[]"
+  },
+  {
+   "name": "load time recorded",
+   "pass": true,
+   "detail": "12.71 s"
+  }
+ ],
+ "fps": {
+  "match": {
+   "fps": 61,
+   "avg": 16.3,
+   "worst": 27.2
+  }
+ },
+ "load_s": 12.712590456008911
+}
