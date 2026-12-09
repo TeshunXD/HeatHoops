@@ -29,6 +29,11 @@ def keys_drawn(page): return ev(page, f"{M}.draw().map(d => {M}.costumeKey(d[0])
 def MT(page, k): return ev(page, f"{X}.MT.{k}")
 def box_tot(page, s):
     return ev(page, f"(()=>{{const MT={X}.MT,t={{}};for(const pid of MT.roster[{s}]){{const b=MT.box[pid];for(const k in b)t[k]=(t[k]||0)+b[k];}}return t;}})()")
+def press_to(page, code, screen, tries=4):
+    """Press `code` until `screen` is on top (a press can be missed when the headless page is busy)."""
+    for _ in range(tries):
+        if top(page) == screen: return
+        tap(page, code, 300)
 def live_owner(page, ms=15000):
     """Wait for live play with a player holding the ball; return that player's index."""
     page.wait_for_function(f"{X}.MT.state === 'live' && {X}.ballState === 'held' && {X}.ballOwner >= 0", timeout=ms)
@@ -52,7 +57,8 @@ def start_match(page, home, away, cpu, enter='PLAY NOW'):
     """From Home: open PLAY NOW (or CPU VS CPU), pick teams through the hook, confirm the versus screen."""
     to_home(page)
     to_tab(page, 0, 'tab_play', 2 if cpu else 0)
-    tap(page, 'Enter'); ev(page, f"{X}.sel({home},{away},{str(cpu).lower()})"); tap(page, 'Enter'); tap(page, 'Enter', 400)
+    press_to(page, 'Enter', 'teamsel_cpu' if cpu else 'teamsel'); ev(page, f"{X}.sel({home},{away},{str(cpu).lower()})")
+    press_to(page, 'Enter', 'versus'); press_to(page, 'Enter', 'match')
 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
@@ -81,8 +87,8 @@ with sync_playwright() as p:
     page.wait_for_timeout(300); shot(page, 'p4_02_versus')
     kd = keys_drawn(page)
     check('versus shows both team logos (120 px) and VS', 'lg:0:120' in kd and 'lg:1:120' in kd and any(k and (k.startswith('big:VS') or k.startswith('vs:VS')) for k in kd), [k for k in kd if k and k.startswith('lg:')])
-    tap(page, 'Backspace'); page.wait_for_timeout(200); shot(page, 'p4_01_teamsel'); tap(page, 'Enter')
-    tap(page, 'Enter', 400)
+    press_to(page, 'Backspace', 'teamsel'); page.wait_for_timeout(200); shot(page, 'p4_01_teamsel')
+    press_to(page, 'Enter', 'versus'); press_to(page, 'Enter', 'match')
     check('versus -> game starts at the tip', top(page) == 'match' and MT(page, 'state') in ('tip', 'live'), (top(page), MT(page, 'state')))
     page.wait_for_timeout(300); shot(page, 'p4_03_tipoff')
     check('DATA players v3 holds 300 league players + practice row', ev(page, "__HH2K.DATA.players.version") == '#v3' and ev(page, f"{X}.LG.players.filter(Boolean).length") == 300)
