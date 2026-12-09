@@ -73,7 +73,7 @@
   {
    "name": "match update cost < 1 ms/frame (1000 frames)",
    "pass": true,
-   "detail": "0.022 ms"
+   "detail": "0.024 ms"
   },
   {
    "name": "PASS throws a chest pass to a teammate",
@@ -83,17 +83,17 @@
   {
    "name": "the teammate catches it and control follows the pass",
    "pass": true,
-   "detail": "(3, 3)"
+   "detail": "(2, 2)"
   },
   {
    "name": "BOUNCE pass hits the floor mid-way",
    "pass": true,
-   "detail": "[0.4888807433538961, 0.14733415497237845, 0.35999429611184186]"
+   "detail": "[0.4537190082627308, 0.01735537189967218, 0.6272727272748435]"
   },
   {
    "name": "LOB pass arcs high (apex above 9 ft)",
    "pass": true,
-   "detail": "10.669930897388452"
+   "detail": "10.661333969114114"
   },
   {
    "name": "ICON PASS shows a button icon over each teammate",
@@ -113,17 +113,17 @@
   {
    "name": "reach-in steals happen at a rated rate (2-40% per reach)",
    "pass": true,
-   "detail": "9/400"
+   "detail": "21/400"
   },
   {
    "name": "failed reaches can draw reach-in fouls",
    "pass": true,
-   "detail": "54"
+   "detail": "57"
   },
   {
    "name": "a defender in the passing lane intercepts sometimes, not always",
    "pass": true,
-   "detail": "21/200"
+   "detail": "16/200"
   },
   {
    "name": "a defender far from the lane never intercepts",
@@ -133,12 +133,12 @@
   {
    "name": "shot clock violation stops play and flips possession",
    "pass": true,
-   "detail": "['TIP WON 0', 'V SHOT CLOCK VIOLATION', 'SHOT CLOCK VIOLATION']"
+   "detail": "['TIP WON 1', 'V SHOT CLOCK VIOLATION', 'SHOT CLOCK VIOLATION']"
   },
   {
    "name": "...the other team inbounds and play resumes with a fresh 24",
    "pass": true,
-   "detail": "(1, 23.961199999999256)"
+   "detail": "(0, 23.972)"
   },
   {
    "name": "a handler stepping out of bounds is a violation",
@@ -158,7 +158,7 @@
   {
    "name": "both free throws are taken, scored to the box and the score",
    "pass": true,
-   "detail": "(2, [0, 2])"
+   "detail": "(2, [0, 1])"
   },
   {
    "name": "team foul 5 in a quarter = bonus: reach-in goes to the line",
@@ -178,7 +178,7 @@
   {
    "name": "energy drains while on court",
    "pass": true,
-   "detail": "(99.10821160000017, 94.51821159999335)"
+   "detail": "(99.1089711999998, 95.58534039999462)"
   },
   {
    "name": "PAUSE opens the game pause menu",
@@ -213,7 +213,7 @@
   {
    "name": "box score points add up to the score",
    "pass": true,
-   "detail": "([0, 6], [0, 6])"
+   "detail": "([0, 9], [0, 9])"
   },
   {
    "name": "left/right switches team in the box score",
@@ -268,12 +268,12 @@
   {
    "name": "CPU game stats are basketball-like (FG 30-65%, some threes, FTs, passes)",
    "pass": true,
-   "detail": "score [41, 33]  FG 28/64  3P 9/17  FT 9/11  TO 9  passes 97  ast 4  sim 396 ms"
+   "detail": "score [44, 34]  FG 27/56  3P 8/18  FT 16/17  TO 17  passes 98  ast 7  sim 378 ms"
   },
   {
    "name": "turnovers per team are sane (< 16 in 20 minutes)",
    "pass": true,
-   "detail": "(3, 6)"
+   "detail": "(7, 10)"
   },
   {
    "name": "no defensive-3-seconds flood (< 4 technical FTs)",
@@ -308,15 +308,15 @@
   {
    "name": "load time recorded",
    "pass": true,
-   "detail": "11.55 s"
+   "detail": "16.80 s"
   }
  ],
  "fps": {
   "match": {
-   "fps": 64,
-   "avg": 15.7,
-   "worst": 18.3
+   "fps": 59,
+   "avg": 17,
+   "worst": 32.6
   }
  },
- "load_s": 11.552425384521484
+ "load_s": 16.80465292930603
 }
