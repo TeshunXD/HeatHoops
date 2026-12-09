@@ -156,7 +156,8 @@ with sync_playwright() as p:
     h = live_owner(page); s = h // 5
     ev(page, f"{X}.MT.front=false; {X}.MT.backT=7.95; {X}.place({h}, -30*{X}.dirOf({s}), 0)"); page.wait_for_timeout(250)
     check('8-second violation in the backcourt', '8 SECOND VIOLATION' in MT(page, 'events'), MT(page, 'events')[-3:])
-    h = live_owner(page); sc0 = MT(page, 'score'); d = (h // 5 == 0) and 5 or 0
+    live_owner(page); ev(page, f"{X}.give(5)"); h = 5; d = 0   # foul a CPU shooter: the CPU takes its own free throws
+    sc0 = MT(page, 'score')
     ev(page, f"{X}.foul({d}, {h}, 'shoot', 2)"); page.wait_for_function(f"{X}.MT.state === 'ft'", timeout=6000)
     check('shooting foul -> 2 free throws for the fouled player', MT(page, 'state') == 'ft' and ev(page, f"{X}.MT.ft && {X}.MT.ft.n") == 2, ev(page, f"{X}.MT.ft"))
     page.wait_for_timeout(300); shot(page, 'p4_06_free_throw')
