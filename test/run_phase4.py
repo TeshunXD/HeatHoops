@@ -68,7 +68,7 @@ with sync_playwright() as p:
     t0 = time.time(); page.goto('http://localhost:8770/index.html')
     page.wait_for_function(f'window.__HH2K && {M} && {M}.stack.length', timeout=120000); load_s = time.time() - t0
     page.wait_for_function(f"{M}.warmMs > 0", timeout=60000)
-    tap(page, 'Enter', 400); tap(page, 'Enter', 400)
+    press_to(page, 'Enter', 'profiles'); press_to(page, 'Enter', 'home')
     page.wait_for_function(f"{M}.stack.includes('home')", timeout=10000)
 
     # ---- data: 30 original teams, 300 players, one file per system ----
@@ -79,10 +79,10 @@ with sync_playwright() as p:
     check('Northgate is its own team (one entry, not shared with another city)', len(ng) == 1, [t['city'] + ' ' + t['name'] for t in ng])
     # ---- PLAY NOW -> team select -> versus -> game ----
     to_tab(page, 0, 'tab_play', 0)
-    tap(page, 'Enter'); check('PLAY NOW opens team select', top(page) == 'teamsel', top(page))
+    press_to(page, 'Enter', 'teamsel'); check('PLAY NOW opens team select', top(page) == 'teamsel', top(page))
     a0 = ev(page, f"{X}.MSEL.home"); tap(page, 'ArrowRight')
     check('left/right cycles the team, same frame', ev(page, f"{X}.MSEL.home") != a0 and ev(page, f"{M}.lastActFrame === {M}.actDrawnFrame"))
-    ev(page, f"{X}.sel(0, 1, false)"); tap(page, 'Enter'); page.wait_for_timeout(200); shot(page, 'p4_01_teamsel') if False else None
+    ev(page, f"{X}.sel(0, 1, false)"); press_to(page, 'Enter', 'versus')
     check('Enter opens the versus screen', top(page) == 'versus', top(page))
     page.wait_for_timeout(300); shot(page, 'p4_02_versus')
     kd = keys_drawn(page)
