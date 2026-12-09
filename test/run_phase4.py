@@ -29,6 +29,14 @@ def keys_drawn(page): return ev(page, f"{M}.draw().map(d => {M}.costumeKey(d[0])
 def MT(page, k): return ev(page, f"{X}.MT.{k}")
 def box_tot(page, s):
     return ev(page, f"(()=>{{const MT={X}.MT,t={{}};for(const pid of MT.roster[{s}]){{const b=MT.box[pid];for(const k in b)t[k]=(t[k]||0)+b[k];}}return t;}})()")
+def to_home(page):
+    """Back out to Home; a running game is left through pause > QUIT GAME (BACK does nothing in a game)."""
+    for _ in range(12):
+        t = top(page)
+        if t == 'home': return
+        if t == 'match': tap(page, 'Escape'); ev(page, f"{M}.mem['mpause'].focus=4"); tap(page, 'Enter', 300)
+        else: tap(page, 'Backspace')
+    raise RuntimeError('could not get back to Home: ' + str(ev(page, M + '.stack')))
 def to_tab(page, tab, scr, focus):
     """Land Home on `tab` with `focus`: start one tab right and press TAB_LEFT once (no wrap if a press is slow)."""
     for _ in range(4):
@@ -36,7 +44,7 @@ def to_tab(page, tab, scr, focus):
         if ev(page, f"{M}.mem['home'].tab") == tab: return
 def start_match(page, home, away, cpu, enter='PLAY NOW'):
     """From Home: open PLAY NOW (or CPU VS CPU), pick teams through the hook, confirm the versus screen."""
-    while top(page) != 'home': tap(page, 'Backspace')
+    to_home(page)
     to_tab(page, 0, 'tab_play', 2 if cpu else 0)
     tap(page, 'Enter'); ev(page, f"{X}.sel({home},{away},{str(cpu).lower()})"); tap(page, 'Enter'); tap(page, 'Enter', 400)
 
@@ -230,7 +238,7 @@ with sync_playwright() as p:
     check('box score points = final score', [a['pts'], bb['pts']] == MT(page, 'score'))
 
     # ---- rosters screen ----
-    while top(page) != 'home': tap(page, 'Backspace')
+    to_home(page)
     to_tab(page, 5, 'tab_features', 2); tap(page, 'Enter')
     check('FEATURES > ROSTERS opens the roster viewer', top(page) == 'rosters', top(page))
     tap(page, 'ArrowRight'); page.wait_for_timeout(200); shot(page, 'p4_12_rosters')
