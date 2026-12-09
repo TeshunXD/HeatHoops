@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 os.chdir(HERE)
-SB3 = os.path.join(ROOT, 'out', 'Heat_Hoops_2K_Phase3.sb3')
+SB3 = os.path.join(ROOT, 'out', 'Heat_Hoops_2K_Phase4.sb3')
 if '--build' in sys.argv or not os.path.exists('index.html'):
     subprocess.run([sys.executable, os.path.join(ROOT, 'gen', 'build.py'), SB3], check=True)
     subprocess.run(['node', os.path.join(HERE, 'pack.js'), SB3, os.path.join(HERE, 'index.html')], check=True)
@@ -84,7 +84,7 @@ with sync_playwright() as p:
     sh = S(page, 'SH'); mv = S(page, 'MOV'); scf = S(page, 'SCF')
     check('DATA shots has every shot type', set(sh) == {'jumper', 'pullup', 'stepback', 'fade', 'layup', 'euro', 'reverse', 'floater', 'dunk', 'standdunk', 'oop', 'ft'}, sorted(sh))
     check('DATA moves has every dribble move', set(mv) == {'crossover', 'inout', 'btl', 'btb', 'hesi', 'spin', 'stepback'}, sorted(mv))
-    check('DATA players v2 carries ratings', ev(page, "__HH2K.DATA.players.version") == '#v2' and S(page, 'RT.three') == 75, ev(page, "__HH2K.DATA.players.version"))
+    check('DATA players (v3 since Phase 4) carries ratings', ev(page, "__HH2K.DATA.players.version") == '#v3' and S(page, 'RT.three') == 75, ev(page, "__HH2K.DATA.players.version"))
     check('shot rules read from cfg rows', scf['target'] == 0.86 and scf['cov_wide'] == 10, scf)
 
     # ---- 3-point line = DATA court geometry ----

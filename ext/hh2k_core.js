@@ -286,6 +286,7 @@
 //@@MENU@@
 //@@GAME@@
 //@@SHOOT@@
+//@@MATCH@@
 
   class HH2KCore {
     getInfo() {
@@ -321,6 +322,7 @@
           { opcode: 'drawC', blockType: 'reporter', text: 'draw costume # [I]', arguments: { I: { type: 'number', defaultValue: 1 } } },
           { opcode: 'drawX', blockType: 'reporter', text: 'draw x # [I]', arguments: { I: { type: 'number', defaultValue: 1 } } },
           { opcode: 'drawY', blockType: 'reporter', text: 'draw y # [I]', arguments: { I: { type: 'number', defaultValue: 1 } } },
+          { opcode: 'drawD', blockType: 'reporter', text: 'draw direction # [I]', arguments: { I: { type: 'number', defaultValue: 1 } } },
           { opcode: 'backdrop', blockType: 'reporter', text: 'backdrop #' },
           { opcode: 'sfx', blockType: 'reporter', text: 'take sound #' },
           { opcode: 'sfxVol', blockType: 'reporter', text: 'sound volume' },
@@ -345,6 +347,7 @@
     drawC({ I }) { return DC[(I | 0) - 1] || 1; }
     drawX({ I }) { return DX[(I | 0) - 1] || 0; }
     drawY({ I }) { return DY[(I | 0) - 1] || 0; }
+    drawD({ I }) { return DD[(I | 0) - 1] || 90; }
     backdrop() { return BG; }
     sfx() { const n = sfxPending; sfxPending = 0; return n; }
     sfxVol() { return sfxVolume(); }
@@ -371,7 +374,7 @@
     menu: { get stack() { return stack.map(e => e.id); }, get top() { return top(); }, mem, get frameId() { return frameId; },
       get lastActFrame() { return lastActFrame; }, get lastDrawFrame() { return lastDrawFrame; }, get lastDrawDoneFrame() { return lastDrawDoneFrame; }, get actDrawnFrame() { return actDrawnFrame; },
       get missing() { return Array.from(missing); }, get warmMs() { return warmMs; }, get drawWorstAll() { return drawWorstAll; }, resetDrawWorst: () => { drawWorstAll = 0; }, get drawCount() { return DN; }, get backdrop() { return BG; }, get rebinding() { return rebindTarget; },
-      draw: () => Array.from({ length: DN }, (_, i) => [DC[i], DX[i], DY[i]]), costumeKey: n => Object.keys(COS).find(k => COS[k].n === n),
+      draw: () => Array.from({ length: DN }, (_, i) => [DC[i], DX[i], DY[i], DD[i]]), costumeKey: n => Object.keys(COS).find(k => COS[k].n === n),
       optIndex, SCREENS, hudSize: () => runtime.targets.find(t => t.sprite && t.sprite.name === 'HUD').size,
       game: { P, ball, CT, MV, get user() { return P[user]; }, get stamina() { return stamina; }, get gassed() { return gassed; }, get sprinting() { return sprinting; },
         get oob() { return oob; }, get cam() { return [camX, camY]; }, lockCam: (x, y) => { camLock = x === null ? null : [x, y]; if (camLock) { camX = x; camY = y; } }, get cost() { return gameCost; }, costBench: () => { const t0 = now(); for (let i = 0; i < 1000; i++) gameUpdate(); return (now() - t0); },
@@ -382,6 +385,7 @@
         pickShot: (ix, iy, mag) => pickShot(P[user], ix, iy, mag), isThree, coverage: (x, y) => coverage(x, y), giveBall: () => { ballState = 'held'; ballOwner = user; act = null; },
         moveOther: (i, x, y) => { P[i].x = x; P[i].y = y; }, face: a => { P[user].face = a; }, setVel: (vx, vy) => { P[user].vx = vx; P[user].vy = vy; },
         startFreeThrow: () => startFreeThrow(), get fb() { return { type: fbT > 0 ? fbType : 0, timing: fbT > 0 ? fbTiming : 0, cov: fbT > 0 ? fbCov : 0, res: resT > 0 ? resC : 0, move: mvnT > 0 ? mvnC : 0 }; } }, get hot() { return HOT.length; }, menuUpdateCost: () => { const t0 = now(); for (let i = 0; i < 1000; i++) menuUpdate(); return (now() - t0); },
+      match: MATCH_HOOKS,
       renderCost: () => { const t0 = now(); for (let i = 0; i < 200; i++) render(); return (now() - t0) / 200; } } };
   Scratch.extensions.register(new HH2KCore());
 })(Scratch);

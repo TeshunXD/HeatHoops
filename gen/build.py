@@ -1,15 +1,20 @@
 # HEAT HOOPS 2K - project generator (Phase 2: court + movement, on the Phase 0/1 foundation).
 # Builds a NEW project from scratch. The old .sb3 is never read or patched.
-# Usage: python3 gen/build.py out/Heat_Hoops_2K_Phase3.sb3
+# Usage: python3 gen/build.py out/Heat_Hoops_2K_Phase4.sb3
 import json, hashlib, zipfile, os, sys, itertools, base64, math, struct, io, wave
-OUT = sys.argv[1] if len(sys.argv) > 1 else 'Heat_Hoops_2K_Phase3.sb3'
+OUT = sys.argv[1] if len(sys.argv) > 1 else 'Heat_Hoops_2K_Phase4.sb3'
 HERE = os.path.dirname(os.path.abspath(__file__))
 CORE = open(os.path.join(HERE, '..', 'ext', 'hh2k_core.js')).read()
 MENU = open(os.path.join(HERE, '..', 'ext', 'hh2k_menu.js')).read()
 GAME = open(os.path.join(HERE, '..', 'ext', 'hh2k_game.js')).read()
 assert '//@@MENU@@' in CORE and '//@@GAME@@' in CORE
 SHOOT = open(os.path.join(HERE, '..', 'ext', 'hh2k_shoot.js')).read()
-EXT_SRC = CORE.replace('//@@MENU@@', MENU).replace('//@@GAME@@', GAME).replace('//@@SHOOT@@', SHOOT)
+MATCH = open(os.path.join(HERE, '..', 'ext', 'hh2k_match.js')).read()
+assert '//@@MATCH@@' in CORE
+EXT_SRC = CORE.replace('//@@MENU@@', MENU).replace('//@@GAME@@', GAME).replace('//@@SHOOT@@', SHOOT).replace('//@@MATCH@@', MATCH)
+sys.path.insert(0, HERE)
+import teams as TM
+LEAGUE_T, LEAGUE_P = TM.build_league()
 EXT_URL = 'data:application/javascript;base64,' + base64.b64encode(EXT_SRC.encode()).decode()
 
 # ======================= DATA FILES (one per system) =======================
@@ -20,15 +25,15 @@ MENUS = [
  ('title', 'HEAT HOOPS 2K', 'title', '', ''),
  ('profiles', 'SELECT PROFILE', 'profiles', 'PROFILE 1>profile:1;PROFILE 2>profile:2;PROFILE 3>profile:3', 'title'),
  ('home', 'HOME', 'tabs', 'tab_play;tab_career;tab_team;tab_nba;tab_online;tab_features;tab_settings', 'profiles'),
- ('tab_play', 'PLAY NOW', 'grid', 'PLAY NOW>soon:4;BLACKTOP>soon:4;CPU VS CPU>soon:4;FREE SHOOT>soon:3;TEAM SELECT>soon:4;GAME OPTIONS>soon:4', 'home'),
+ ('tab_play', 'PLAY NOW', 'grid', 'PLAY NOW>go:teamsel;BLACKTOP>soon:7;CPU VS CPU>go:teamsel_cpu;FREE SHOOT>go:court;TEAM SELECT>go:teamsel;GAME OPTIONS>go:set_gameplay', 'home'),
  ('tab_career', 'MyCAREER', 'grid', 'MyCAREER>soon:6;MyPLAYER BUILDER>soon:6;THE CITY>soon:6;MyCOURT>soon:6;CAREER HISTORY>soon:6', 'home'),
  ('tab_team', 'MyTEAM', 'grid', 'MyTEAM>soon:8;PACKS>soon:8;LINEUP>soon:8;DOMINATION>soon:8;CHALLENGES>soon:8;COLLECTION>soon:8', 'home'),
  ('tab_nba', 'MyNBA', 'grid', 'MyNBA SEASON>soon:8;STANDINGS>soon:8;TRADES>soon:8;DRAFT>soon:8;PLAYOFFS>soon:8;STATS LEADERS>soon:8', 'home'),
  ('tab_online', 'ONLINE', 'grid', 'THE PARK>soon:7;THE REC>soon:7;3v3 QUEUE>soon:7;5v5 QUEUE>soon:7', 'home'),
- ('tab_features', 'FEATURES', 'grid', 'PRACTICE>go:court;PLAYER CARDS>soon:5;ROSTERS>soon:4;BADGES>soon:5;CREDITS>soon:9', 'home'),
+ ('tab_features', 'FEATURES', 'grid', 'PRACTICE>go:court;PLAYER CARDS>soon:5;ROSTERS>go:rosters;BADGES>soon:5;CREDITS>soon:9', 'home'),
  ('tab_settings', 'SETTINGS', 'grid', 'CONTROLS>go:set_controls;GAMEPLAY>go:set_gameplay;CAMERA>go:set_camera;AUDIO>go:set_audio;ACCESSIBILITY>go:set_access', 'home'),
  ('set_controls', 'CONTROLS', 'remap', '', 'home'),
- ('set_gameplay', 'GAMEPLAY', 'list', 'opt:difficulty;opt:quarter;opt:shot_meter;opt:meter_style', 'home'),
+ ('set_gameplay', 'GAMEPLAY', 'list', 'opt:difficulty;opt:quarter;opt:shot_meter;opt:meter_style;opt:auto_subs', 'home'),
  ('set_camera', 'CAMERA', 'list', 'opt:camera', 'home'),
  ('set_audio', 'AUDIO', 'list', 'opt:vol_master;opt:vol_music;opt:vol_sfx;opt:vol_comm', 'home'),
  ('set_access', 'ACCESSIBILITY', 'list', 'opt:reduced_motion', 'home'),
@@ -36,6 +41,16 @@ MENUS = [
  ('soon', 'COMING SOON', 'soon', '', ''),
  ('court', 'PRACTICE', 'game', '', 'home'),
  ('gpause', 'PAUSED', 'pause', 'RESUME>resume;CONTROLS>go:set_controls;CAMERA>go:set_camera;QUIT PRACTICE>leave', ''),
+ # Phase 4: 5v5 game
+ ('teamsel', 'SELECT TEAMS', 'teamsel', '', 'home'),
+ ('teamsel_cpu', 'CPU VS CPU', 'teamsel', '', 'home'),
+ ('versus', 'VERSUS', 'versus', '', 'home'),
+ ('match', 'PLAY NOW', 'game', '', 'home'),
+ ('mpause', 'PAUSED', 'pause', 'RESUME>resume;SUBSTITUTIONS>go:subs;BOX SCORE>go:box;CONTROLS>go:set_controls;QUIT GAME>leave', ''),
+ ('subs', 'SUBSTITUTIONS', 'subs', '', 'home'),
+ ('box', 'BOX SCORE', 'box', '', 'home'),
+ ('endgame', 'FINAL', 'endgame', 'BOX SCORE>go:box;REMATCH>rematch;QUIT TO HOME>leave', 'home'),
+ ('rosters', 'ROSTERS', 'rosters', '', 'home'),
 ]
 # Court geometry: ONE file. gen/build.py draws the court from these numbers and the game engine reads the
 # same rows (bounds, lines, hoops). Feet; origin = centre court; +x toward the right basket.
@@ -94,6 +109,7 @@ OPTIONS = [  # key|label|values|default index
  ('vol_master', 'MASTER VOLUME', VOL, 8), ('vol_music', 'MUSIC VOLUME', VOL, 7),
  ('vol_sfx', 'EFFECTS VOLUME', VOL, 8), ('vol_comm', 'COMMENTARY VOLUME', VOL, 8),
  ('reduced_motion', 'REDUCED MOTION', 'OFF;ON', 0),
+ ('auto_subs', 'AUTO SUBSTITUTIONS', 'ON;OFF', 0),
 ]
 ACTIONS = ['MOVE_UP','MOVE_DOWN','MOVE_LEFT','MOVE_RIGHT','SPRINT','SHOOT','PASS','LOB','BOUNCE','DRIB_UP','DRIB_DOWN',
            'DRIB_LEFT','DRIB_RIGHT','POST_UP','CALL_PLAY','ICON_PASS','PAUSE','MENU_UP','MENU_DOWN','MENU_LEFT','MENU_RIGHT',
@@ -103,12 +119,35 @@ CONTROL_LABELS = {'MOVE_UP':'MOVE UP','MOVE_DOWN':'MOVE DOWN','MOVE_LEFT':'MOVE 
  'DRIB_LEFT':'DRIBBLE MOVE LEFT','DRIB_RIGHT':'DRIBBLE MOVE RIGHT','POST_UP':'POST UP / INTENSE D','CALL_PLAY':'CALL PLAY',
  'ICON_PASS':'ICON PASS','PAUSE':'PAUSE / OPTIONS','MENU_UP':'MENU UP','MENU_DOWN':'MENU DOWN','MENU_LEFT':'MENU LEFT',
  'MENU_RIGHT':'MENU RIGHT','CONFIRM':'MENU SELECT','BACK':'MENU BACK','TAB_LEFT':'MENU TAB LEFT','TAB_RIGHT':'MENU TAB RIGHT'}
+# 5v5 rules + tuning (Phase 4). NBA numbers where the NBA has one; the rest is feel tuning.
+RULES = [
+ ('shot_clock', 24, 's'), ('shot_clock_oreb', 14, 's after an offensive rebound off the rim'), ('foul_reset', 14, 's: a defensive foul resets the shot clock to at least this'),
+ ('backcourt_s', 8, 's to cross half court'), ('three_sec', 3, 's in the lane (offense; defense not guarding = technical)'), ('d3_guard', 6, 'ft: within this of an opponent = guarding'),
+ ('bonus', 5, 'team fouls in a quarter before free throws'), ('bonus_ot', 4, 'team fouls in an overtime before free throws'), ('foul_out', 6, 'personal fouls'),
+ ('ot_min', 5, 'overtime minutes (or the quarter length if shorter)'),
+ ('pass_chest', 46, 'ft/s'), ('pass_bounce', 34, 'ft/s'), ('pass_lob', 28, 'ft/s'), ('lob_apex', 13, 'ft'),
+ ('int_lane', 2.4, 'ft from the passing lane a defender can jump it'), ('int_base', 0.22, 'interception chance at the lane centre'),
+ ('steal_base', 0.11, 'steal chance on a reach at equal ratings'), ('reach_foul', 0.22, 'foul chance on a failed reach'), ('ai_steal_try', 0.10, 'CPU reach per think when guarding the ball'),
+ ('block_jumper', 0.035, 'base block chance on a contested jumper'), ('block_inside', 0.10, 'base block chance at the rim'),
+ ('foul_inside', 0.11, 'shooting foul chance at the rim (heavily contested)'), ('foul_jumper', 0.03, 'shooting foul chance on a jumper'), ('charge_p', 0.12, 'charge on a full-speed collision'),
+ ('ai_ft_sigma', 1.15, 'CPU free throw timing spread vs a jumper'),
+ ('en_drain', 0.045, 'energy per s on court (12 min quarters; scaled)'), ('en_sprint', 0.12, 'extra energy per s sprinting'), ('en_rest', 0.09, 'energy per s on the bench'),
+ ('en_break', 15, 'energy back between quarters'), ('en_half', 35, 'energy back at halftime'),
+ ('sub_out', 60, 'auto-sub a player below this energy'), ('sub_in', 80, 'bench player ready at this energy'), ('sub_back', 90, 'starter returns at this energy'),
+ ('made_s', 1.2, 's after a make before the throw-in'), ('dead_s', 1.6, 's whistle to setup'), ('inbound_s', 0.9, 's before the throw-in pass'),
+ ('ft_s', 1.4, 's before each free throw'), ('break_s', 2.6, 's between periods'), ('final_s', 3.0, 's on FINAL before the end screen'),
+]
+PFIELDS = ['team', 'slot', 'first', 'last', 'pos', 'num', 'ovr', 'close', 'mid', 'three', 'layup', 'dunk', 'ft', 'handle', 'pass', 'speed', 'def', 'steal', 'block', 'reb', 'height_in', 'skin', 'arch']
+for _p in LEAGUE_P: _p['pass'] = _p['pass_']; _p['def'] = _p['defense']; _p['height_in'] = _p['height']; _p['last'] = _p['last'].upper()
+PKEYS = PFIELDS
 DATA = {
  'court': ['#v1|value|note'] + ['%s|%s|%s' % r for r in COURT],
  'movement': ['#v1|value|note'] + ['%s|%s|%s' % r for r in MOVEMENT],
- 'teams': ['#v1|city|name|abbr|color1|color2|conf'],
- 'players': ['#v2|team|first|last|pos|ovr|height_in|close|mid|three|layup|dunk|ft|handle|speed',
-             'prac1|HH|PRACTICE|PLAYER|PG|75|75|75|75|75|75|75|75|75|75'],   # v2 adds the ratings; rosters arrive in Phase 4
+ 'teams': ['#v2|city|name|abbr|color1|color2|emblem|shape|arena|ovr'] +
+          ['t%d|%s|%s|%s|%s|%s|%s|%s|%s|%d' % (t['id'], t['city'], t['name'], t['abbr'], t['c1'], t['c2'], t['emblem'], t['shape'], t['arena'], t['ovr']) for t in LEAGUE_T],
+ 'players': ['#v3|' + '|'.join(PFIELDS), 'prac1|-1|0|PRACTICE|PLAYER|PG|0|75|75|75|75|75|75|75|75|75|75|75|75|75|75|75|74|0|FLOOR GENERAL'] +
+            [p['key'] + '|' + '|'.join(str(p[k]) for k in PKEYS) for p in LEAGUE_P],   # v3: 30 rosters + every rating the game reads
+ 'rules': ['#v1|value|note'] + ['%s|%s|%s' % r for r in RULES],
  'shots': ['#v1|meter_ms|green_ms|base|label|rating'] + ['%s|%s|%s|%s|%s|%s' % r for r in SHOTS],
  'moves': ['#v1|ms|burst|stamina|label'] + ['%s|%s|%s|%s|%s' % r for r in MOVES],
  'badges': ['#v1|name|category|tiers'], 'anims': ['#v1|costume_base|frames|fps'],
@@ -128,16 +167,21 @@ def esc(t): return t.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&g
 # Text is measured with the real font Scratch draws it with (Noto Sans, extracted from the TurboWarp
 # renderer bundle; SIL Open Font License), so layout widths match what is shown.
 from PIL import ImageFont
+sys.path.insert(0, HERE)
+import vtext
 _FONTS = {}
 FONT_FILE = os.path.join(HERE, 'fonts', 'scratch-sans-serif.woff2')
 def text_w(text, size):
     f = _FONTS.get(size) or _FONTS.setdefault(size, ImageFont.truetype(FONT_FILE, size))
     return int(math.ceil(f.getlength(text) * 1.04))   # +4% for the browser's synthetic bold
 costumes = []; KEYS = set()
+SKIP = tuple(x for x in os.environ.get('HH_SKIP', '').split(',') if x)
 def costume(key, svg_body, w, h, cx, cy):
     """Register a costume. Name = key@width so the extension learns widths at load without the renderer."""
     assert key not in KEYS, key
     KEYS.add(key)
+    if SKIP and key.startswith(SKIP): return     # profiling aid: HH_SKIP=prefix1,prefix2 leaves groups out
+    svg_body = vtext.outline(svg_body)           # text -> vector paths (no font inlined per costume)
     s = f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">{svg_body}</svg>'
     md5 = add_asset(s, 'svg')
     costumes.append({'name': f'{key}@{w}', 'dataFormat': 'svg', 'assetId': md5, 'md5ext': md5 + '.svg', 'rotationCenterX': cx, 'rotationCenterY': cy})
@@ -245,7 +289,9 @@ SCR = {m[0]: m for m in MENUS}
 OPT = {o[0]: o for o in OPTIONS}
 def items(mid): return [x for x in SCR[mid][3].split(';') if x]
 for mid, title, kind, its, back in MENUS:
-    if kind in ('profiles', 'list', 'remap', 'soon'): T('ttl', title)
+    if kind in ('profiles', 'list', 'remap', 'soon', 'teamsel', 'box', 'subs', 'endgame', 'rosters'): T('ttl', title)
+    if kind == 'endgame':
+        for it in items(mid): T('pr', it.split('>')[0])
     if kind == 'tabs':
         for tid in its.split(';'):
             t = SCR[tid][1]; T('tab', t); T('tabd', t)
@@ -269,7 +315,7 @@ for t in ['ACTION', 'KEYBOARD', 'CONTROLLER']: T('colh', t)
 for t in ['PRESS A KEY', 'PRESS A BUTTON']: T('cellmsg', t)
 for t in ['SELECT', 'BACK', 'TABS', 'OPTIONS', 'MOVE', 'CHANGE', 'REBIND', 'COLUMN', 'RESUME', 'SPRINT', 'PAUSE', 'WAITING FOR INPUT  ·  5 S TO CANCEL']: T('hint', t)
 for t in ['NEW PROFILE', 'CONTINUE', 'LAST USED']: T('subm', t)
-T('mid', 'COMING SOON'); T('ps', 'PRESS'); T('feat', 'FEATURED'); T('ver', 'PHASE 3  ·  SHOOTING + MOVES')
+T('mid', 'COMING SOON'); T('ps', 'PRESS'); T('feat', 'FEATURED'); T('ver', 'PHASE 4  ·  5V5 GAME')
 for t in ['FPS', 'MS', 'WORST', 'DRAW MS', 'STAMPS', 'BOOTS', 'SAVE OK', 'SAVE OFF']: T('ml', t)
 CI = {c['name'].rsplit('@', 1)[0]: i + 1 for i, c in enumerate(costumes)}
 
@@ -342,13 +388,15 @@ hoop('hoop:R', 1); hoop('hoop:L', -1)
 TEAM = [('#16181e', '#d8202a', '#d8202a'), ('#f4f4f4', '#1d2b53', '#1d2b53')]   # jersey, trim, shoes
 SKIN, HAIR = '#8d5a3b', '#2a1b12'
 STRIDE = [0, 5, 0, -5]
+# One costume per team and frame, authored unrotated: the HUD sprite turns each stamp (draw-list direction),
+# so facings cost no costumes (16 pre-rotated facings tripled the load time).
 for t, (jer, trim, shoe) in enumerate(TEAM):
-    for k in range(16):
-        rot = 90 - k * 22.5
+    for k in (0,):
+        rot = 0
         for f in range(6):
             s = STRIDE[f] if f < 4 else 0
             # drawn 1.4x life size for readability (top-down sports convention); still vector at shown size
-            shadow = '' if f >= 4 else '<ellipse cx="17" cy="19" rx="11" ry="8" fill="#000" fill-opacity="0.25"/>'
+            shadow = '' if f >= 4 else '<circle cx="17" cy="17" r="10.5" fill="#000" fill-opacity="0.25"/>'
             arms = (f'<path d="M9 17 L6.5 {17 + s * 0.7:.1f} M25 17 L27.5 {17 - s * 0.7:.1f}" stroke="{SKIN}" stroke-width="3" stroke-linecap="round"/>'
                     f'<circle cx="6.5" cy="{17 + s * 0.7:.1f}" r="2.4" fill="{SKIN}"/><circle cx="27.5" cy="{17 - s * 0.7:.1f}" r="2.4" fill="{SKIN}"/>')
             if f == 4: arms = (f'<path d="M9 17 L14 8 M25 17 L20 8" stroke="{SKIN}" stroke-width="3" stroke-linecap="round"/>'
@@ -360,7 +408,7 @@ for t, (jer, trim, shoe) in enumerate(TEAM):
                  f'<ellipse cx="12" cy="{17 - s}" rx="2.6" ry="3.6" fill="{shoe}"/><ellipse cx="22" cy="{17 + s}" rx="2.6" ry="3.6" fill="{shoe}"/>'
                  f'{arms}<ellipse cx="17" cy="17" rx="10" ry="6.2" fill="{jer}" stroke="{trim}" stroke-width="1.5"/>'
                  f'<circle cx="17" cy="14.6" r="5" fill="{SKIN}"/><circle cx="17" cy="16.4" r="4.7" fill="{HAIR}"/></g></g>')
-            costume(f'pl:{t}:{k}:{f}', g, 48, 48, 24, 24)
+            costume(f'pl:{t}:{f}', g, 48, 48, 24, 24)
 costume('ring', '<ellipse cx="24" cy="18" rx="22" ry="16" fill="none" stroke="#ff7a1a" stroke-width="3"/>', 48, 36, 24, 18)
 costume('ball', '<circle cx="6.5" cy="6.5" r="6" fill="#f07a1a" stroke="#7a3208" stroke-width="1"/><path d="M0.8 6.5 H12.2 M6.5 0.5 V12.5 M3 2.2 Q5.4 6.5 3 10.8 M10 2.2 Q7.6 6.5 10 10.8" stroke="#3b1804" stroke-width="0.8" fill="none"/>', 13, 13, 6.5, 6.5)
 costume('ballsh', '<ellipse cx="6" cy="3.5" rx="5.5" ry="3" fill="#000" fill-opacity="0.35"/>', 12, 7, 6, 3.5)
@@ -425,8 +473,115 @@ costume('stats:bg', '<rect width="262" height="24" rx="4" fill="#000" fill-opaci
 ftl = 'FREE THROW SPOT  ·  HOLD SHOOT'; fw = text_w(ftl, 13) + 24
 costume('gl:' + ftl, f'<rect width="{fw}" height="26" rx="13" fill="#000" fill-opacity="0.7"/><text x="{fw / 2}" y="17.5" font-family="{FONT}" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">{ftl}</text>', fw, 26, fw / 2, 13)
 
+# ===== Phase 4: 5v5 game art (all vector, authored at the size shown) =====
+STY.update({'tc': (14, '#c7ccd8', 'mid', 'bold'), 'tn': (26, '#ffffff', 'mid', 'bold'), 'ar': (14, '#ff7a1a', 'mid', 'bold'),
+            'tag': (12, '#ff7a1a', 'mid', 'bold'), 'tag2': (12, '#8fd3ff', 'mid', 'bold'), 'pos': (12, '#ffffff', 'mid', 'bold'),
+            'per': (14, '#ffffff', 'mid', 'bold'), 'vs': (64, '#ffffff', 'mid', 'bold')})
+FIT.update({'tn': 236})
+# --- players: three layers per player (body + shoes + arms by skin, jersey by team kit, head by skin).
+# Same 1.4x top-down figure as practice; 6 frames (4 run, jump, dunk), authored unrotated: the stamp turns them
+# to the facing (draw-list direction), so 16 facings cost no costumes.
+SKINS = [('#e8b98f', '#4a2f1c'), ('#a8693f', '#24170d'), ('#5e3a22', '#120c08')]
+SHOE = '#1d1f26'
+def fig(rot, inner, shadow=''):
+    return f'<g transform="translate(24 24) scale(1.4) translate(-17 -17)">{shadow}<g transform="rotate({rot} 17 17)">{inner}</g></g>'
+for sk, (skin, hair) in enumerate(SKINS):
+    for k in (0,):                       # unrotated; the stamp sets the facing (see the practice player)
+        rot = 0
+        for f in range(6):
+            st = STRIDE[f] if f < 4 else 0
+            shadow = '' if f >= 4 else '<circle cx="17" cy="17" r="10.5" fill="#000" fill-opacity="0.25"/>'
+            arms = (f'<path d="M9 17 L6.5 {17 + st * 0.7:.1f} M25 17 L27.5 {17 - st * 0.7:.1f}" stroke="{skin}" stroke-width="3" stroke-linecap="round"/>'
+                    f'<circle cx="6.5" cy="{17 + st * 0.7:.1f}" r="2.4" fill="{skin}"/><circle cx="27.5" cy="{17 - st * 0.7:.1f}" r="2.4" fill="{skin}"/>')
+            if f == 4: arms = (f'<path d="M9 17 L14 8 M25 17 L20 8" stroke="{skin}" stroke-width="3" stroke-linecap="round"/>'
+                               f'<circle cx="14" cy="7.5" r="2.4" fill="{skin}"/><circle cx="20" cy="7.5" r="2.4" fill="{skin}"/>')
+            if f == 5: arms = (f'<path d="M9 17 L6.5 20 M25 17 L22 4" stroke="{skin}" stroke-width="3" stroke-linecap="round"/>'
+                               f'<circle cx="6.5" cy="20" r="2.4" fill="{skin}"/><circle cx="22" cy="3.5" r="2.6" fill="{skin}"/>')
+            shoes = f'<ellipse cx="12" cy="{17 - st}" rx="2.6" ry="3.6" fill="{SHOE}"/><ellipse cx="22" cy="{17 + st}" rx="2.6" ry="3.6" fill="{SHOE}"/>'
+            costume(f'pb:{sk}:{f}', fig(rot, shoes + arms, shadow), 48, 48, 24, 24)
+        costume(f'ph:{sk}', fig(rot, f'<circle cx="17" cy="14.6" r="5" fill="{skin}"/><circle cx="17" cy="16.4" r="4.7" fill="{hair}"/>'), 48, 48, 24, 24)
+for t in LEAGUE_T:
+    for h in (0, 1):   # home: white with the primary trim; away: primary with the secondary trim
+        jer, trim = ('#f4f4f4', t['c1']) if h == 0 else (t['c1'], t['c2'])
+        for k in (0,):
+            costume(f'pj:{t["id"]}:{h}', fig(0, f'<ellipse cx="17" cy="17" rx="10" ry="6.2" fill="{jer}" stroke="{trim}" stroke-width="1.8"/>'
+                    f'<path d="M12 12.2 Q17 15 22 12.2" stroke="{trim}" stroke-width="1.4" fill="none"/>'), 48, 48, 24, 24)
+costume('ring:d', '<ellipse cx="24" cy="18" rx="22" ry="16" fill="none" stroke="#3aa0ff" stroke-width="3"/>', 48, 36, 24, 18)
+# --- team logos at every size they are shown (120 versus/select, 64 end screen/rosters, 22 score bug)
+for t in LEAGUE_T:
+    for px in (120, 64, 22):
+        costume(f'lg:{t["id"]}:{px}', TM.logo_body(t, px), px, px, px / 2, px / 2)
+# --- score bug
+def light(c):
+    c = c.lstrip('#'); r, g, b = int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16); return 0.299 * r + 0.587 * g + 0.114 * b > 170
+for t in LEAGUE_T:
+    fg = '#11151f' if light(t['c1']) else '#ffffff'
+    costume(f'sbt:{t["id"]}', f'<rect width="130" height="26" rx="3" fill="{t["c1"]}"/><rect y="23" width="130" height="3" fill="{t["c2"]}"/>'
+            f'<g transform="translate(3 1.5)">{TM.logo_body(t, 22)}</g>'
+            f'<text x="31" y="18.5" font-family="{FONT}" font-size="15" font-weight="bold" fill="{fg}" letter-spacing="1">{esc(t["abbr"])}</text>', 130, 26, 65, 13)
+costume('sb:bg', '<rect width="472" height="30" rx="4" fill="#0d1017" fill-opacity="0.94" stroke="#2a3142" stroke-width="1"/>', 472, 30, 236, 15)
+costume('sb:sc', '<rect x="0.5" y="0.5" width="33" height="25" rx="3" fill="#000" stroke="#ffd21a" stroke-width="1"/>', 34, 26, 17, 13)
+costume('sb:poss', '<rect width="130" height="3" rx="1.5" fill="#ff7a1a"/>', 130, 3, 65, 1.5)
+pill('sb:bonus', 'BONUS', 9, '#11151f', '#ffd21a', 1)
+for p in ['1ST', '2ND', '3RD', '4TH', 'OT', '2OT', '3OT', '4OT']: T('per', p)
+def digitset(prefix, chars, size, col, h):
+    w = max(text_w(c, size) for c in '0123456789') + 1
+    for c in chars:
+        cw_ = w if c.isdigit() else text_w(c, size) + 2
+        costume(prefix + c, f'<text x="{cw_ / 2}" y="{h * 0.74:.1f}" font-family="{FONT}" font-size="{size}" font-weight="bold" fill="{col}" text-anchor="middle">{esc(c)}</text>', cw_, h, cw_ / 2, h / 2)
+digitset('sd', '0123456789:.', 18, '#ffffff', 24)
+digitset('sc', '0123456789', 16, '#ffd21a', 22)
+digitset('bd', '0123456789-', 12, '#ffffff', 17)
+digitset('gd', '0123456789', 44, '#ffffff', 58)
+# --- banners (centre of the screen, 2 s): fouls + violations red, the rest orange
+RED = {'SHOT CLOCK VIOLATION', '8 SECOND VIOLATION', 'BACKCOURT VIOLATION', '3 SECOND VIOLATION', 'DEFENSIVE 3 SECONDS', 'OUT OF BOUNDS',
+       'VIOLATION', 'SHOOTING FOUL', 'REACH-IN FOUL', 'OFFENSIVE FOUL', 'FOULED OUT'}
+for b in ['TIP-OFF', 'JUMP BALL', 'SHOT CLOCK VIOLATION', '8 SECOND VIOLATION', 'BACKCOURT VIOLATION', '3 SECOND VIOLATION', 'DEFENSIVE 3 SECONDS',
+          'OUT OF BOUNDS', 'VIOLATION', 'SHOOTING FOUL', 'REACH-IN FOUL', 'OFFENSIVE FOUL', 'AND ONE!', 'STEAL!', 'BLOCKED!', 'FOULED OUT',
+          'SUBSTITUTION', 'PICK AND ROLL', 'END OF 1ST', 'HALFTIME', 'END OF 3RD', 'END OF REGULATION', 'END OF OT', 'OVERTIME', 'FINAL',
+          'FREE THROW 1 OF 1', 'FREE THROW 1 OF 2', 'FREE THROW 2 OF 2', 'FREE THROW 1 OF 3', 'FREE THROW 2 OF 3', 'FREE THROW 3 OF 3']:
+    pill('bn:' + b, b, 20, '#fff', '#d8202a' if b in RED else '#e2601a', 0.94)
+# --- player names: one glyph costume per character used (stamped letter by letter), not one costume per name.
+# Glyph costume width = 4 + rounded advance, so the engine reads advances from the costume names at load.
+_NMF = ImageFont.truetype(FONT_FILE, 12)
+for ch in sorted(set(''.join(TM.disp_name(p) for p in LEAGUE_P))):
+    adv = int(round(_NMF.getlength(ch) * 1.04)); w = adv + 4
+    body = '' if ch == ' ' else (f'<text x="2" y="12.5" font-family="{FONT}" font-size="12" font-weight="bold" fill="#fff" stroke="#000" '
+                                 f'stroke-width="2.5" stroke-opacity="0.8" paint-order="stroke">{esc(ch)}</text>')
+    costume('gl:' + ch, body or '<rect width="1" height="1" fill-opacity="0"/>', w, 17, 2, 8.5)
+costume('nmbg', '<rect width="180" height="20" rx="10" fill="#000" fill-opacity="0.7"/>', 180, 20, 90, 10)
+# --- screens: team select, versus, box score, substitutions, rosters, end of game
+rect('panel:team', 250, 290, '#151a26', '#2a3142', 2, rx=8, extra='<rect x="1" y="1" width="248" height="6" fill="#d8202a"/>')
+frame('frame:team', 250, 290, 10)
+for t in LEAGUE_T:
+    c1, c2 = t['c1'], t['c2']
+    stripes = ''.join(f'<path d="M{x} 0 L{x + 60} 0 L{x - 60} 480 L{x - 120} 480 Z" fill="{c2}" fill-opacity="0.10"/>' for x in (60, 200, 340))
+    costume(f'vsl:{t["id"]}', f'<defs><linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c1}"/><stop offset="1" stop-color="#05070c"/></linearGradient></defs>'
+            f'<polygon points="0,0 340,0 300,480 0,480" fill="url(#v)"/><g clip-path="none">{stripes}</g><polygon points="0,0 340,0 300,480 0,480" fill="none"/>', 340, 480, 160, 240)
+    costume(f'vsr:{t["id"]}', f'<defs><linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c1}"/><stop offset="1" stop-color="#05070c"/></linearGradient></defs>'
+            f'<polygon points="40,0 340,0 340,480 0,480" fill="url(#v)"/>', 340, 480, 180, 240)
+    T('tc', t['city']); T('tn', t['name']); T('ar', t['arena'])
+T('vs', 'VS'); T('big', 'VS')
+rect('bx:hd', 600, 22, '#2a3142', rx=3); rect('bx:row', 600, 22, '#151a26', rx=2); rect('bx:rowa', 600, 22, '#1a2030', rx=2)
+rect('bx:tot', 600, 22, '#22293a', rx=2, extra='<rect width="600" height="2" fill="#d8202a"/>')
+costume('dot', '<circle cx="3" cy="3" r="3" fill="#ff7a1a"/>', 6, 6, 3, 3)
+costume('ul:team', '<rect width="150" height="4" rx="2" fill="#d8202a"/>', 150, 4, 75, 2)
+rect('srow', 560, 26, '#1a2030', rx=3); rect('srow:f', 560, 26, '#2a3142', rx=3, extra='<rect width="5" height="26" fill="#d8202a"/>')
+rect('srow:sel', 560, 26, '#4a2e10', rx=3, extra='<rect width="5" height="26" fill="#ff7a1a"/>'); frame('srowframe', 560, 26, 6)
+for i in range(21):
+    col = '#2fb34a' if i > 12 else '#e0b400' if i > 7 else '#d8202a'
+    costume(f'enb:{i}', f'<rect width="70" height="8" rx="3" fill="#000" fill-opacity="0.6" stroke="#2a3142"/><rect x="1" y="1" width="{68 * i / 20:.1f}" height="6" rx="2" fill="{col}"/>', 70, 8, 35, 4)
+for t in ['TEAM OVR', 'OVR', 'QUARTERS', 'DIFFICULTY', 'PLAYER', 'TOTAL', 'POS', 'ENERGY', 'PF', 'MIN', 'STATUS', 'SWAPS HAPPEN AT THE NEXT DEAD BALL',
+          'TOP PERFORMER', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'FG', '3PT', 'FT', 'TO', '#', 'MID', 'CLS', 'DNK', 'HND', 'PAS', 'SPD', 'DEF']: T('colh', t)
+for t in ['HOME', 'AWAY', 'FOULED OUT', 'SUB PENDING', 'FINAL', 'FINAL / OT']: T('tag', t)
+for t in ['CPU', 'YOU', 'ON COURT']: T('tag2', t)
+for t in ['PG', 'SG', 'SF', 'PF', 'C', 'BN']: T('pos', t)
+T('ttl', 'SUBSTITUTIONS'); T('ttl', 'ROSTERS')
+for t in ['SHOOT', 'PASS', 'LOB', 'ICON PASS', 'STEAL', 'BLOCK', 'SWITCH', 'INTENSE D', 'TEAM', 'SIDE', 'TIP OFF', 'SWAP']: T('hint', t)
+
 # ---- stage backdrops (static art lives in the backdrop, never re-stamped) ----
 def backdrop(name, body):
+    body = vtext.outline(body)
     s = f'<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480">{body}</svg>'
     md5 = add_asset(s, 'svg')
     return {'name': name, 'dataFormat': 'svg', 'assetId': md5, 'md5ext': md5 + '.svg', 'rotationCenterX': 320, 'rotationCenterY': 240}
@@ -640,6 +795,7 @@ proc_def(REDRAW, [], [], [
     REPEAT(R_(H('drawCount')), [
         menu_input('looks_switchcostumeto', 'looks_costume', 'COSTUME', costumes[0]['name'], H('drawC', I=R_(var('hh i')))),
         goto(R_(H('drawX', I=R_(var('hh i')))), R_(H('drawY', I=R_(var('hh i'))))),
+        blk2('motion_pointindirection', {'DIRECTION': R_(H('drawD', I=R_(var('hh i'))))}),
         stamp,
         changev('hh i', N_(1)),
     ]),

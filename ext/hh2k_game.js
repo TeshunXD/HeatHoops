@@ -35,7 +35,8 @@
   // ---------- state (allocated once per game, never per frame) ----------
   const NP = 10;
   const P = [];                                  // players: {x,y,vx,vy,face,phase,team,k,frame}
-  for (let i = 0; i < NP; i++) P.push({ x: 0, y: 0, z: 0, vx: 0, vy: 0, face: 0, phase: 0, team: 0, k: 0, frame: 0 });
+  for (let i = 0; i < NP; i++) P.push({ x: 0, y: 0, z: 0, vx: 0, vy: 0, face: 0, phase: 0, team: 0, k: 0, frame: 0,
+    pid: 0, st: 100, en: 100, ai: null, think: 0, tx: 0, ty: 0, paintT: 0, cool: 0 });   // pid..cool: 5v5 game (hh2k_match.js)
   let user = 0, ballOwner = 0;
   const ball = { x: 0, y: 0, z: 0, phase: 0, vx: 0, vy: 0, vz: 0 };
   let stamina = 100, gassed = false, sinceSprint = 99, sprinting = false, oob = false;
@@ -46,6 +47,9 @@
 
   function gameStart() {
     loadGameDataOnce();
+    const s = top();
+    if (s && (s.id === 'match')) { matchStart(); return; }       // PLAY NOW 5v5 (hh2k_match.js)
+    matchMode = false; cpuOnly = false;
     let h = 0, a = 0;
     SPOTS.forEach(([team, x, y]) => {
       const i = team === 0 ? h++ : 5 + a++;
@@ -61,18 +65,19 @@
   }
   let gameDataLoaded = false;
   // Costume NUMBERS for everything drawn per frame, resolved once (rule 4: no name lookups while playing).
-  const PLC = [];                                 // PLC[team][dir][frame] -> costume number
+  const PLC = [];                                 // PLC[team][frame] -> costume number
   const STC = [];                                 // stamina bar 0..20
   const GC = {};
   function loadGameDataOnce() {
     if (gameDataLoaded) return; gameDataLoaded = true; loadGameData();
     const n = k => { const c = COS[k]; if (!c) missing.add(k); return c ? c.n : 1; };
-    for (let t = 0; t < 2; t++) { PLC[t] = []; for (let d = 0; d < 16; d++) { PLC[t][d] = []; for (let f = 0; f < 6; f++) PLC[t][d][f] = n('pl:' + t + ':' + d + ':' + f); } }
+    for (let t = 0; t < 2; t++) { PLC[t] = []; for (let f = 0; f < 6; f++) PLC[t][f] = n('pl:' + t + ':' + f); }
     for (let i = 0; i <= 20; i++) STC[i] = n('stam:' + i);
     for (const k of ['court', 'ring', 'ballsh', 'ball', 'hoop:R', 'hoop:L', 'banner:OUT OF BOUNDS', 'gl:PRACTICE  ·  FREE ROAM', 'hstrip']) GC[k] = n(k);
     shootCostumes(n);
   }
-  function SN(c, x, y) { if (DN < MAXD) { DC[DN] = c; DX[DN] = Math.round(x); DY[DN] = Math.round(y); DN++; } }
+  function SN(c, x, y, d) { if (DN < MAXD) { DC[DN] = c; DX[DN] = Math.round(x); DY[DN] = Math.round(y); DD[DN] = d === undefined ? 90 : d; DN++; } }
+  const KDIR = Array.from({ length: 16 }, (_, k) => 180 - k * 22.5);   // facing k -> stamp direction (art is authored unrotated)
 
   // 16 facing directions, pre-rendered (rule 2: no runtime rotation of art)
   function dirIndex(a) { return ((Math.round(a / (Math.PI / 8)) % 16) + 16) % 16; }
@@ -96,6 +101,7 @@
     const t = T; let dt = gameLastT ? (t - gameLastT) / 1000 : 1 / 60; gameLastT = t;
     dt = Math.min(dt, 1 / 30);                      // a long hitch never teleports a player
     gameFrame++;
+    if (matchMode) { matchUpdate(dt); gameCost = (now() - t0) * 1000; return; }
     if (pressed('PAUSE')) { sfx(2); go('gpause'); gameLastT = 0; return; }
 
     const u = P[user];
@@ -216,6 +222,7 @@
   // ---------- draw (only the draw list; the HUD sprite stamps it) ----------
   function gameDraw() {
     BG = 1;
+    if (matchMode) { matchDraw(); return; }
     const ppf = CT.px_per_ft, cx = Math.round(camX), cy = Math.round(camY);
     SN(GC.court, -cx, -cy);
     const u = P[user];
@@ -237,8 +244,8 @@
       }
       const p = P[i], sx = p.x * ppf - cx, sy = p.y * ppf - cy;
       if (sx < -340 || sx > 340 || sy < -260 || sy > 260) continue;   // off screen: not stamped
-      if (p.z > 0.05 || p.frame >= 4) { SN(GC.plsh, sx, sy); SN(PLC[p.team][p.k][p.frame], sx, sy + p.z * ppf * 0.5); }
-      else SN(PLC[p.team][p.k][p.frame], sx, sy);
+      if (p.z > 0.05 || p.frame >= 4) { SN(GC.plsh, sx, sy); SN(PLC[p.team][p.frame], sx, sy + p.z * ppf * 0.5, KDIR[p.k]); }
+      else SN(PLC[p.team][p.frame], sx, sy, KDIR[p.k]);
       drawn++;
     }
     lastDrawnPlayers = drawn;

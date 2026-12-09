@@ -27,13 +27,13 @@
   }
 
   // ---------- draw list ----------
-  const MAXD = 1000;
-  const DC = new Float64Array(MAXD), DX = new Float64Array(MAXD), DY = new Float64Array(MAXD);
+  const MAXD = 4096;                   // >= the costume count: the warm-up stamps every costume once
+  const DC = new Float64Array(MAXD), DX = new Float64Array(MAXD), DY = new Float64Array(MAXD), DD = new Float64Array(MAXD);   // DD: stamp direction (90 = as authored)
   let DN = 0, BG = 1;
   function S(key, x, y) {
     const c = COS[key];
     if (!c) { missing.add(key); return 0; }
-    if (DN < MAXD) { DC[DN] = c.n; DX[DN] = Math.round(x); DY[DN] = Math.round(y); DN++; }
+    if (DN < MAXD) { DC[DN] = c.n; DX[DN] = Math.round(x); DY[DN] = Math.round(y); DD[DN] = 90; DN++; }
     return c.w;
   }
   function W(key) { const c = COS[key]; return c ? c.w : 0; }
@@ -111,6 +111,7 @@
     else if (a === 'quit') toTitle();
     else if (a === 'leave') { while (stack.length > 1 && top().id !== 'home') stack.pop(); dirty = true; }
     else if (a === 'reset') { resetBindings(); saveControls(); dirty = true; }
+    else if (a === 'rematch') { stack.pop(); go('match'); }            // end of game: same two teams again
   }
 
   // ---------- held-direction repeat: 300 ms, then every 90 ms ----------
@@ -268,6 +269,9 @@
         if (pressed('BACK') || pressed('CONFIRM')) back();
         else if (pressed('PAUSE')) { sfx(2); go('pause'); }
         break;
+      case 'teamsel': case 'versus': case 'box': case 'subs': case 'endgame': case 'rosters':
+        matchMenuUpdate(scr.kind, s, scr);                     // hh2k_match.js
+        break;
       case 'pause': {
         const m = memOf(s.id), n = scr.items.length;
         if (rep('MENU_UP')) { m.focus = (m.focus - 1 + n) % n; sfx(1); dirty = true; }
@@ -332,7 +336,7 @@
         x += 22;
       }
     }
-    for (let i = 0; i < hintC.length; i++) if (DN < MAXD) { DC[DN] = hintC[i]; DX[DN] = Math.round(hintX[i]); DY[DN] = -222; DN++; }
+    for (let i = 0; i < hintC.length; i++) if (DN < MAXD) { DC[DN] = hintC[i]; DX[DN] = Math.round(hintX[i]); DY[DN] = -222; DD[DN] = 90; DN++; }
     for (const [x0, x1] of hintHot) HOT.push({ x0, x1, y0: -238, y1: -206, c: () => back() });
   }
   // Warm-up: the renderer rasterizes an SVG the first time it is stamped (measured 10-16 ms for a new
@@ -342,7 +346,7 @@
   function render() {
     DN = 0; HOT = []; animating = false;
     if (warm) {
-      for (const k in COS) if (DN < MAXD) { DC[DN] = COS[k].n; DX[DN] = 0; DY[DN] = 0; DN++; }
+      for (const k in COS) if (DN < MAXD) { DC[DN] = COS[k].n; DX[DN] = 0; DY[DN] = 0; DD[DN] = 90; DN++; }
       BG = 2; lastDrawFrame = frameId; return;
     }
     const s = top();
@@ -350,7 +354,7 @@
       const scr = SCREENS[s.id] || { kind: s.id };
       if (scr.kind === 'pause' && stack.length > 1) { drawScreen(stack[stack.length - 2], true); drawPause(s, scr); }
       else drawScreen(s, false);
-      drawHints(scr.kind);
+      drawHints(scr.kind === 'game' && matchMode ? matchHintKind() : scr.kind);
     }
     if (meterOn) drawMeter();
     if (animating) animDirty = true;
@@ -367,7 +371,7 @@
           const ck = chipKey('CONFIRM'), w1 = W('ps:PRESS'), w2 = W(ck), x = -(w1 + 10 + w2) / 2;
           S('ps:PRESS', x, -150); S(ck, x + w1 + 10 + w2 / 2, -150);
         }
-        S('ver:PHASE 3  ·  SHOOTING + MOVES', 304, -228);
+        S('ver:PHASE 4  ·  5V5 GAME', 304, -228);
         hot({ x0: -320, x1: 320, y0: -240, y1: 240, c: () => { sfx(2); go('profiles'); } });
         break;
       }
@@ -466,6 +470,9 @@
       }
       case 'game':
         gameDraw();
+        break;
+      case 'teamsel': case 'versus': case 'box': case 'subs': case 'endgame': case 'rosters':
+        matchMenuDraw(scr.kind, s, scr, hot);                  // hh2k_match.js
         break;
       case 'soon':
         BG = 4;
