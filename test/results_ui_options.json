@@ -1,0 +1,112 @@
+[
+ {
+  "name": "reached Home",
+  "ok": true,
+  "detail": "home"
+ },
+ {
+  "name": "SETTINGS tab confirm opens Options / Features",
+  "ok": true,
+  "detail": "options"
+ },
+ {
+  "name": "opens on the same frame as the press (drawn that frame)",
+  "ok": true,
+  "detail": "(89, 90, 90)"
+ },
+ {
+  "name": "backdrop 5 (cols art)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "3 column heads stamped",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "one selected (yellow) item: Controls",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "screen stamps only heads + items (11+3)",
+  "ok": true,
+  "detail": "47"
+ },
+ {
+  "name": "down clamps at the last row of the column",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "right -> ROSTER column, row clamped",
+  "ok": true,
+  "detail": "(1, 1)"
+ },
+ {
+  "name": "FEATURES column, row 2",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "right at the last column stays",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "selected item is Badges",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "Badges -> Coming soon",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "back returns to Options / Features",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "Practice -> court",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "practice pause opens",
+  "ok": true,
+  "detail": "gpause"
+ },
+ {
+  "name": "quit practice lands on Home",
+  "ok": true,
+  "detail": "home"
+ },
+ {
+  "name": "View Rosters -> rosters",
+  "ok": true,
+  "detail": "rosters"
+ },
+ {
+  "name": "Options col: Gameplay -> set_gameplay",
+  "ok": true,
+  "detail": "set_gameplay"
+ },
+ {
+  "name": "back from Options / Features -> Home",
+  "ok": true,
+  "detail": "home"
+ },
+ {
+  "name": "no missing labels",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "no page errors",
+  "ok": true,
+  "detail": "[]"
+ }
+]

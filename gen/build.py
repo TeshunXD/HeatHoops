@@ -31,7 +31,9 @@ MENUS = [
  ('tab_nba', 'MyNBA', 'grid', 'MyNBA SEASON>soon:8;STANDINGS>soon:8;TRADES>soon:8;DRAFT>soon:8;PLAYOFFS>soon:8;STATS LEADERS>soon:8', 'home'),
  ('tab_online', 'ONLINE', 'grid', 'THE PARK>soon:7;THE REC>soon:7;3v3 QUEUE>soon:7;5v5 QUEUE>soon:7', 'home'),
  ('tab_features', 'FEATURES', 'grid', 'PRACTICE>go:court;PLAYER CARDS>soon:5;ROSTERS>go:rosters;BADGES>soon:5;CREDITS>soon:9', 'home'),
- ('tab_settings', 'SETTINGS', 'grid', 'CONTROLS>go:set_controls;GAMEPLAY>go:set_gameplay;CAMERA>go:set_camera;AUDIO>go:set_audio;ACCESSIBILITY>go:set_access', 'home'),
+ ('tab_settings', 'SETTINGS', 'grid', 'OPTIONS / FEATURES>go:options', 'home'),
+ # 2K26-style Options / Features: kind 'cols', '#HEAD' starts a column
+ ('options', 'Options / Features', 'cols', '#Options;Controls>go:set_controls;Gameplay>go:set_gameplay;Camera>go:set_camera;Audio>go:set_audio;Accessibility>go:set_access;#Roster;View Rosters>go:rosters;Team Select>go:teamsel;#Features;Practice>go:court;Player Cards>soon:5;Badges>soon:5;Credits>soon:9', 'home'),
  ('set_controls', 'CONTROLS', 'remap', '', 'home'),
  ('set_gameplay', 'GAMEPLAY', 'list', 'opt:difficulty;opt:quarter;opt:shot_meter;opt:meter_style;opt:auto_subs', 'home'),
  ('set_camera', 'CAMERA', 'list', 'opt:camera', 'home'),
@@ -629,6 +631,59 @@ shell_bd = backdrop('shell', '<rect width="640" height="480" fill="#0d1017"/>'
     '<rect x="0" y="444" width="640" height="36" fill="#141925"/><rect x="0" y="444" width="640" height="1" fill="#2a3142"/>')
 black_bd = backdrop('black', '<rect width="640" height="480" fill="#000"/>')
 BACKDROPS = [black_bd, splash_bd, title_bd, shell_bd]   # numbers 1..4 = BG values in hh2k_menu.js
+
+# ======================= cols screen (Options/Features) art =======================
+# Backdrop 5 = BG 5 in hh2k_menu.js colsDraw. Static: near-black room, ceiling light bars, spotlight cones,
+# gold textured title block with gear + title (title text from the 'options' MENUS row), original silhouette.
+# Labels: cols:h (column heads), cols:i (item, white), cols:s (item, selected yellow) - from the same row.
+STY.update({'cols:h': (22, '#ffffff', 'start', 'bold'), 'cols:i': (15, '#ffffff', 'start', 'bold'), 'cols:s': (16, '#EEF000', 'start', 'bold')})
+for mid, title, kind, its, back in MENUS:
+    if kind != 'cols': continue
+    for it in items(mid):
+        if it[0] == '#': T('cols:h', it[1:]); continue
+        lab = it.split('>')[0]; T('cols:i', lab); T('cols:s', lab)
+        if '>soon:' in it: T('big', lab); T('subm', 'ARRIVES IN PHASE ' + it.split('>soon:')[1])
+    COLS_TITLE = title
+def _gear(cx, cy, r):
+    teeth = ''.join(f'<rect x="{cx - 1.6:.1f}" y="{cy - r - 2.4:.1f}" width="3.2" height="4" transform="rotate({a} {cx} {cy})"/>' for a in range(0, 360, 45))
+    return (f'<g fill="#fff">{teeth}<circle cx="{cx}" cy="{cy}" r="{r}"/></g><circle cx="{cx}" cy="{cy}" r="{r * 0.45:.1f}" fill="#3a2f08"/>'
+            f'<circle cx="{cx}" cy="{cy}" r="{r * 0.78:.1f}" fill="none" stroke="#3a2f08" stroke-width="1"/>')
+_topo = ''.join(f'<path d="M-10 {18 + 13 * i} C 50 {4 + 13 * i}, 110 {40 + 13 * i}, 160 {16 + 13 * i} S 220 {30 + 13 * i}, 230 {10 + 13 * i}" />' for i in range(10))
+_bar = lambda x, y, w, rot: (f'<g transform="translate({x} {y}) rotate({rot})"><rect x="{-w / 2 - 6}" y="-8" width="{w + 12}" height="16" rx="6" fill="#fff" opacity="0.10"/>'
+                              f'<rect x="{-w / 2}" y="-3.5" width="{w}" height="7" rx="2" fill="#f4f4f0"/></g>')
+_cone = lambda x, w0, w1, op: f'<path d="M{x - w0} 0 L{x + w0} 0 L{x + w1} 480 L{x - w1} 480 Z" fill="url(#cone)" opacity="{op}"/>'
+# Original silhouette (generic player, ball overhead) - dark figure with a warm rim light; no logos, no likeness.
+_SIL = ('<g transform="translate(500 250)">'
+        '<circle cx="0" cy="-138" r="17"/><rect x="-7" y="-124" width="14" height="12"/>'        # head + neck
+        '<path d="M-10 -116 Q-38 -120 -42 -150 L-30 -196 L-20 -192 L-26 -150 Q-20 -128 -4 -122 Z"/>'   # arm L up to the ball
+        '<path d="M10 -116 Q38 -120 42 -150 L30 -196 L20 -192 L26 -150 Q20 -128 4 -122 Z"/>'          # arm R
+        '<path d="M-34 -114 Q0 -124 34 -114 L30 -60 L26 -12 Q0 -6 -26 -12 L-30 -60 Z"/>'             # torso / jersey
+        '<path d="M-28 -14 L28 -14 L36 46 L5 50 L0 22 L-5 50 L-36 46 Z"/>'                           # shorts
+        '<path d="M-32 46 L-8 49 L-12 112 L-14 170 L-30 170 L-30 112 Z M8 49 L32 46 L30 112 L30 170 L14 170 L12 112 Z"/>'   # legs
+        '<path d="M-34 168 L-8 168 L-6 178 L-38 178 Z M10 168 L34 168 L38 178 L6 178 Z"/>'          # shoes
+        '</g>')
+_SIL_RIM = ('<g transform="translate(500 250)" fill="none" stroke="#ffb347" stroke-opacity="0.45" stroke-width="1.6" stroke-linecap="round">'
+            '<path d="M14 -152 A17 17 0 0 0 9 -124"/><path d="M42 -150 L30 -196"/><path d="M34 -114 L30 -60 L26 -12"/><path d="M28 -14 L36 46"/><path d="M32 46 L30 112 L30 170"/></g>')
+_BALL = ('<g transform="translate(500 39)"><circle r="18" fill="#b8501a"/><circle r="18" fill="none" stroke="#ffb347" stroke-opacity="0.5" stroke-width="1.5"/>'
+         '<path d="M-18 0 H18 M0 -18 V18 M-12 -13 Q-4 0 -12 13 M12 -13 Q4 0 12 13" stroke="#2a1206" stroke-width="1.6" fill="none"/></g>')
+cols_bd = backdrop('cols',
+    '<defs><linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>'
+    '<radialGradient id="spot" cx="0.5" cy="0.45" r="0.5"><stop offset="0" stop-color="#3a3a40" stop-opacity="0.9"/><stop offset="1" stop-color="#0b0b0d" stop-opacity="0"/></radialGradient>'
+    '<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b5a12"/><stop offset="0.5" stop-color="#3e340b"/><stop offset="1" stop-color="#17140a"/></linearGradient>'
+    '<linearGradient id="goldfade" x1="0" y1="0" x2="0" y2="1"><stop offset="0.55" stop-color="#0b0b0d" stop-opacity="0"/><stop offset="1" stop-color="#0b0b0d" stop-opacity="0.85"/></linearGradient></defs>'
+    '<rect width="640" height="480" fill="#0b0b0d"/>'
+    '<ellipse cx="490" cy="250" rx="200" ry="230" fill="url(#spot)"/>'
+    + _cone(150, 30, 120, 1) + _cone(380, 26, 110, 0.8) + _cone(560, 26, 110, 0.8)
+    + '<rect x="24" y="0" width="208" height="122" fill="url(#gold)"/>'
+    + f'<g stroke="#e6c84a" stroke-opacity="0.22" stroke-width="0.8" fill="none" transform="translate(24 0)">{_topo}</g>'
+    + '<rect x="24" y="0" width="208" height="122" fill="url(#goldfade)"/>'
+    + _bar(120, 30, 84, 8) + _bar(372, 86, 70, 6) + _bar(574, 118, 66, 8)
+    + f'<g fill="#050506">{_SIL}</g>' + _SIL_RIM
+    + _BALL
+    + _gear(68, 62, 9)
+    + f'<text x="84" y="69" font-family="{FONT}" font-size="19" font-weight="bold" fill="#fff">{esc(COLS_TITLE)}</text>')
+BACKDROPS.append(cols_bd)   # = BG 5 (cols screen)
+# ======================= end cols screen art =======================
 
 # ---- sounds: one move, one select, one back (synthesised, tiny) ----
 def tone(name, parts, rate=22050):
