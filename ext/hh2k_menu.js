@@ -300,7 +300,7 @@
   const HINTS = {
     profiles: [[['CONFIRM'], 'SELECT'], [['BACK'], 'BACK'], [['PAUSE'], 'OPTIONS']],
     tabs: [[['CONFIRM'], 'SELECT'], [['BACK'], 'BACK'], [['TAB_LEFT', 'TAB_RIGHT'], 'TABS'], [['PAUSE'], 'OPTIONS']],
-    hub: [[['CONFIRM'], 'SELECT'], [['MENU_UP', 'MENU_DOWN'], 'MOVE'], [['BACK'], 'BACK'], [['PAUSE'], 'OPTIONS']],
+    hub: [[['CONFIRM'], 'SELECT'], [['BACK'], 'BACK']],   // two hints fit inside the coloured panel (220 px)
     list: [[['MENU_UP', 'MENU_DOWN'], 'MOVE'], [['MENU_LEFT', 'MENU_RIGHT'], 'CHANGE'], [['BACK'], 'BACK'], [['PAUSE'], 'OPTIONS']],
     remap: [[['CONFIRM'], 'REBIND'], [['MENU_LEFT', 'MENU_RIGHT'], 'COLUMN'], [['BACK'], 'BACK'], [['PAUSE'], 'OPTIONS']],
     soon: [[['BACK'], 'BACK'], [['PAUSE'], 'OPTIONS']],

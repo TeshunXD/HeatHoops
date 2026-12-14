@@ -1189,21 +1189,21 @@
         BG = 4; S('ttl:' + scr.title, -300, 204);
         const side = m.col || 0, cpu = s.id === 'teamsel_cpu';
         [MSEL.home, MSEL.away].forEach((tid, k) => {
-          const x = k ? 150 : -150, t = LG.teams[tid];
+          const x = k ? 165 : -165, t = LG.teams[tid];
           S('panel:team', x, 4);
           S('tag:' + (k ? 'AWAY' : 'HOME'), x, 132);
           S('tag2:' + (cpu || k ? 'CPU' : 'YOU'), x, 112);
           SN(LOGO[120][tid], x, 40);
           S('tc:' + t.city, x, -36); S('tn:' + t.name, x, -60);
           S('colh:TEAM OVR', x - 14, -96); numL(BD, MC.bdw, t.ovr, x + 30, -96);
-          if (side === k) { S('arrL', x - 110, 40); S('arrR', x + 110, 40); }
+          if (side === k) { S('tarrL', x - 92, 40); S('tarrR', x + 92, 40); }   // inside the card, beside the logo
           hot({ x0: x - 125, x1: x + 125, y0: -140, y1: 150, h: () => { if ((m.col || 0) !== k) { m.col = k; sfx(1); dirty = true; } },
             c: (mx) => { m.col = k; const nT = LG.teams.length, d = mx < x ? -1 : 1;
               if (k === 0) { MSEL.home = (MSEL.home + d + nT) % nT; if (MSEL.home === MSEL.away) MSEL.home = (MSEL.home + d + nT) % nT; }
               else { MSEL.away = (MSEL.away + d + nT) % nT; if (MSEL.home === MSEL.away) MSEL.away = (MSEL.away + d + nT) % nT; }
               sfx(1); dirty = true; } });
         });
-        const f = slide('focus', s.id, side ? 150 : -150, 4); S('frame:team', f[0], f[1]);
+        const f = slide('focus', s.id, side ? 165 : -165, 4); S('frame:team', f[0], f[1]);
         S('big:VS', 0, 30);
         break;
       }

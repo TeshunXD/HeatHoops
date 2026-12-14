@@ -306,6 +306,7 @@ rect('mstrip', 640, 18, '#000000', rx=0, opacity=0.75)
 costume('arrL', tri(9, 11, 8, 270, '#000000'), 18, 22, 9, 11)     # only drawn on the yellow (selected) row
 costume('arrR', tri(9, 11, 8, 90, '#000000'), 18, 22, 9, 11)
 costume('arrRd', tri(9, 11, 7, 90, '#8b8b96'), 18, 22, 9, 11)     # 'opens a screen' arrow on dark rows
+costume('tarrL', tri(9, 11, 8, 270, '#EEF000'), 18, 22, 9, 11); costume('tarrR', tri(9, 11, 8, 90, '#EEF000'), 18, 22, 9, 11)   # team select (dark cards)
 costume('scr:up', tri(9, 9, 7, 0, '#8b93a7'), 18, 18, 9, 9)
 costume('scr:down', tri(9, 9, 7, 180, '#8b93a7'), 18, 18, 9, 9)
 for d in '0123456789':
