@@ -712,7 +712,7 @@ cols_bd = backdrop('cols',
     + _BALL
     + _gear(68, 62, 9)
     + f'<text x="84" y="69" font-family="{FONT}" font-size="19" font-weight="bold" fill="#fff">{esc(COLS_TITLE)}</text>')
-BACKDROPS.append(cols_bd)   # = BG 5 (cols screen)
+BACKDROPS.append(cols_bd)   # = BG 7 (cols screen)
 # ======================= end cols screen art =======================
 
 # ---- sounds: one move, one select, one back (synthesised, tiny) ----

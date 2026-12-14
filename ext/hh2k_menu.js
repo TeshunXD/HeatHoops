@@ -565,7 +565,7 @@
     else if (pressed('PAUSE')) { sfx(2); go('pause'); }
   }
   function colsDraw(s, scr, hot) {
-    BG = 5;
+    BG = 7;
     const m = memOf(s.id), cols = colsOf(scr);
     cols.forEach((col, c) => {
       const x = COLS_X[c];

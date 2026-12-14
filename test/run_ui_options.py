@@ -42,7 +42,7 @@ try:
         f0, fa, fd = tap(page, 'Enter')
         check('SETTINGS tab confirm opens Options / Features', top(page) == 'options', top(page))
         check('opens on the same frame as the press (drawn that frame)', fa == fd and fa >= f0, (f0, fa, fd))
-        check('backdrop 5 (cols art)', page.evaluate(M + '.backdrop') == 5)
+        check('backdrop 7 (cols art)', page.evaluate(M + '.backdrop') == 7)
         k = keys(page)
         check('3 column heads stamped', all('cols:h:' + h in k for h in ['Options', 'Roster', 'Features']))
         check('one selected (yellow) item: Controls', [x for x in k if x and x.startswith('cols:s:')] == ['cols:s:Controls'])
