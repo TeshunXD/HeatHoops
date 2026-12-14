@@ -149,27 +149,11 @@
     }
   }
 
-  // ---------- grid geometry (home tabs): 4 cols x 3 rows, tile 0 is the 2x2 hero ----------
-  const GX0 = -306, GW = 145, GG = 8, GY0 = 178, GH = 118;
-  function cell(c, r, cw, ch) {
-    const w = cw * GW + (cw - 1) * GG, h = ch * GH + (ch - 1) * GG;
-    const l = GX0 + c * (GW + GG), t = GY0 - r * (GH + GG);
-    return { x: l + w / 2, y: t - h / 2, w, h, l, t, b: t - h, hero: cw === 2 };
-  }
-  const SMALL_CELLS = [[2, 0], [3, 0], [2, 1], [3, 1], [0, 2], [1, 2], [2, 2], [3, 2]];
-  const GRID = [cell(0, 0, 2, 2)].concat(SMALL_CELLS.map(([c, r]) => cell(c, r, 1, 1)));
-  function gridMove(n, f, dir) {
-    if (dir === 'L') return (f - 1 + n) % n;      // left/right walk the tiles in order and wrap rows
-    if (dir === 'R') return (f + 1) % n;
-    const a = GRID[f]; let best = f, bs = 1e9;
-    for (let i = 0; i < n; i++) {
-      const b = GRID[i], dy = b.y - a.y;
-      if (dir === 'U' ? dy <= 1 : dy >= -1) continue;
-      const s = Math.abs(dy) + 2 * Math.abs(b.x - a.x);
-      if (s < bs) { bs = s; best = i; }
-    }
-    return best;
-  }
+  // ---------- 2K26 home + sub-menu layout (shared with gen/build.py hero_art / hub_art) ----------
+  // Costumes 'hero:<tab>' and 'hdet:<tab>:<n>' have their origin at the top-left; the pill inside starts
+  // 130 / 116 px below it with a 52 px chip slot 4 px in (chip centred at +30). The engine stamps the confirm chip there.
+  const HERO_X = -296, HERO_Y = 104, HERO_PILL = 130;
+  const HUB_X = -300, HUB_Y0 = 126, HUB_DY = 30, DET_X = -80, DET_Y = 140, DET_PILL = 116;
   const PROF_X = [-200, 0, 200];
   const LIST_VIS = 8, REMAP_VIS = 9;
 
@@ -218,15 +202,20 @@
         else if (pressed('PAUSE')) { sfx(2); go('pause'); }
         break;
       }
-      case 'tabs': {
+      case 'tabs': {                                         // 2K26 home: top text tabs + hero; confirm opens the tab's sub-menu
         const m = memOf(s.id), tabs = scr.items;
-        if (rep('TAB_LEFT')) { m.tab = (m.tab - 1 + tabs.length) % tabs.length; sfx(1); dirty = true; break; }
-        if (rep('TAB_RIGHT')) { m.tab = (m.tab + 1) % tabs.length; sfx(1); dirty = true; break; }
-        const tab = SCREENS[tabs[m.tab].label]; if (!tab) break;
-        const tm = memOf(tab.id), n = Math.min(tab.items.length, GRID.length);
-        const d = rep('MENU_LEFT') ? 'L' : rep('MENU_RIGHT') ? 'R' : rep('MENU_UP') ? 'U' : rep('MENU_DOWN') ? 'D' : '';
-        if (d) { const f = gridMove(n, tm.focus, d); if (f !== tm.focus) { tm.focus = f; sfx(1); dirty = true; } }
-        else if (pressed('CONFIRM')) runAction(tab.items[tm.focus]);
+        if (rep('TAB_LEFT') || rep('MENU_LEFT')) { m.tab = (m.tab - 1 + tabs.length) % tabs.length; sfx(1); dirty = true; break; }
+        if (rep('TAB_RIGHT') || rep('MENU_RIGHT')) { m.tab = (m.tab + 1) % tabs.length; sfx(1); dirty = true; break; }
+        if (pressed('CONFIRM')) { if (SCREENS[tabs[m.tab].label]) { sfx(2); go(tabs[m.tab].label); } }
+        else if (pressed('BACK')) back();
+        else if (pressed('PAUSE')) { sfx(2); go('pause'); }
+        break;
+      }
+      case 'hub': case 'grid': {                             // sub-menu: vertical list on the coloured panel (wraps like 2K)
+        const m = memOf(s.id), n = scr.items.length;
+        if (rep('MENU_UP')) { m.focus = (m.focus - 1 + n) % n; sfx(1); dirty = true; }
+        else if (rep('MENU_DOWN')) { m.focus = (m.focus + 1) % n; sfx(1); dirty = true; }
+        else if (pressed('CONFIRM')) runAction(scr.items[m.focus]);
         else if (pressed('BACK')) back();
         else if (pressed('PAUSE')) { sfx(2); go('pause'); }
         break;
@@ -308,6 +297,7 @@
   const HINTS = {
     profiles: [[['CONFIRM'], 'SELECT'], [['BACK'], 'BACK'], [['PAUSE'], 'OPTIONS']],
     tabs: [[['CONFIRM'], 'SELECT'], [['BACK'], 'BACK'], [['TAB_LEFT', 'TAB_RIGHT'], 'TABS'], [['PAUSE'], 'OPTIONS']],
+    hub: [[['CONFIRM'], 'SELECT'], [['MENU_UP', 'MENU_DOWN'], 'MOVE'], [['BACK'], 'BACK'], [['PAUSE'], 'OPTIONS']],
     list: [[['MENU_UP', 'MENU_DOWN'], 'MOVE'], [['MENU_LEFT', 'MENU_RIGHT'], 'CHANGE'], [['BACK'], 'BACK'], [['PAUSE'], 'OPTIONS']],
     remap: [[['CONFIRM'], 'REBIND'], [['MENU_LEFT', 'MENU_RIGHT'], 'COLUMN'], [['BACK'], 'BACK'], [['PAUSE'], 'OPTIONS']],
     soon: [[['BACK'], 'BACK'], [['PAUSE'], 'OPTIONS']],
@@ -390,32 +380,41 @@
         break;
       }
       case 'tabs': {
-        BG = 4;
+        BG = 5;
         const m = memOf(s.id), tabs = scr.items;
+        S('wm', -314, 226);
         const lk = chipKey('TAB_LEFT'), rk = chipKey('TAB_RIGHT');
-        S(lk, -306 + W(lk) / 2, 204); S(rk, 306 - W(rk) / 2, 204);
         let total = 0; for (const t of tabs) total += W('tab:' + SCREENS[t.label].title);
         const x0 = -300 + W(lk) + 8, x1 = 300 - W(rk) - 8, gap = Math.max(8, (x1 - x0 - total) / tabs.length);
+        S(lk, -306 + W(lk) / 2, 172); S(rk, 306 - W(rk) / 2, 172);
         let x = x0 + gap / 2, ux = 0;
         tabs.forEach((t, i) => {
           const title = SCREENS[t.label].title, w = W('tab:' + title);
-          S((i === m.tab ? 'tab:' : 'tabd:') + title, x + w / 2, 206);
+          S((i === m.tab ? 'tab:' : 'tabd:') + title, x + w / 2, 174);
           if (i === m.tab) ux = x + w / 2;
-          hot({ x0: x - gap / 2, x1: x + w + gap / 2, y0: 186, y1: 224, c: () => { if (m.tab !== i) { m.tab = i; sfx(1); dirty = true; } } });
+          hot({ x0: x - gap / 2, x1: x + w + gap / 2, y0: 156, y1: 192, c: () => { if (m.tab !== i) { m.tab = i; sfx(1); dirty = true; } } });
           x += w + gap;
         });
         const tab = SCREENS[tabs[m.tab].label];
-        const u = slide('tabline', s.id, ux, 188); S('ul:' + tab.title, u[0], u[1]);
-        const tm = memOf(tab.id), n = Math.min(tab.items.length, GRID.length);
+        const u = slide('tabline', s.id, ux, 160); S('ul:' + tab.title, u[0], u[1]);
+        const hw = S('hero:' + tab.id, HERO_X, HERO_Y);
+        S(chipKey('CONFIRM'), HERO_X + 30, HERO_Y - HERO_PILL - 13);
+        hot({ x0: HERO_X, x1: HERO_X + hw, y0: HERO_Y - 160, y1: HERO_Y, c: () => { sfx(2); go(tab.id); } });
+        break;
+      }
+      case 'hub': case 'grid': {
+        const ti = SCREENS.home ? SCREENS.home.items.findIndex(t => t.label === s.id) : -1;
+        BG = ti < 0 ? 5 : 6 + ti;                              // arena + this tab's coloured panel, baked in one backdrop
+        const m = memOf(s.id), n = scr.items.length;
         for (let i = 0; i < n; i++) {
-          const g = GRID[i], it = tab.items[i];
-          S((g.hero ? 'tile:hero:' : 'tile:small:') + m.tab, g.x, g.y);
-          if (g.hero) { S('feat:FEATURED', g.l + 14, g.t - 20); S('th:' + it.label, g.l + 14, g.b + 26); }
-          else S('tl:' + it.label, g.l + 10, g.b + 18);
-          hot({ x0: g.l, x1: g.l + g.w, y0: g.b, y1: g.t, h: () => { if (tm.focus !== i) { tm.focus = i; sfx(1); dirty = true; } }, c: () => { tm.focus = i; runAction(it); } });
+          const it = scr.items[i], y = HUB_Y0 - i * HUB_DY;
+          S((i === m.focus ? 'hiy:' : 'hi:') + it.label, HUB_X, y);
+          hot({ x0: -320, x1: -100, y0: y - HUB_DY / 2, y1: y + HUB_DY / 2, h: () => { if (m.focus !== i) { m.focus = i; sfx(1); dirty = true; } }, c: () => { m.focus = i; runAction(it); } });
         }
-        const g = GRID[Math.min(tm.focus, n - 1)];
-        const f = slide('focus', s.id, g.x, g.y); S(g.hero ? 'frame:hero' : 'frame:small', f[0], f[1]);
+        const f = slide('focus', s.id, -312, HUB_Y0 - m.focus * HUB_DY); S('hbar', f[0], f[1]);
+        const dw = S('hdet:' + s.id + ':' + m.focus, DET_X, DET_Y);
+        S(chipKey('CONFIRM'), DET_X + 30, DET_Y - DET_PILL - 13);
+        hot({ x0: DET_X, x1: DET_X + dw, y0: DET_Y - 144, y1: DET_Y, c: () => runAction(scr.items[m.focus]) });
         break;
       }
       case 'list': {

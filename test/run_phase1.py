@@ -86,21 +86,24 @@ with sync_playwright() as p:
     tap(page, 'KeyQ'); tap(page, 'KeyQ'); check('Q / LB wraps to the last tab (SETTINGS)', mem(page, 'home', 'tab') == 6)
     tap(page, 'KeyE')
     check('back on PLAY NOW', mem(page, 'home', 'tab') == 0)
-    tap(page, 'ArrowRight'); check('right moves hero -> next tile', mem(page, 'tab_play') == 1)
-    tap(page, 'ArrowDown'); check('down moves to the tile below', mem(page, 'tab_play') == 3, mem(page, 'tab_play'))
-    tap(page, 'ArrowRight'); tap(page, 'ArrowRight'); tap(page, 'ArrowRight')
-    check('right past the last tile wraps to the hero', mem(page, 'tab_play') == 0, mem(page, 'tab_play'))
-    tap(page, 'ArrowLeft'); check('left from the hero wraps to the last tile', mem(page, 'tab_play') == 5, mem(page, 'tab_play'))
-    page.evaluate(f"{M}.mem['tab_play'].focus=0"); tap(page, 'KeyE'); tap(page, 'KeyQ')
+    # 2K26 home: confirm on a tab opens its sub-menu (vertical list on a coloured panel)
+    f0, fa, fd = tap(page, 'Enter')
+    check('Enter on a tab opens its sub-menu, same frame', top(page) == 'tab_play' and fa == f0 + 1 and fd == fa, f'{stack(page)} frames {f0 + 1}/{fa}/{fd}')
+    tap(page, 'ArrowDown'); check('down moves to the next item', mem(page, 'tab_play') == 1)
+    tap(page, 'ArrowDown'); tap(page, 'ArrowDown'); check('down again moves on', mem(page, 'tab_play') == 3, mem(page, 'tab_play'))
+    tap(page, 'ArrowDown'); tap(page, 'ArrowDown'); tap(page, 'ArrowDown')
+    check('down past the last item wraps to the first', mem(page, 'tab_play') == 0, mem(page, 'tab_play'))
+    tap(page, 'ArrowUp'); check('up from the first item wraps to the last', mem(page, 'tab_play') == 5, mem(page, 'tab_play'))
+    page.evaluate(f"{M}.mem['tab_play'].focus=0"); tap(page, 'ArrowDown'); tap(page, 'ArrowUp')
     # hold repeat: 300 ms then every 90 ms
     page.evaluate(f"{M}.mem['tab_play'].focus=0")
     page.evaluate("window.__mv=0; window.__lf=__HH2K.menu.mem['tab_play'].focus; (function l(){const f=__HH2K.menu.mem['tab_play'].focus; if(f!==window.__lf){window.__mv++;window.__lf=f;} if(!window.__stopmv) requestAnimationFrame(l);})()")
-    page.keyboard.down('ArrowRight'); t = time.time(); page.wait_for_timeout(1000); page.keyboard.up('ArrowRight'); held_ms = (time.time() - t) * 1000
+    page.keyboard.down('ArrowDown'); t = time.time(); page.wait_for_timeout(1000); page.keyboard.up('ArrowDown'); held_ms = (time.time() - t) * 1000
     page.wait_for_timeout(100); mv = page.evaluate('window.__stopmv=true; window.__mv')
     expect = 1 + int((held_ms - 300) // 90)
     check('holding a direction repeats after 300 ms, then every 90 ms', abs(mv - expect) <= 1, f'{mv} moves in {held_ms:.0f} ms (expected about {expect})')
-    page.evaluate(f"{M}.mem['tab_play'].focus=1"); tap(page, 'KeyE'); tap(page, 'KeyQ')
-    FPS['home'] = fps_of(page, 'home')
+    page.evaluate(f"{M}.mem['tab_play'].focus=0"); tap(page, 'ArrowDown')
+    FPS['hub'] = fps_of(page, 'hub')
 
     # ---- coming soon + back + remembered selection ----
     tap(page, 'Enter')
@@ -108,8 +111,11 @@ with sync_playwright() as p:
     page.wait_for_timeout(100); shot(page, '06_coming_soon')
     FPS['soon'] = fps_of(page, 'soon')
     f0, fa, fd = tap(page, 'Backspace')
-    check('Backspace goes back to Home, same frame', top(page) == 'home' and fa == f0 + 1 and fd == fa, f'frames {f0 + 1}/{fa}/{fd}')
-    check('Home remembers the selected tile', mem(page, 'tab_play') == 1)
+    check('Backspace goes back to the sub-menu, same frame', top(page) == 'tab_play' and fa == f0 + 1 and fd == fa, f'frames {f0 + 1}/{fa}/{fd}')
+    check('the sub-menu remembers the selected item', mem(page, 'tab_play') == 1)
+    f0, fa, fd = tap(page, 'Backspace')
+    check('Backspace in the sub-menu returns Home on the same tab, same frame', top(page) == 'home' and mem(page, 'home', 'tab') == 0 and fa == f0 + 1 and fd == fa, f'frames {f0 + 1}/{fa}/{fd}')
+    FPS['home'] = fps_of(page, 'home')
     tap(page, 'KeyE'); tap(page, 'KeyE'); tap(page, 'Backspace'); tap(page, 'Enter')
     check('Home remembers the tab after leaving to profiles and back', top(page) == 'home' and mem(page, 'home', 'tab') == 2, (stack(page), mem(page, 'home', 'tab')))
     tap(page, 'KeyQ'); tap(page, 'KeyQ')
@@ -124,7 +130,7 @@ with sync_playwright() as p:
     # ---- settings lists ----
     tap(page, 'KeyQ'); check('SETTINGS tab', mem(page, 'home', 'tab') == 6)
     page.wait_for_timeout(150); shot(page, '08_home_settings')
-    tap(page, 'ArrowRight'); tap(page, 'Enter')
+    tap(page, 'Enter'); tap(page, 'ArrowDown'); tap(page, 'Enter')
     check('GAMEPLAY settings opens', top(page) == 'set_gameplay')
     before = page.evaluate(f"{M}.optIndex('difficulty')")
     tap(page, 'ArrowRight')
@@ -134,22 +140,22 @@ with sync_playwright() as p:
     check('left changes QUARTER LENGTH', page.evaluate(f"{M}.optIndex('quarter')") == 0)
     page.wait_for_timeout(150); shot(page, '09_settings_gameplay')
     FPS['list'] = fps_of(page, 'list')
-    tap(page, 'Backspace'); tap(page, 'ArrowRight'); tap(page, 'ArrowRight'); tap(page, 'Enter')
+    tap(page, 'Backspace'); tap(page, 'ArrowDown'); tap(page, 'ArrowDown'); tap(page, 'Enter')
     check('AUDIO settings opens', top(page) == 'set_audio')
     for _ in range(3): tap(page, 'ArrowLeft')
     check('volume slider steps down by 10', page.evaluate(f"{M}.optIndex('vol_master')") == 5)
     shot(page, '10_settings_audio')
-    tap(page, 'Backspace'); tap(page, 'ArrowRight'); tap(page, 'Enter')
+    tap(page, 'Backspace'); tap(page, 'ArrowDown'); tap(page, 'Enter')
     check('ACCESSIBILITY settings opens', top(page) == 'set_access')
     tap(page, 'Enter'); check('REDUCED MOTION toggles on', page.evaluate(f"{M}.optIndex('reduced_motion')") == 1)
-    tap(page, 'Backspace'); tap(page, 'ArrowLeft', 15)
-    fr = [d for d in page.evaluate(M + '.draw()') if page.evaluate(f"{M}.costumeKey({d[0]})") == 'frame:small']
-    check('reduced motion: the focus frame jumps straight to the tile (no slide)', fr and fr[0][1:3] == [73, -7], fr)
-    tap(page, 'ArrowRight'); tap(page, 'Enter'); tap(page, 'Enter'); tap(page, 'Backspace')
+    tap(page, 'Backspace'); tap(page, 'ArrowUp', 15)
+    fr = [d for d in page.evaluate(M + '.draw()') if page.evaluate(f"{M}.costumeKey({d[0]})") == 'hbar']
+    check('reduced motion: the focus marker jumps straight to the item (no slide)', fr and fr[0][1:3] == [-312, 36], fr)
+    tap(page, 'ArrowDown'); tap(page, 'Enter'); tap(page, 'Enter'); tap(page, 'Backspace')
     check('reduced motion back off', page.evaluate(f"{M}.optIndex('reduced_motion')") == 0)
 
     # ---- control remap ----
-    page.evaluate(f"{M}.mem['tab_settings'].focus=0"); tap(page, 'KeyE'); tap(page, 'KeyQ')
+    page.evaluate(f"{M}.mem['tab_settings'].focus=0"); tap(page, 'ArrowDown'); tap(page, 'ArrowUp')
     tap(page, 'Enter'); check('CONTROLS (remap) opens', top(page) == 'set_controls')
     page.wait_for_timeout(150); shot(page, '11_controls')
     FPS['remap'] = fps_of(page, 'remap')
@@ -175,9 +181,9 @@ with sync_playwright() as p:
 
     # ---- Backspace always goes back, every level, down to the title ----
     trail = [top(page)]
-    for _ in range(6):
+    for _ in range(7):
         tap(page, 'Backspace'); trail.append(top(page))
-    check('Backspace walks back every level: Controls -> Home -> Profiles -> Title', trail[:4] == ['set_controls', 'home', 'profiles', 'title'], trail)
+    check('Backspace walks back every level: Controls -> Settings -> Home -> Profiles -> Title', trail[:5] == ['set_controls', 'tab_settings', 'home', 'profiles', 'title'], trail)
     check('Backspace on the title (root) stays on the title', trail[-1] == 'title' and stack(page) == ['title'])
 
     # ---- controller only ----
@@ -191,13 +197,15 @@ with sync_playwright() as p:
     shot(page, '14_home_controller')
     pad_tap(page, 5); check('RB -> next tab', mem(page, 'home', 'tab') == 1)
     pad_tap(page, 4)
-    pad_tap(page, 15); check('d-pad right moves focus', mem(page, 'tab_play') == 1, mem(page, 'tab_play'))
-    page.evaluate("__pad.axes[0]=1"); page.wait_for_timeout(60); page.evaluate("__pad.axes[0]=0"); page.wait_for_timeout(100)
-    check('left stick right moves focus', mem(page, 'tab_play') == 2, mem(page, 'tab_play'))
+    pad_tap(page, 0); check('A opens the tab sub-menu', top(page) == 'tab_play', top(page))
+    pad_tap(page, 13); check('d-pad down moves focus', mem(page, 'tab_play') == 1, mem(page, 'tab_play'))
+    page.evaluate("__pad.axes[1]=1"); page.wait_for_timeout(60); page.evaluate("__pad.axes[1]=0"); page.wait_for_timeout(100)
+    check('left stick down moves focus', mem(page, 'tab_play') == 2, mem(page, 'tab_play'))
     pad_tap(page, 9); check('Start opens Options', top(page) == 'pause')
-    pad_tap(page, 1); check('B closes Options', top(page) == 'home')
-    pad_tap(page, 0); check('A opens a tile (CPU VS CPU -> team select)', top(page) == 'teamsel_cpu', top(page))
-    pad_tap(page, 1); check('B goes back', top(page) == 'home')
+    pad_tap(page, 1); check('B closes Options', top(page) == 'tab_play')
+    pad_tap(page, 0); check('A opens an item (CPU VS CPU -> team select)', top(page) == 'teamsel_cpu', top(page))
+    pad_tap(page, 1); check('B goes back', top(page) == 'tab_play')
+    pad_tap(page, 1); check('B again returns Home', top(page) == 'home')
     tap(page, 'KeyE'); tap(page, 'KeyQ')
     ks = keys_on_screen(page)
     check('hint bar switches back to keyboard keys', 'k:Enter' in ks and 'p:0' not in ks)
@@ -205,14 +213,18 @@ with sync_playwright() as p:
 
     # ---- mouse ----
     page.evaluate(f"{M}.mem['tab_play'].focus=0"); tap(page, 'KeyE'); tap(page, 'KeyQ')
-    x, y = canvas_xy(page, -306 + 2 * 153 + 72, 178 - 59)     # tile 1 (top row, col 2)
+    x, y = canvas_xy(page, -200, 0)                            # the hero block (title / pill)
+    page.mouse.click(x, y); page.wait_for_timeout(120)
+    check('mouse click on the hero opens the sub-menu', top(page) == 'tab_play', top(page))
+    x, y = canvas_xy(page, -250, 126 - 30)                     # item 1 (BLACKTOP)
     page.mouse.move(x, y); page.wait_for_timeout(120)
     check('mouse hover moves the focus', mem(page, 'tab_play') == 1, mem(page, 'tab_play'))
     page.mouse.click(x, y); page.wait_for_timeout(120)
     check('mouse click opens the tile', top(page) == 'soon' and page.evaluate(M + '.top.label') == 'BLACKTOP')
     bx = [d for d in page.evaluate(M + '.draw()') if page.evaluate(f"{M}.costumeKey({d[0]})") == 'hint:BACK'][0][1]
     x, y = canvas_xy(page, bx + 10, -222); page.mouse.click(x, y); page.wait_for_timeout(120)
-    check('clicking the BACK hint goes back', top(page) == 'home')
+    check('clicking the BACK hint goes back', top(page) == 'tab_play')
+    tap(page, 'Backspace')
 
     # ---- costs ----
     check('redraw (stamping) worst case across every screen visited < 4 ms', page.evaluate(M + '.drawWorstAll') < 4, f"{page.evaluate(M + '.drawWorstAll'):.2f} ms worst; one-time warm-up under the splash {page.evaluate(M + '.warmMs'):.0f} ms")

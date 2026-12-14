@@ -49,10 +49,11 @@ def to_home(page):
         else: tap(page, 'Backspace')
     raise RuntimeError('could not get back to Home: ' + str(ev(page, M + '.stack')) + ' state ' + str(ev(page, f"[{X}.MT.state, {X}.MT.period, {X}.MT.clock, {X}.ballState, {X}.ballOwner]")))
 def to_tab(page, tab, scr, focus):
-    """Land Home on `tab` with `focus`: start one tab right and press TAB_LEFT once (no wrap if a press is slow)."""
+    """Land Home on `tab`, open its sub-menu with `focus`: start one tab right and press TAB_LEFT once (no wrap if a press is slow)."""
     for _ in range(4):
         ev(page, f"{M}.mem['home'].tab={tab + 1}; {M}.mem['{scr}'] = {M}.mem['{scr}'] || {{}}; {M}.mem['{scr}'].focus={focus}"); tap(page, 'KeyQ', 250)
-        if ev(page, f"{M}.mem['home'].tab") == tab: return
+        if ev(page, f"{M}.mem['home'].tab") == tab:
+            press_to(page, 'Enter', scr); return          # 2K26 home: confirm opens the tab's sub-menu (focus kept in mem)
 def start_match(page, home, away, cpu, enter='PLAY NOW'):
     """From Home: open PLAY NOW (or CPU VS CPU), pick teams through the hook, confirm the versus screen."""
     to_home(page)

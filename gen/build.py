@@ -25,12 +25,12 @@ MENUS = [
  ('title', 'HEAT HOOPS 2K', 'title', '', ''),
  ('profiles', 'SELECT PROFILE', 'profiles', 'PROFILE 1>profile:1;PROFILE 2>profile:2;PROFILE 3>profile:3', 'title'),
  ('home', 'HOME', 'tabs', 'tab_play;tab_career;tab_team;tab_nba;tab_online;tab_features;tab_settings', 'profiles'),
- ('tab_play', 'PLAY NOW', 'grid', 'PLAY NOW>go:teamsel;BLACKTOP>soon:7;CPU VS CPU>go:teamsel_cpu;FREE SHOOT>go:court;TEAM SELECT>go:teamsel;GAME OPTIONS>go:set_gameplay', 'home'),
- ('tab_career', 'MyCAREER', 'grid', 'MyCAREER>soon:6;MyPLAYER BUILDER>soon:6;THE CITY>soon:6;MyCOURT>soon:6;CAREER HISTORY>soon:6', 'home'),
- ('tab_team', 'MyTEAM', 'grid', 'MyTEAM>soon:8;PACKS>soon:8;LINEUP>soon:8;DOMINATION>soon:8;CHALLENGES>soon:8;COLLECTION>soon:8', 'home'),
- ('tab_nba', 'MyNBA', 'grid', 'MyNBA SEASON>soon:8;STANDINGS>soon:8;TRADES>soon:8;DRAFT>soon:8;PLAYOFFS>soon:8;STATS LEADERS>soon:8', 'home'),
- ('tab_online', 'ONLINE', 'grid', 'THE PARK>soon:7;THE REC>soon:7;3v3 QUEUE>soon:7;5v5 QUEUE>soon:7', 'home'),
- ('tab_features', 'FEATURES', 'grid', 'PRACTICE>go:court;PLAYER CARDS>soon:5;ROSTERS>go:rosters;BADGES>soon:5;CREDITS>soon:9', 'home'),
+ ('tab_play', 'PLAY NOW', 'hub', 'PLAY NOW>go:teamsel;BLACKTOP>soon:7;CPU VS CPU>go:teamsel_cpu;FREE SHOOT>go:court;TEAM SELECT>go:teamsel;GAME OPTIONS>go:set_gameplay', 'home'),
+ ('tab_career', 'MyCAREER', 'hub', 'MyCAREER>soon:6;MyPLAYER BUILDER>soon:6;THE CITY>soon:6;MyCOURT>soon:6;CAREER HISTORY>soon:6', 'home'),
+ ('tab_team', 'MyTEAM', 'hub', 'MyTEAM>soon:8;PACKS>soon:8;LINEUP>soon:8;DOMINATION>soon:8;CHALLENGES>soon:8;COLLECTION>soon:8', 'home'),
+ ('tab_nba', 'MyNBA', 'hub', 'MyNBA SEASON>soon:8;STANDINGS>soon:8;TRADES>soon:8;DRAFT>soon:8;PLAYOFFS>soon:8;STATS LEADERS>soon:8', 'home'),
+ ('tab_online', 'ONLINE', 'hub', 'THE PARK>soon:7;THE REC>soon:7;3v3 QUEUE>soon:7;5v5 QUEUE>soon:7', 'home'),
+ ('tab_features', 'FEATURES', 'hub', 'PRACTICE>go:court;PLAYER CARDS>soon:5;ROSTERS>go:rosters;BADGES>soon:5;CREDITS>soon:9', 'home'),
  ('tab_settings', 'SETTINGS', 'grid', 'CONTROLS>go:set_controls;GAMEPLAY>go:set_gameplay;CAMERA>go:set_camera;AUDIO>go:set_audio;ACCESSIBILITY>go:set_access', 'home'),
  ('set_controls', 'CONTROLS', 'remap', '', 'home'),
  ('set_gameplay', 'GAMEPLAY', 'list', 'opt:difficulty;opt:quarter;opt:shot_meter;opt:meter_style;opt:auto_subs', 'home'),
@@ -137,6 +137,35 @@ RULES = [
  ('made_s', 1.2, 's after a make before the throw-in'), ('dead_s', 1.6, 's whistle to setup'), ('inbound_s', 0.9, 's before the throw-in pass'),
  ('ft_s', 1.4, 's before each free throw'), ('break_s', 2.6, 's between periods'), ('final_s', 3.0, 's on FINAL before the end screen'),
 ]
+# Home hero + sub-menu ("hub") copy: extra DATA menus fields (v3) keyed by screen id, appended to that row.
+# tag = red "A | B | C" line, desc = one-line hero text, color = sub-menu panel colour,
+# idesc = one description per item, in the row's item order (';'-separated).
+MENU_EXTRA = {
+ 'tab_play': ('QUICK PLAY | CPU VS CPU | FREE SHOOT', 'Jump into a 5v5 game with any of the 30 teams.', '#8c8a10',
+   'Pick two teams and tip off a full 5v5 game right now.;Street 3v3 on the blacktop. Winners stay on.;'
+   'Sit back and watch two CPU teams play it out.;Shoot around on an empty court. No clock, no defense.;'
+   'Choose the matchup: home and away, any two teams.;Difficulty, quarter length, shot meter and subs.'),
+ 'tab_career': ('YOUR PLAYER | YOUR STORY | YOUR CITY', 'Create a player and take him from rookie to legend.', '#1d4fb8',
+   'Play your career game by game and build your legacy.;Build your player: position, height, ratings, style.;'
+   'The open-world hub: courts, shops and the crowd.;Your own private court to run and practice on.;'
+   'Every season, award and record of your career.'),
+ 'tab_team': ('COLLECT | BUILD | COMPETE', 'Open packs, collect cards and build a dream team.', '#1f8a3a',
+   'Build a lineup from cards and play for rewards.;Open packs to add new player cards to your club.;'
+   'Set your starting five and your rotation.;Beat every team in the league to earn stars.;'
+   'Daily and weekly goals with card rewards.;Every card you own, sorted and searchable.'),
+ 'tab_nba': ('RUN A TEAM | TRADE | DRAFT | WIN', 'Take control of a franchise and chase the title.', '#b0182c',
+   'Run a team through a full season of games.;Where every team stands in the race.;'
+   'Swap players with the other 29 teams.;Scout and pick the next class of rookies.;'
+   'Sixteen teams, four rounds, one trophy.;The best players in every stat.'),
+ 'tab_online': ('THE PARK | THE REC | RANKED', 'Play with and against other players online.', '#6a2bb8',
+   'Pick-up games on the street courts.;Organised 5v5 with a full team of players.;'
+   'Quick 3v3 matchmaking.;Full 5v5 matchmaking.'),
+ 'tab_features': ('PRACTICE | ROSTERS | CARDS', 'Practice, browse the rosters and dig into the extras.', '#0f8f8f',
+   'Free practice on the court: moves, shots, free throws.;Player cards with ratings and badges.;'
+   'All 30 teams and their 300 players.;Every badge and what it does.;The people who made Heat Hoops 2K.'),
+ 'tab_settings': ('CONTROLS | GAMEPLAY | AUDIO', 'Set up the controls, the game and the sound your way.', '#4a5266',
+   'Change any key or button.;Difficulty, quarter length, meter and subs.;Camera preset.;Volume levels.;Reduced motion.'),
+}
 PFIELDS = ['team', 'slot', 'first', 'last', 'pos', 'num', 'ovr', 'close', 'mid', 'three', 'layup', 'dunk', 'ft', 'handle', 'pass', 'speed', 'def', 'steal', 'block', 'reb', 'height_in', 'skin', 'arch']
 for _p in LEAGUE_P: _p['pass'] = _p['pass_']; _p['def'] = _p['defense']; _p['height_in'] = _p['height']; _p['last'] = _p['last'].upper()
 PKEYS = PFIELDS
@@ -151,7 +180,7 @@ DATA = {
  'shots': ['#v1|meter_ms|green_ms|base|label|rating'] + ['%s|%s|%s|%s|%s|%s' % r for r in SHOTS],
  'moves': ['#v1|ms|burst|stamina|label'] + ['%s|%s|%s|%s|%s' % r for r in MOVES],
  'badges': ['#v1|name|category|tiers'], 'anims': ['#v1|costume_base|frames|fps'],
- 'menus': ['#v2|title|kind|items|back'] + ['|'.join(r) for r in MENUS],
+ 'menus': ['#v3|title|kind|items|back|tag|desc|color|idesc'] + ['|'.join(r + MENU_EXTRA.get(r[0], ())) for r in MENUS],   # v3: + hero/sub-menu copy (older rows simply omit the new fields)
  'options': ['#v1|label|values|default'] + ['%s|%s|%s|%d' % r for r in OPTIONS],
  'controls': ['#v1|label'] + ['%s|%s' % (a, CONTROL_LABELS[a]) for a in ACTIONS],
  'venues': ['#v1|name|floor_costume|crowd'],
@@ -251,23 +280,10 @@ for b, deg in ((12, 0), (13, 180), (14, 270), (15, 90)):   # d-pad: cross with t
     costume(f'p:{b}', f'<circle cx="11" cy="11" r="10.5" fill="#2a3142"/>{arms}<rect x="8" y="8" width="6" height="6" fill="#5b6478"/>', 22, 22, 11, 11)
 
 # ---- panels, tiles, frames ----
-TAB_COLORS = ['#d8202a', '#ff7a1a', '#2a6fdb', '#2fb34a', '#9b4dff', '#00b3b3', '#8b93a7']
-def tile(key, w, h, accent, hero):
-    stripe = 6 if hero else 4
-    court = ''
-    if hero:  # simple original court-line motif, drawn at size
-        court = (f'<circle cx="{w * 0.72}" cy="{h * 0.42}" r="{h * 0.34}" fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="3"/>'
-                 f'<line x1="{w * 0.72}" y1="0" x2="{w * 0.72}" y2="{h}" stroke="#ffffff" stroke-opacity="0.07" stroke-width="3"/>')
-    body = (f'<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#252c3d"/><stop offset="1" stop-color="#151a26"/></linearGradient></defs>'
-            f'<rect x="0" y="0" width="{w}" height="{h}" rx="6" fill="url(#g)"/>{court}'
-            f'<rect x="0" y="{h - stripe}" width="{w}" height="{stripe}" fill="{accent}"/>')
-    costume(key, body, w, h, w / 2, h / 2)
-for i, c in enumerate(TAB_COLORS):
-    tile(f'tile:hero:{i}', 298, 244, c, True); tile(f'tile:small:{i}', 145, 118, c, False)
 def frame(key, w, h, rx=8):
     pad = 4; W_, H_ = w + pad * 2, h + pad * 2
     costume(key, f'<rect x="1.5" y="1.5" width="{W_ - 3}" height="{H_ - 3}" rx="{rx}" fill="none" stroke="#ffffff" stroke-width="3"/>', W_, H_, W_ / 2, H_ / 2)
-frame('frame:hero', 298, 244); frame('frame:small', 145, 118); frame('frame:prof', 180, 240)
+frame('frame:prof', 180, 240)
 rect('prof:bg', 180, 240, '#1c2232', extra=f'<rect x="0" y="232" width="180" height="8" fill="#d8202a"/><circle cx="90" cy="184" r="30" fill="#2a3142"/><circle cx="90" cy="169" r="12" fill="#5b6478"/><path d="M69 207 a21 17 0 0 1 42 0 z" fill="#5b6478"/>', rx=6)
 rect('rowbg', 560, 34, '#1a2030', rx=4); rect('rowbg:f', 560, 34, '#2a3142', rx=4, extra='<rect x="0" y="0" width="5" height="34" fill="#d8202a"/>')
 frame('rowframe', 560, 34, 6); frame('cellframe', 110, 26, 6)
@@ -284,6 +300,67 @@ for d in '0123456789':
     costume('m' + d, f'<text x="4" y="12.5" font-family="{FONT}" font-size="12" font-weight="bold" fill="#7CFC8A" text-anchor="middle">{d}</text>', 8, 17, 4, 8.5)
 costume('m.', f'<text x="4" y="12.5" font-family="{FONT}" font-size="12" font-weight="bold" fill="#7CFC8A" text-anchor="middle">.</text>', 8, 17, 4, 8.5)
 
+# ---- 2K26 home hero + sub-menu ("hub") art. One costume per hero / per item detail (text, tag line and the
+# pill baked together), so the whole screen is a handful of stamps. Layout numbers are shared with
+# hh2k_menu.js (HERO_* / HUB_*): the confirm chip is stamped into the pill's reserved slot.
+YEL, RED = '#EEF000', '#E8334A'
+def wrap(text, size, maxw):
+    out, cur = [], ''
+    for w_ in text.split(' '):
+        t = (cur + ' ' + w_).strip()
+        if cur and text_w(t, size) > maxw: out.append(cur); cur = w_
+        else: cur = t
+    return out + ([cur] if cur else [])
+def ttext(x, y, size, fill, text, weight='bold', anchor='start', italic=False):
+    it = ' font-style="italic"' if italic else ''
+    return f'<text x="{x}" y="{y}" font-family="{FONT}" font-size="{size}" font-weight="{weight}" fill="{fill}" text-anchor="{anchor}"{it}>{esc(text)}</text>'
+def pill_svg(x, y, label, bg, fg, h=26):
+    """Pill 'Enter X' with a 52 px slot on the left for the confirm chip (stamped by the engine, centred in the
+    slot: fits a 22 px pad button or a keyboard chip like ENTER / SPACE). Returns (svg, width)."""
+    w = 4 + 52 + 6 + text_w(label, 13) + 12
+    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{h / 2}" fill="{bg}"/>' + ttext(x + 62, y + 17.5, 13, fg, label), w
+def hero_art(tid):
+    """Home hero for one tab: big title, red tag line, one-line description, red 'Enter X' pill. Origin = top-left."""
+    title = SCR[tid][1]; tag, desc = MENU_EXTRA[tid][0], MENU_EXTRA[tid][1]
+    size = 40
+    while text_w(title, size) > 330: size -= 1
+    lines = wrap(desc, 14, 350)[:2]
+    body = ttext(0, 38, size, '#ffffff', title, italic=True) + ttext(1, 64, 14, RED, tag)
+    body += ''.join(ttext(1, 90 + 19 * i, 14, '#ffffff', l, weight='normal') for i, l in enumerate(lines))
+    pb, pw = pill_svg(0, 130, 'Enter ' + title, RED, '#ffffff')
+    w = max(text_w(title, size), text_w(tag, 14), max(text_w(l, 14) for l in lines), pw) + 6
+    costume('hero:' + tid, body + pb, w, 160, 0, 0)
+HUB_PANELS = {}   # tab id -> panel SVG; each becomes its own stage backdrop on top of the arena art
+def hub_art(tid):
+    """Sub-menu: coloured translucent panel (title baked in), item labels white + yellow, per-item detail."""
+    title, col = SCR[tid][1], MENU_EXTRA[tid][2]
+    size = 30
+    while text_w(title, size) > 190: size -= 1
+    HUB_PANELS[tid] = (
+            f'<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{col}" stop-opacity="0.92"/>'
+            f'<stop offset="1" stop-color="{col}" stop-opacity="0.55"/></linearGradient></defs>'
+            f'<rect width="220" height="480" fill="url(#g)"/><rect x="218" width="2" height="480" fill="#ffffff" fill-opacity="0.25"/>'
+            + ttext(110, 70, size, '#ffffff', title, anchor='middle', italic=True)
+            + '<rect x="40" y="84" width="140" height="2" fill="#ffffff" fill-opacity="0.6"/>')   # baked into a backdrop (static, never stamped)
+    descs = MENU_EXTRA[tid][3].split(';')
+    its = items(tid); assert len(descs) == len(its), (tid, len(descs), len(its))
+    for n, it in enumerate(its):
+        lab = it.split('>')[0]
+        for pre, c in (('hi:', '#ffffff'), ('hiy:', YEL)):
+            if pre + lab in KEYS: continue
+            w = text_w(lab, 16) + 6
+            costume(pre + lab, ttext(3, 17, 16, c, lab), w, 24, 3, 12)
+        dsize = 26
+        while text_w(lab, dsize) > 230: dsize -= 1
+        lines = wrap(descs[n], 13, 215)[:3]
+        body = ttext(0, 26, dsize, YEL, lab, italic=True) + ''.join(ttext(1, 52 + 18 * i, 13, '#ffffff', l, weight='normal') for i, l in enumerate(lines))
+        pb, pw = pill_svg(0, 116, 'Enter ' + lab, YEL, '#111111')
+        w = max(text_w(lab, dsize), max(text_w(l, 13) for l in lines), pw) + 6
+        costume(f'hdet:{tid}:{n}', body + pb, w, 144, 0, 0)
+WM = '<g transform="skewX(-10)">' + ttext(14, 30, 30, '#2fd8f0', 'HH', italic=False) + ttext(66, 30, 22, '#ffffff', '2K') + '</g>' + ttext(98, 20, 10, '#ffffff', 'HEAT HOOPS') + ttext(98, 32, 8, '#8b93a7', 'JOCKSTAR GAMES')
+costume('wm', WM, 180, 38, 0, 0)
+costume('hbar', f'<rect width="4" height="20" rx="2" fill="{YEL}"/>', 4, 20, 2, 10)   # sub-menu focus marker (slides)
+
 # ---- every label the engine can draw, pre-rendered from the SAME data rows the engine reads ----
 SCR = {m[0]: m for m in MENUS}
 OPT = {o[0]: o for o in OPTIONS}
@@ -295,11 +372,12 @@ for mid, title, kind, its, back in MENUS:
     if kind == 'tabs':
         for tid in its.split(';'):
             t = SCR[tid][1]; T('tab', t); T('tabd', t)
-            uw = text_w(t, 14) + 6
-            costume('ul:' + t, f'<rect x="0" y="0" width="{uw}" height="4" rx="2" fill="#d8202a"/>', uw, 4, uw / 2, 2)
-            for n, it in enumerate(items(tid)):
-                lab = it.split('>')[0]; T('th' if n == 0 else 'tl', lab)
-                if '>soon:' in it: T('big', lab); T('subm', 'ARRIVES IN PHASE ' + it.split('>soon:')[1])
+            uw = text_w(t, 14) + 10   # soft white glow underline under the selected tab (2K26)
+            costume('ul:' + t, f'<rect x="0" y="2" width="{uw}" height="6" rx="3" fill="#ffffff" fill-opacity="0.22"/><rect x="2" y="4" width="{uw - 4}" height="2" rx="1" fill="#ffffff"/>', uw, 10, uw / 2, 5)
+            hero_art(tid)
+            if SCR[tid][2] in ('hub', 'grid'): hub_art(tid)
+            for it in items(tid):
+                if '>soon:' in it: lab = it.split('>')[0]; T('big', lab); T('subm', 'ARRIVES IN PHASE ' + it.split('>soon:')[1])
     if kind == 'profiles':
         for it in items(mid): T('pn', it.split('>')[0])
     if kind == 'list':
@@ -628,7 +706,40 @@ shell_bd = backdrop('shell', '<rect width="640" height="480" fill="#0d1017"/>'
     '<rect x="0" y="0" width="640" height="56" fill="#141925"/><rect x="0" y="56" width="640" height="2" fill="#d8202a"/>'
     '<rect x="0" y="444" width="640" height="36" fill="#141925"/><rect x="0" y="444" width="640" height="1" fill="#2a3142"/>')
 black_bd = backdrop('black', '<rect width="640" height="480" fill="#000"/>')
-BACKDROPS = [black_bd, splash_bd, title_bd, shell_bd]   # numbers 1..4 = BG values in hh2k_menu.js
+# 2K26 home / sub-menu backdrop: near-black arena, light bars + spotlight cones from the ceiling, and an
+# ORIGINAL vector silhouette (dark figure with rim light, dribbling) on the right. Static: never re-stamped.
+def limb(pts, w, col):
+    return f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"/>'
+def figure(col):
+    return ('<circle cx="500" cy="152" r="21" fill="%s"/>' % col
+        + '<path d="M494 172 L508 172 L512 186 L490 186 Z" fill="%s"/>' % col                                # neck
+        + '<path d="M454 194 Q500 176 548 196 L548 262 Q530 300 524 318 L474 318 Q466 290 456 262 Z" fill="%s"/>' % col   # torso + jersey
+        + '<path d="M470 312 L530 312 L536 352 L464 352 Z" fill="%s"/>' % col                                 # shorts
+        + limb('462,198 436,250 446,298 470,318', 22, col)            # left arm, guarding the ball
+        + limb('540,198 568,246 584,292 596,318', 21, col)            # right arm, dribbling down
+        + limb('484,348 468,398 452,452', 21, col) + limb('520,348 552,396 566,450', 21, col)          # legs in a crouch
+        + '<path d="M434 448 L470 448 L470 462 L428 462 Z M552 446 L590 452 L588 466 L548 462 Z" fill="%s"/>' % col)   # shoes
+ARENA_DEFS = ('<defs>'
+    '<linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.20"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>'
+    '<radialGradient id="pool" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>'
+    '<radialGradient id="vig" cx="0.72" cy="0.45" r="0.75"><stop offset="0" stop-color="#1c1d24"/><stop offset="1" stop-color="#0b0b0d"/></radialGradient>'
+    '<radialGradient id="ball" cx="0.35" cy="0.35" r="0.7"><stop offset="0" stop-color="#ff9a3a"/><stop offset="1" stop-color="#9a3d08"/></radialGradient>'
+    '</defs>')
+CONES = ''.join(f'<polygon points="{x - 12},0 {x + 12},0 {x + 70 + dx},480 {x - 70 + dx},480" fill="url(#cone)"/>' for x, dx in ((380, -40), (500, 0), (610, 40)))
+BARS = ''.join(f'<rect x="{x}" y="6" width="44" height="5" rx="2" fill="#ffffff" fill-opacity="0.55"/>' for x in (358, 478, 588))
+ARENA_SVG = (ARENA_DEFS + '<rect width="640" height="480" fill="url(#vig)"/>' + CONES + BARS
+    + '<ellipse cx="510" cy="462" rx="150" ry="26" fill="url(#pool)"/>'
+    + '<g transform="translate(-1.5 -1.5)" opacity="0.75">' + figure('#ffffff') + '</g>'   # rim light from the top-left spots
+    + '<g transform="translate(1.5 -1)" opacity="0.5">' + figure('#ff7a1a') + '</g>'        # warm rim on the right
+    + figure('#121318')
+    + '<path d="M478 228 Q500 220 522 228" stroke="#2a2c36" stroke-width="3" fill="none"/>'     # jersey neckline detail
+    + '<circle cx="602" cy="362" r="14" fill="url(#ball)"/><path d="M588 362 H616 M602 348 V376 M592 351 Q599 362 592 373 M612 351 Q605 362 612 373" stroke="#3b1804" stroke-width="1.3" fill="none"/>'
+    + '<ellipse cx="602" cy="466" rx="16" ry="4" fill="#000" fill-opacity="0.5"/>'
+    + '<rect y="380" width="640" height="100" fill="#0b0b0d" fill-opacity="0.35"/>')
+arena_bd = backdrop('arena', ARENA_SVG)
+BACKDROPS = [black_bd, splash_bd, title_bd, shell_bd, arena_bd]   # numbers 1..5 = BG values in hh2k_menu.js (5 = 2K26 home / sub-menus)
+for _tid in SCR['home'][3].split(';'):
+    if _tid in HUB_PANELS: BACKDROPS.append(backdrop('hub_' + _tid, ARENA_SVG + HUB_PANELS[_tid]))
 
 # ---- sounds: one move, one select, one back (synthesised, tiny) ----
 def tone(name, parts, rate=22050):
