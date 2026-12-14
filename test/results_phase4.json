@@ -73,7 +73,7 @@
   {
    "name": "match update cost < 1 ms/frame (1000 frames)",
    "pass": true,
-   "detail": "0.016 ms"
+   "detail": "0.019 ms"
   },
   {
    "name": "PASS throws a chest pass to a teammate",
@@ -83,17 +83,17 @@
   {
    "name": "the teammate catches it and control follows the pass",
    "pass": true,
-   "detail": "(2, 2)"
+   "detail": "(1, 1)"
   },
   {
    "name": "BOUNCE pass hits the floor mid-way",
    "pass": true,
-   "detail": "[0.399173553721318, 0.0024793388452842846, 0.7272727272727264]"
+   "detail": "[0.5330578512396696, 0.05206611569324282, 0.822727272731506]"
   },
   {
    "name": "LOB pass arcs high (apex above 9 ft)",
    "pass": true,
-   "detail": "10.653554820937103"
+   "detail": "10.652769808329618"
   },
   {
    "name": "ICON PASS shows a button icon over each teammate",
@@ -113,17 +113,17 @@
   {
    "name": "reach-in steals happen at a rated rate (2-40% per reach)",
    "pass": true,
-   "detail": "35/400"
+   "detail": "20/400"
   },
   {
    "name": "failed reaches can draw reach-in fouls",
    "pass": true,
-   "detail": "99"
+   "detail": "64"
   },
   {
    "name": "a defender in the passing lane intercepts sometimes, not always",
    "pass": true,
-   "detail": "23/200"
+   "detail": "16/200"
   },
   {
    "name": "a defender far from the lane never intercepts",
@@ -138,7 +138,7 @@
   {
    "name": "...the other team inbounds and play resumes with a fresh 24",
    "pass": true,
-   "detail": "(0, 23.980299999999815)"
+   "detail": "(0, 23.9635)"
   },
   {
    "name": "a handler stepping out of bounds is a violation",
@@ -178,7 +178,7 @@
   {
    "name": "energy drains while on court",
    "pass": true,
-   "detail": "(99.3754828000001, 96.17093199999496)"
+   "detail": "(99.06827319999982, 94.58025879999308)"
   },
   {
    "name": "PAUSE opens the game pause menu",
@@ -213,7 +213,7 @@
   {
    "name": "box score points add up to the score",
    "pass": true,
-   "detail": "([0, 7], [0, 7])"
+   "detail": "([0, 11], [0, 11])"
   },
   {
    "name": "left/right switches team in the box score",
@@ -268,12 +268,12 @@
   {
    "name": "CPU game stats are basketball-like (FG 30-65%, some threes, FTs, passes)",
    "pass": true,
-   "detail": "score [40, 31]  FG 26/60  3P 7/25  FT 12/15  TO 13  passes 89  ast 4  sim 317 ms"
+   "detail": "score [42, 31]  FG 26/56  3P 6/14  FT 15/16  TO 14  passes 89  ast 8  sim 412 ms"
   },
   {
    "name": "turnovers per team are sane (< 16 in 20 minutes)",
    "pass": true,
-   "detail": "(8, 5)"
+   "detail": "(6, 8)"
   },
   {
    "name": "no defensive-3-seconds flood (< 4 technical FTs)",
@@ -308,15 +308,15 @@
   {
    "name": "load time recorded",
    "pass": true,
-   "detail": "16.30 s"
+   "detail": "15.68 s"
   }
  ],
  "fps": {
   "match": {
    "fps": 62,
-   "avg": 16.2,
-   "worst": 19.4
+   "avg": 16.1,
+   "worst": 18.6
   }
  },
- "load_s": 16.300444841384888
+ "load_s": 15.676947593688965
 }

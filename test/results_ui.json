@@ -3,8 +3,8 @@
   {
    "n": 1,
    "name": "splash",
-   "screen": "splash",
-   "kind": "splash",
+   "screen": "title",
+   "kind": "title",
    "png": "test/shots/ui_qa_01_splash.png",
    "issues": []
   },
@@ -14,9 +14,7 @@
    "screen": "title",
    "kind": "title",
    "png": "test/shots/ui_qa_02_title.png",
-   "issues": [
-    "EDGE ver:PHASE 4  \u00b7  5V5 GAME within 6px of edge (504,460)-(627,476)"
-   ]
+   "issues": []
   },
   {
    "n": 3,
@@ -294,5 +292,5 @@
  "notes": [],
  "page_errors": [],
  "missing_labels": [],
- "total_issues": 11
+ "total_issues": 10
 }
