@@ -139,32 +139,32 @@ RULES = [
  ('ft_s', 1.4, 's before each free throw'), ('break_s', 2.6, 's between periods'), ('final_s', 3.0, 's on FINAL before the end screen'),
 ]
 # Home hero + sub-menu ("hub") copy: extra DATA menus fields (v3) keyed by screen id, appended to that row.
-# tag = red "A | B | C" line, desc = one-line hero text, color = sub-menu panel colour,
+# tag = red "A | B | C" line (mixed case, drawn condensed like refs 6/7), desc = one-line hero text, color = sub-menu panel colour,
 # idesc = one description per item, in the row's item order (';'-separated).
 MENU_EXTRA = {
- 'tab_play': ('QUICK PLAY | CPU VS CPU | FREE SHOOT', 'Jump into a 5v5 game with any of the 30 teams.', '#8c8a10',
+ 'tab_play': ('Quick Play | CPU vs CPU | Free Shoot', 'Jump into a 5v5 game with any of the 30 teams.', '#8c8a10',
    'Pick two teams and tip off a full 5v5 game right now.;Street 3v3 on the blacktop. Winners stay on.;'
    'Sit back and watch two CPU teams play it out.;Shoot around on an empty court. No clock, no defense.;'
    'Choose the matchup: home and away, any two teams.;Difficulty, quarter length, shot meter and subs.'),
- 'tab_career': ('YOUR PLAYER | YOUR STORY | YOUR CITY', 'Create a player and take him from rookie to legend.', '#1d4fb8',
+ 'tab_career': ('Your Player | Your Story | Your City', 'Create a player and take him from rookie to legend.', '#1d4fb8',
    'Play your career game by game and build your legacy.;Build your player: position, height, ratings, style.;'
    'The open-world hub: courts, shops and the crowd.;Your own private court to run and practice on.;'
    'Every season, award and record of your career.'),
- 'tab_team': ('COLLECT | BUILD | COMPETE', 'Open packs, collect cards and build a dream team.', '#1f8a3a',
+ 'tab_team': ('Collect | Build | Compete', 'Open packs, collect cards and build a dream team.', '#1f8a3a',
    'Build a lineup from cards and play for rewards.;Open packs to add new player cards to your club.;'
    'Set your starting five and your rotation.;Beat every team in the league to earn stars.;'
    'Daily and weekly goals with card rewards.;Every card you own, sorted and searchable.'),
- 'tab_nba': ('RUN A TEAM | TRADE | DRAFT | WIN', 'Take control of a franchise and chase the title.', '#b0182c',
+ 'tab_nba': ('Run a Team | Trade | Draft | Win', 'Take control of a franchise and chase the title.', '#b0182c',
    'Run a team through a full season of games.;Where every team stands in the race.;'
    'Swap players with the other 29 teams.;Scout and pick the next class of rookies.;'
    'Sixteen teams, four rounds, one trophy.;The best players in every stat.'),
- 'tab_online': ('THE PARK | THE REC | RANKED', 'Play with and against other players online.', '#6a2bb8',
+ 'tab_online': ('The Park | The Rec | Ranked', 'Play with and against other players online.', '#6a2bb8',
    'Pick-up games on the street courts.;Organised 5v5 with a full team of players.;'
    'Quick 3v3 matchmaking.;Full 5v5 matchmaking.'),
- 'tab_features': ('PRACTICE | ROSTERS | CARDS', 'Practice, browse the rosters and dig into the extras.', '#0f8f8f',
+ 'tab_features': ('Practice | Rosters | Cards', 'Practice, browse the rosters and dig into the extras.', '#0f8f8f',
    'Free practice on the court: moves, shots, free throws.;Player cards with ratings and badges.;'
    'All 30 teams and their 300 players.;Every badge and what it does.;The people who made Heat Hoops 2K.'),
- 'tab_settings': ('CONTROLS | GAMEPLAY | AUDIO', 'Set up the controls, the game and the sound your way.', '#4a5266',
+ 'tab_settings': ('Controls | Gameplay | Audio', 'Set up the controls, the game and the sound your way.', '#4a5266',
    'Controls, gameplay, camera, audio, accessibility, rosters and more.'),
  # Pause menus (kind 'pause'): only idesc is used - one line per item for the detail block right of the red panel
  # (yellow title + this line + yellow pill). tag / desc / color stay empty.
@@ -341,10 +341,22 @@ for d in '0123456789':   # meter digits: 10 px, 6 px advance ('.' 4 px), stamped
     costume('m' + d, f'<text x="3" y="10.5" font-family="{FONT}" font-size="10" font-weight="bold" fill="#7CFC8A" text-anchor="middle">{d}</text>', 6, 14, 3, 7)
 costume('m.', f'<text x="2" y="10.5" font-family="{FONT}" font-size="10" font-weight="bold" fill="#7CFC8A" text-anchor="middle">.</text>', 4, 14, 2, 7)
 
-# ---- 2K26 home hero + sub-menu ("hub") art. One costume per hero / per item detail (text, tag line and the
-# pill baked together), so the whole screen is a handful of stamps. Layout numbers are shared with
-# hh2k_menu.js (HERO_* / HUB_*): the confirm chip is stamped into the pill's reserved slot.
+# ---- 2K26 home hero + sub-menu ("hub") art (refs 2/5/6/7). One costume per hero / per item detail (text, tag
+# line, pill and the panel-foot logo-text baked together), so a whole screen is a handful of stamps. Layout
+# numbers are shared with hh2k_menu.js (HERO_* / HUB_* / DET_* / PILL_*): the engine stamps the confirm chip
+# into the pill's slot. Left text edges shared by the 2K26 screens (px from the screen's left edge):
+# EDGE_A = 24: logo, tab row (Q chip), Options title block; EDGE_B = 48: hero, sub-menu panel title + list,
+# Options column 1, bottom hint chips.
 YEL, RED = '#EEF000', '#E8334A'
+EDGE_A, EDGE_B = 24, 48
+def DISP(label):
+    """2K26 menus use mixed case ('Play Now', 'MyCAREER', 'CPU vs CPU'). Display only: keys keep the data label."""
+    out = []
+    for w_ in label.split(' '):
+        if w_.startswith('My') or w_ in ('CPU', 'NBA', 'HUD', '2K', '/') or any(c.isdigit() for c in w_): out.append(w_)
+        elif w_ == 'VS': out.append('vs')
+        else: out.append(w_[:1] + w_[1:].lower())
+    return ' '.join(out)
 def wrap(text, size, maxw):
     out, cur = [], ''
     for w_ in text.split(' '):
@@ -355,49 +367,127 @@ def wrap(text, size, maxw):
 def ttext(x, y, size, fill, text, weight='bold', anchor='start', italic=False):
     it = ' font-style="italic"' if italic else ''
     return f'<text x="{x}" y="{y}" font-family="{FONT}" font-size="{size}" font-weight="{weight}" fill="{fill}" text-anchor="{anchor}"{it}>{esc(text)}</text>'
-def pill_svg(x, y, label, bg, fg, h=26):
-    """Pill 'Enter X' with a 52 px slot on the left for the confirm chip (stamped by the engine, centred in the
-    slot: fits a 22 px pad button or a keyboard chip like ENTER / SPACE). Returns (svg, width)."""
-    w = 4 + 52 + 6 + text_w(label, 13) + 12
-    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{h / 2}" fill="{bg}"/>' + ttext(x + 62, y + 17.5, 13, fg, label), w
+def htext(x, y, size, fill, text, heavy=0.0, cond=1.0, anchor='start'):
+    """Display text: heavy = extra outline in px over the synthetic bold (2K's black weight); cond = horizontal
+    scale (condensed, like the ref 6/7 tag line). Plain bold is one <text> (outlined by vtext); heavy text is emitted
+    as ONE vector path whose stroke = bold + heavy (vtext would draw a same-colour outline path under an identical
+    bold path: same pixels, twice the bytes)."""
+    if heavy:
+        d, _ = vtext.text_path_d(text, x if cond == 1.0 else 0, y if cond == 1.0 else 0, size, anchor)
+        p = (f'<path d="{d}" fill="{fill}" stroke="{fill}" stroke-width="{vtext._fmt(heavy + vtext.bold_width(size))}"'
+             ' stroke-linejoin="round"/>')
+        return p if cond == 1.0 else f'<g transform="translate({x} {y}) scale({cond} 1)">{p}</g>'
+    a = f'font-family="{FONT}" font-size="{size}" font-weight="bold" fill="{fill}" text-anchor="{anchor}"'
+    if cond == 1.0: return f'<text x="{x}" y="{y}" {a}>{esc(text)}</text>'
+    return f'<text x="0" y="0" {a} transform="translate({x} {y}) scale({cond} 1)">{esc(text)}</text>'
+def hw(text, size, heavy=0.0, cond=1.0): return (text_w(text, size) + heavy) * cond
+def adv(text, size, heavy=0.0, cond=1.0):
+    """Drawn width of htext(): glyph advances (as vtext lays them out) + the bold/heavy outline, x cond."""
+    return (vtext.text_path_d(text, 0, 0, size)[1] + vtext.bold_width(size) + heavy) * cond
+# Pill "(chip) Enter X" (refs 2/5/6/7): rounded, lit top edge, darker lip, soft glow, dark label. The engine stamps
+# the confirm chip centred in a CHIP_SLOT px slot at (PILL_CX, PILL_CY) from the pill's top-left: a compact 16 px tall
+# chip ('pc:' + chip key: Enter / Space as small vector key-caps, pad A/B/X/Y as 16 px buttons) for the default confirm
+# inputs. Any other binding uses its normal chip when it fits the slot, else the pill shows no chip (the hint bar has it).
+def _cchip(key, w, inner, shape):
+    costume('pc:' + key, shape + inner, w, 16, w / 2, 8)
+_CAP = '<rect x="0.5" y="0.5" width="21" height="15" rx="3" fill="#f2f4f8" stroke="#8d96a8" stroke-width="0.8"/>'
+_RET = '<path d="M15.5 3.5 V9 H8.5" fill="none" stroke="#11151f" stroke-width="1.6" stroke-linejoin="round"/><polygon points="5.5,9 9,6 9,12" fill="#11151f"/>'
+for _code in ('Enter', 'NumpadEnter'): _cchip('k:' + _code, 22, _RET, _CAP)
+_cchip('k:Space', 22, '<path d="M6 6.5 V10 H16 V6.5" fill="none" stroke="#11151f" stroke-width="1.6" stroke-linejoin="round"/>', _CAP)
+for _b, (_l, _c) in FACE.items():
+    _cchip(f'p:{_b}', 16, f'<text x="8" y="11.6" font-family="{FONT}" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">{_l}</text>',
+           f'<circle cx="8" cy="8" r="7.5" fill="{_c}" stroke="#ffffff" stroke-opacity="0.55" stroke-width="0.8"/>')
+CHIP_SLOT = 22
+PILL_H, PILL_CX, PILL_CY = 24, 6 + CHIP_SLOT / 2, 11
+PILL_STY = {RED: ('#f4586c', '#e2304a', '#a8172b', '#1c0408'), YEL: ('#f8ff4a', '#e3e600', '#8f9100', '#111111')}
+def pill_svg(x, y, label, bg):
+    top, bot, lip, fg = PILL_STY[bg]
+    h = PILL_H; r = h / 2; w = 6 + CHIP_SLOT + 6 + text_w(label, 12) + 12
+    svg = (f'<defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{bot}"/></linearGradient></defs>'
+           f'<rect x="{x - 2}" y="{y - 1}" width="{w + 4}" height="{h + 4}" rx="{r + 2}" fill="{bg}" fill-opacity="0.16"/>'
+           f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{lip}"/>'
+           f'<rect x="{x}" y="{y}" width="{w}" height="{h - 2.5}" rx="{r - 1}" fill="url(#pg)"/>'
+           f'<rect x="{x + r * 0.7:.1f}" y="{y + 1.4}" width="{w - r * 1.4:.1f}" height="1.1" rx="0.55" fill="#ffffff" fill-opacity="0.45"/>'
+           + ttext(x + 6 + CHIP_SLOT + 6, y + 15, 12, fg, label))
+    return svg, w
+def tagline(x, y, tag, size=14, cond=0.8, heavy=0.7, gap=9):
+    """Red condensed tag line 'A | B | C' (refs 6/7): heavy condensed segments joined by thin bars."""
+    out, cx = '', x
+    for i, sg in enumerate(s.strip() for s in tag.split('|')):
+        if i:
+            cx += gap; out += f'<rect x="{cx:.1f}" y="{y - size * 0.68:.1f}" width="1.5" height="{size * 0.78:.1f}" fill="{RED}"/>'; cx += 1.5 + gap
+        out += htext(round(cx, 1), y, size, RED, sg, heavy=heavy, cond=cond); cx += adv(sg, size, heavy, cond)
+    return out, cx - x
+HERO_PILL, HERO_WRAP = 107, 290   # pill top below the hero origin (engine HERO_PILL); description wrap width (ref ~285 px)
 def hero_art(tid):
-    """Home hero for one tab: big title, red tag line, one-line description, red 'Enter X' pill. Origin = top-left."""
-    title = SCR[tid][1]; tag, desc = MENU_EXTRA[tid][0], MENU_EXTRA[tid][1]
-    size = 40
-    while text_w(title, size) > 330: size -= 1
-    lines = wrap(desc, 14, 350)[:2]
-    body = ttext(0, 38, size, '#ffffff', title, italic=True) + ttext(1, 64, 14, RED, tag)
-    body += ''.join(ttext(1, 90 + 19 * i, 14, '#ffffff', l, weight='normal') for i, l in enumerate(lines))
-    pb, pw = pill_svg(0, 130, 'Enter ' + title, RED, '#ffffff')
-    w = max(text_w(title, size), text_w(tag, 14), max(text_w(l, 14) for l in lines), pw) + 6
-    costume('hero:' + tid, body + pb, w, 160, 0, 0)
+    """Home hero (refs 6/7): heavy white title, red condensed tag line, white description (<= 2 lines), red
+    'Enter X' pill at a fixed spot whatever the description length. Origin = top-left; title cap top 5 px below."""
+    title = DISP(SCR[tid][1]); tag, desc = MENU_EXTRA[tid][0], MENU_EXTRA[tid][1]
+    body = htext(1, 22, 24, '#ffffff', title, heavy=1.0)
+    tl, tw_ = tagline(1, 44, tag)
+    lines = wrap(desc, 12, HERO_WRAP)[:2]
+    body += tl + ''.join(ttext(1, 64 + 17 * i, 12, '#ffffff', l, weight='normal') for i, l in enumerate(lines))
+    pb, pw = pill_svg(0, HERO_PILL, 'Enter ' + title, RED)
+    w = math.ceil(max(hw(title, 24, 1.0), tw_, max(text_w(l, 12) for l in lines), pw) + 6)
+    costume('hero:' + tid, body + pb, w, HERO_PILL + PILL_H + 4, 0, 0)
+# Sub-menu (refs 2/3/5): a translucent coloured panel (x 31..200, full height, dark strip on its left) with the
+# mode logo-text at the top; the list (white, selected yellow + a sliding marker) at EDGE_B; the detail block
+# (yellow title on the list's row grid, white text, yellow pill) straddles the panel edge like the refs; the
+# selected item's logo-text sits at the panel foot (ref 2 'THE PLAYOFFS', ref 5 'QUICK PLAY'; our own names
+# and styling). The logo-text is baked into the item's detail costume: no extra costume, no extra stamp.
+HUB_PX0, HUB_PX1 = 31, 200
+DET_SX, DET_OX, DET_PILL = 180, 150, 116     # detail left edge (screen px); content offset in the costume; pill top (ref 2: title to pill ~117 px)
+DET_LOGO_R, DET_LOGO_Y = 186, 227            # logo-text right edge (screen px) / top below the detail origin
 HUB_PANELS = {}   # tab id -> panel SVG; each becomes its own stage backdrop on top of the arena art
+def _mix(c, k):
+    c = c.lstrip('#'); return '#' + ''.join(f'{int(int(c[i:i + 2], 16) * k):02x}' for i in (0, 2, 4))
+def _split2(t):
+    """'PLAY NOW' -> ('PLAY', 'NOW'); 'MyCAREER' -> ('My', 'CAREER'); one word -> ('', word)."""
+    ws = t.split(' ')
+    if len(ws) > 1: return ' '.join(ws[:-1]), ws[-1]
+    return ('My', t[2:]) if t.startswith('My') and len(t) > 2 else ('', t)
+def hub_logo(x, y, title, maxw):
+    """Panel-top mode logo-text (ref 5 'PLAY NOW', ref 3 'LEARN 2K'): heavy, slightly condensed, white + yellow."""
+    a, b = _split2(title); sp = ' ' if ' ' in title else ''
+    size = 26
+    while size > 14 and adv(a + sp + b, size, 1.2, 0.92) > maxw: size -= 1
+    out = htext(x, y, size, '#ffffff', a, heavy=1.2, cond=0.92) if a else ''
+    bx = x + vtext.text_path_d(a + sp, 0, 0, size)[1] * 0.92   # the second part continues the line (same advance as one text)
+    return out + htext(round(bx, 1), y, size, YEL if a else '#ffffff', b, heavy=1.2, cond=0.92)
 def hub_art(tid):
-    """Sub-menu: coloured translucent panel (title baked in), item labels white + yellow, per-item detail."""
     title, col = SCR[tid][1], MENU_EXTRA[tid][2]
-    size = 30
-    while text_w(title, size) > 190: size -= 1
-    HUB_PANELS[tid] = (
-            f'<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{col}" stop-opacity="0.92"/>'
-            f'<stop offset="1" stop-color="{col}" stop-opacity="0.55"/></linearGradient></defs>'
-            f'<rect width="220" height="480" fill="url(#g)"/><rect x="218" width="2" height="480" fill="#ffffff" fill-opacity="0.25"/>'
-            + ttext(110, 70, size, '#ffffff', title, anchor='middle', italic=True)
-            + '<rect x="40" y="84" width="140" height="2" fill="#ffffff" fill-opacity="0.6"/>')   # baked into a backdrop (static, never stamped)
+    X0, X1 = HUB_PX0, HUB_PX1
+    ball = (f'<g fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="2"><circle cx="128" cy="330" r="62"/>'
+            f'<path d="M66 330 H190 M128 268 V392 M84 286 Q112 330 84 374 M172 286 Q144 330 172 374"/></g>')
+    HUB_PANELS[tid] = (   # baked into a backdrop (static, never stamped)
+        f'<defs><linearGradient id="hp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{col}" stop-opacity="0.95"/>'
+        f'<stop offset="0.5" stop-color="{col}" stop-opacity="0.82"/><stop offset="1" stop-color="{_mix(col, 0.35)}" stop-opacity="0.95"/></linearGradient>'
+        f'<linearGradient id="hs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000000" stop-opacity="0.28"/>'
+        f'<stop offset="0.35" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.06"/></linearGradient></defs>'
+        f'<rect x="{X0}" width="{X1 - X0}" height="480" fill="url(#hp)"/><rect x="{X0}" width="{X1 - X0}" height="480" fill="url(#hs)"/>'
+        + ball + f'<rect x="{X1 - 1}" width="1" height="480" fill="#ffffff" fill-opacity="0.22"/>'
+        + hub_logo(EDGE_B, 66, title, X1 - EDGE_B - 10))
     descs = MENU_EXTRA[tid][3].split(';')
     its = items(tid); assert len(descs) == len(its), (tid, len(descs), len(its))
     for n, it in enumerate(its):
-        lab = it.split('>')[0]
-        for pre, c in (('hi:', '#ffffff'), ('hiy:', YEL)):
+        lab = it.split('>')[0]; d = DISP(lab)
+        for pre, c, sz, hv in (('hi:', '#ffffff', 14, 0), ('hiy:', YEL, 15, 0.5)):
             if pre + lab in KEYS: continue
-            w = text_w(lab, 16) + 6
-            costume(pre + lab, ttext(3, 17, 16, c, lab), w, 24, 3, 12)
-        dsize = 26
-        while text_w(lab, dsize) > 230: dsize -= 1
-        lines = wrap(descs[n], 13, 215)[:3]
-        body = ttext(0, 26, dsize, YEL, lab, italic=True) + ''.join(ttext(1, 52 + 18 * i, 13, '#ffffff', l, weight='normal') for i, l in enumerate(lines))
-        pb, pw = pill_svg(0, 116, 'Enter ' + lab, YEL, '#111111')
-        w = max(text_w(lab, dsize), max(text_w(l, 13) for l in lines), pw) + 6
-        costume(f'hdet:{tid}:{n}', body + pb, w, 144, 0, 0)
+            costume(pre + lab, htext(3, 17, sz, c, d, heavy=hv), math.ceil(hw(d, sz, hv)) + 7, 24, 3, 12)
+        dsize = 20
+        while hw(d, dsize, 1.0) > 250: dsize -= 1
+        lines = wrap(descs[n], 12, 215)[:3]
+        X = DET_OX
+        body = htext(X + 1, 18, dsize, YEL, d, heavy=1.0) + ''.join(ttext(X + 1, 39 + 17 * i, 12, '#ffffff', l, weight='normal') for i, l in enumerate(lines))
+        pb, pw = pill_svg(X, DET_PILL, 'Enter ' + d, YEL)
+        l1, l2 = (' '.join(lab.split(' ')[:-1]), lab.split(' ')[-1]) if ' ' in lab else ('HEAT HOOPS', lab)
+        s2 = 20
+        while hw(l2, s2, 1.0, 0.8) > DET_LOGO_R - X0 - 20: s2 -= 1
+        rx = X + DET_LOGO_R - DET_SX
+        logo = (f'<g opacity="0.88">' + htext(rx, DET_LOGO_Y + 13, 14, '#ffffff', l1, heavy=0.6, cond=0.8, anchor='end') + '</g>'
+                + htext(rx, DET_LOGO_Y + 34, s2, RED, l2, heavy=1.0, cond=0.8, anchor='end'))
+        w = X + math.ceil(max(hw(d, dsize, 1.0), max(text_w(l, 12) for l in lines), pw) + 6)
+        costume(f'hdet:{tid}:{n}', body + pb + logo, w, DET_LOGO_Y + 40, X, 0)
 def _pill_text(it):
     """Pause pill copy, from the item's action: resume -> 'Resume', go:X -> 'Enter LABEL', quit / leave -> the label."""
     lab, act = (it.split('>') + [''])[:2]
@@ -415,15 +505,21 @@ def pause_art(mid):
         while text_w(lab, dsize) > 300: dsize -= 1
         assert text_w(descs[n], 13) <= 340, ('pause description must fit one line', mid, descs[n])
         body = ttext(0, 26, dsize, YEL, lab, italic=True) + ttext(1, 52, 13, '#ffffff', descs[n], weight='normal')
-        pb, pw = pill_svg(0, 70, _pill_text(it), YEL, '#111111')
+        pb, pw = pill_svg(0, 70, _pill_text(it), YEL)
         w = max(text_w(lab, dsize), text_w(descs[n], 13), pw) + 6
         costume(f'pdet:{mid}:{n}', body + pb, w, 98, 0, 0)
-WM = '<g transform="skewX(-10)">' + ttext(14, 30, 30, '#2fd8f0', 'HH', italic=False) + ttext(66, 30, 22, '#ffffff', '2K') + '</g>' + ttext(98, 20, 10, '#ffffff', 'HEAT HOOPS') + ttext(98, 32, 8, '#8b93a7', 'JOCKSTAR GAMES')
-costume('wm', WM, 180, 38, 0, 0)
-costume('hbar', f'<rect width="4" height="20" rx="2" fill="{YEL}"/>', 4, 20, 2, 10)   # sub-menu focus marker (slides)
+WM = ('<g transform="skewX(-10)">' + ttext(EDGE_A + 4, 26, 24, '#2fd8f0', 'HH') + ttext(EDGE_A + 46, 26, 18, '#ffffff', '2K') + '</g>'
+      + ttext(EDGE_A + 72, 17, 9, '#ffffff', 'HEAT HOOPS') + ttext(EDGE_A + 72, 27, 7, '#8b93a7', 'JOCKSTAR GAMES'))
+for _k, _v in (('PILL_CX', PILL_CX), ('PILL_CY', PILL_CY), ('PILL_H', PILL_H), ('CHIP_SLOT', CHIP_SLOT), ('HERO_PILL', HERO_PILL), ('DET_PILL', DET_PILL)):
+    assert f'{_k} = {_v:g}' in MENU, ('hh2k_menu.js layout constant out of step with build.py', _k, _v)
+costume('wm', WM, 180, 32, 0, 0)   # stamped with its origin at the screen's top-left corner (+16 px down)
+costume('hbar', f'<rect width="4" height="18" rx="2" fill="{YEL}"/>', 4, 18, 2, 9)   # sub-menu focus marker (slides)
 
 # ---- every label the engine can draw, pre-rendered from the SAME data rows the engine reads ----
 SCR = {m[0]: m for m in MENUS}
+def tab_label(key, text, size, fill, heavy):
+    w = math.ceil(hw(text, size, heavy)) + 6
+    costume(key, htext(w / 2, 14.5, size, fill, text, heavy=heavy, anchor='middle'), w, 20, w / 2, 10)
 OPT = {o[0]: o for o in OPTIONS}
 def items(mid): return [x for x in SCR[mid][3].split(';') if x]
 for mid, title, kind, its, back in MENUS:
@@ -432,11 +528,19 @@ for mid, title, kind, its, back in MENUS:
         for it in items(mid): T('pr', it.split('>')[0])
     if kind == 'tabs':
         for tid in its.split(';'):
-            t = SCR[tid][1]; T('tab', t); T('tabd', t)
-            uw = text_w(t, 14) + 10   # soft white glow underline under the selected tab (2K26)
-            costume('ul:' + t, f'<rect x="0" y="2" width="{uw}" height="6" rx="3" fill="#ffffff" fill-opacity="0.22"/><rect x="2" y="4" width="{uw - 4}" height="2" rx="1" fill="#ffffff"/>', uw, 10, uw / 2, 5)
+            t = SCR[tid][1]; d = DISP(t)
+            tab_label('tabd:' + t, d, 12, '#e4e6ea', 0)          # refs 6/7: every tab white; the selected one heavier,
+            tab_label('tab:' + t, d, 13, '#ffffff', 0.8)         # a touch bigger, on a soft glow streak ('ul:')
+            tw0 = hw(d, 13, 0.8); uw = math.ceil(max(tw0 * 2.0, tw0 + 60))
+            costume('ul:' + t, '<defs><radialGradient id="ug"><stop offset="0" stop-color="#ffffff" stop-opacity="0.42"/>'
+                    '<stop offset="0.6" stop-color="#ffffff" stop-opacity="0.10"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>'
+                    '<linearGradient id="ul" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity="0"/>'
+                    '<stop offset="0.3" stop-color="#ffffff" stop-opacity="0.6"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="1"/>'
+                    '<stop offset="0.7" stop-color="#ffffff" stop-opacity="0.6"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs>'
+                    f'<ellipse cx="{uw / 2}" cy="15" rx="{tw0 * 0.8:.1f}" ry="14" fill="url(#ug)"/>'
+                    f'<rect x="0" y="14.25" width="{uw}" height="1.5" rx="0.75" fill="url(#ul)"/>', uw, 20, uw / 2, 15)
             hero_art(tid)
-            if SCR[tid][2] in ('hub', 'grid'): hub_art(tid)
+            if SCR[tid][2] == 'hub' or len(items(tid)) > 1: hub_art(tid)   # a one-entry tab (SETTINGS) opens its screen directly: no sub-menu art
             for it in items(tid):
                 if '>soon:' in it: lab = it.split('>')[0]; T('big', lab); T('subm', 'ARRIVES IN PHASE ' + it.split('>soon:')[1])
     if kind == 'profiles':
@@ -835,10 +939,11 @@ stage_bd = backdrop('stage', '<defs>' + STAGE_DEFS + '</defs>' + stage_art(((120
 black_bd = backdrop('black', '<rect width="640" height="480" fill="#000"/>')
 BACKDROPS = [black_bd, splash_bd, title_bd, shell_bd, panel_bd, stage_bd]   # numbers 1..6 = BG values in hh2k_menu.js
 
-# ======================= cols screen (Options/Features) art ================# Backdrop 5 = BG 5 in hh2k_menu.js colsDraw. Static: near-black room, ceiling light bars, spotlight cones,
+# ======================= cols screen (Options/Features) art =======================
+# Backdrop 'cols' = BG 7 in hh2k_menu.js colsDraw (ref 4). Static: near-black room, ceiling light bars, spotlight cones,
 # gold textured title block with gear + title (title text from the 'options' MENUS row), original silhouette.
 # Labels: cols:h (column heads), cols:i (item, white), cols:s (item, selected yellow) - from the same row.
-STY.update({'cols:h': (22, '#ffffff', 'start', 'bold'), 'cols:i': (15, '#ffffff', 'start', 'bold'), 'cols:s': (16, '#EEF000', 'start', 'bold')})
+STY.update({'cols:h': (20, '#ffffff', 'start', 'normal'), 'cols:i': (15, '#ffffff', 'start', 'bold'), 'cols:s': (16, '#EEF000', 'start', 'bold')})   # ref 4: heads larger, medium weight
 for mid, title, kind, its, back in MENUS:
     if kind != 'cols': continue
     for it in items(mid):
@@ -850,7 +955,7 @@ def _gear(cx, cy, r):
     teeth = ''.join(f'<rect x="{cx - 1.6:.1f}" y="{cy - r - 2.4:.1f}" width="3.2" height="4" transform="rotate({a} {cx} {cy})"/>' for a in range(0, 360, 45))
     return (f'<g fill="#fff">{teeth}<circle cx="{cx}" cy="{cy}" r="{r}"/></g><circle cx="{cx}" cy="{cy}" r="{r * 0.45:.1f}" fill="#3a2f08"/>'
             f'<circle cx="{cx}" cy="{cy}" r="{r * 0.78:.1f}" fill="none" stroke="#3a2f08" stroke-width="1"/>')
-_topo = ''.join(f'<path d="M-10 {18 + 13 * i} C 50 {4 + 13 * i}, 110 {40 + 13 * i}, 160 {16 + 13 * i} S 220 {30 + 13 * i}, 230 {10 + 13 * i}" />' for i in range(10))
+_topo = ''.join(f'<path d="M0 {12 + 12 * i} C 45 {0 + 12 * i}, 100 {30 + 12 * i}, 140 {10 + 12 * i} S 186 {22 + 12 * i}, 192 {6 + 12 * i}" />' for i in range(8))   # stays inside the 192 x 116 block
 _bar = lambda x, y, w, rot: (f'<g transform="translate({x} {y}) rotate({rot})"><rect x="{-w / 2 - 6}" y="-8" width="{w + 12}" height="16" rx="6" fill="#fff" opacity="0.10"/>'
                               f'<rect x="{-w / 2}" y="-3.5" width="{w}" height="7" rx="2" fill="#f4f4f0"/></g>')
 _cone = lambda x, w0, w1, op: f'<path d="M{x - w0} 0 L{x + w0} 0 L{x + w1} 480 L{x - w1} 480 Z" fill="url(#cone)" opacity="{op}"/>'
@@ -928,13 +1033,13 @@ cols_bd = backdrop('cols',
     '<rect width="640" height="480" fill="#0b0b0d"/>'
     '<ellipse cx="490" cy="250" rx="200" ry="230" fill="url(#spot)"/>'
     + _cone(150, 30, 120, 1) + _cone(380, 26, 110, 0.8) + _cone(560, 26, 110, 0.8)
-    + '<rect x="24" y="0" width="208" height="122" fill="url(#gold)"/>'
+    + '<rect x="24" y="0" width="192" height="116" fill="url(#gold)"/>'
     + f'<g stroke="#e6c84a" stroke-opacity="0.22" stroke-width="0.8" fill="none" transform="translate(24 0)">{_topo}</g>'
-    + '<rect x="24" y="0" width="208" height="122" fill="url(#goldfade)"/>'
+    + '<rect x="24" y="0" width="192" height="116" fill="url(#goldfade)"/>'
     + _bar(120, 30, 84, 8) + _bar(372, 86, 70, 6) + _bar(574, 118, 66, 8)
     + player_sil(530, 452, 1.15, gid='pbc')
-    + _gear(68, 62, 9)
-    + f'<text x="84" y="69" font-family="{FONT}" font-size="19" font-weight="bold" fill="#fff">{esc(COLS_TITLE)}</text>')
+    + _gear(EDGE_B + 9, 62, 9)
+    + f'<text x="{EDGE_B + 24}" y="69" font-family="{FONT}" font-size="19" font-weight="bold" fill="#fff">{esc(COLS_TITLE)}</text>')
 BACKDROPS.append(cols_bd)   # = BG 7 (cols screen)
 # ======================= end cols screen art =======================
 # 2K26 home / sub-menu backdrop: near-black arena, light bars + spotlight cones from the ceiling, and an
@@ -953,8 +1058,10 @@ ARENA_SVG = (ARENA_DEFS + '<rect width="640" height="480" fill="url(#vig)"/>' + 
     + '<rect y="380" width="640" height="100" fill="#0b0b0d" fill-opacity="0.35"/>')
 arena_bd = backdrop('arena', ARENA_SVG)
 BACKDROPS.append(arena_bd)   # = BG 8 (2K26 home); hub_<tab> backdrops follow as BG 9.. in tab order
-for _tid in SCR['home'][3].split(';'):
+for _tid in SCR['home'][3].split(';'):   # BG 9 + tab index. A tab without a sub-menu (SETTINGS) keeps its number with a
+    # tiny placeholder (the old full arena + panel copy was never shown and cost a warm-up raster at boot)
     if _tid in HUB_PANELS: BACKDROPS.append(backdrop('hub_' + _tid, ARENA_SVG + HUB_PANELS[_tid]))
+    else: BACKDROPS.append(backdrop('spare_' + _tid, '<rect width="640" height="480" fill="#0b0b0d"/>'))
 
 # ---- sounds: one move, one select, one back (synthesised, tiny) ----
 def tone(name, parts, rate=22050):

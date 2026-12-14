@@ -150,10 +150,19 @@
   }
 
   // ---------- 2K26 home + sub-menu layout (shared with gen/build.py hero_art / hub_art) ----------
-  // Costumes 'hero:<tab>' and 'hdet:<tab>:<n>' have their origin at the top-left; the pill inside starts
-  // 130 / 116 px below it with a 52 px chip slot 4 px in (chip centred at +30). The engine stamps the confirm chip there.
-  const HERO_X = -296, HERO_Y = 104, HERO_PILL = 130;
-  const HUB_X = -300, HUB_Y0 = 126, HUB_DY = 30, DET_X = -80, DET_Y = 140, DET_PILL = 116;
+  // Left text edges shared by the 2K26 screens (stage x): EDGE_A -296 (logo, tab row, Options title block),
+  // EDGE_B -272 (hero, sub-menu title + list, Options column 1, bottom hint chips).
+  // Costumes 'hero:<tab>' and 'hdet:<tab>:<n>' have their origin at the top-left of the text block; the pill inside
+  // starts HERO_PILL / DET_PILL px below it, and the engine stamps the confirm chip centred at (PILL_CX, PILL_CY) in it.
+  const EDGE_A = -296, EDGE_B = -272;
+  const PILL_CX = 17, PILL_CY = 11, PILL_H = 24, CHIP_SLOT = 22;
+  function pillChip(x, y) {             // confirm chip inside a pill (redraw only): compact 'pc:' chip, else the normal chip if it fits
+    const k = chipKey('CONFIRM'), c = COS['pc:' + k] ? 'pc:' + k : k;
+    if (W(c) <= CHIP_SLOT + 2) S(c, x + PILL_CX, y - PILL_CY);
+  }
+  const TAB_Y = 178, HERO_X = EDGE_B, HERO_Y = 55, HERO_PILL = 107;               // tab text centre 62 px from the top; hero at 185 px
+  const HUB_X = EDGE_B, HUB_Y0 = 116, HUB_DY = 30, HUB_PX1 = -120;               // list rows 124 + 30n px from the top; panel x 31..200
+  const DET_X = -140, DET_Y = 67, DET_PILL = 116, DET_W = 250;                    // detail title on list row 3 (184 px), straddling the panel edge
   const PROF_X = [-200, 0, 200], PROF_Y = -11;      // card centres: 180x280 cards centred between the title and the hints
   const LIST_VIS = 8, REMAP_VIS = 9;
 
@@ -300,7 +309,7 @@
   const HINTS = {
     profiles: [[['CONFIRM'], 'SELECT'], [['BACK'], 'BACK'], [['PAUSE'], 'OPTIONS']],
     tabs: [[['CONFIRM'], 'SELECT'], [['BACK'], 'BACK'], [['TAB_LEFT', 'TAB_RIGHT'], 'TABS'], [['PAUSE'], 'OPTIONS']],
-    hub: [[['CONFIRM'], 'SELECT'], [['BACK'], 'BACK']],   // two hints fit inside the coloured panel (220 px)
+    hub: [[['BACK'], 'BACK']],                             // ref 2: only Back, inside the coloured panel (the pill shows the confirm chip)
     list: [[['MENU_UP', 'MENU_DOWN'], 'MOVE'], [['MENU_LEFT', 'MENU_RIGHT'], 'CHANGE'], [['BACK'], 'BACK'], [['PAUSE'], 'OPTIONS']],
     remap: [[['CONFIRM'], 'REBIND'], [['MENU_LEFT', 'MENU_RIGHT'], 'COLUMN'], [['BACK'], 'BACK'], [['PAUSE'], 'OPTIONS']],
     soon: [[['BACK'], 'BACK'], [['PAUSE'], 'OPTIONS']],
@@ -314,11 +323,12 @@
   function drawHints(kind) {
     // Small chips bottom-left (refs 6/7), no full-width bar; on panel screens (BG 5) they sit in the panel's hint strip.
     const inPanel = BG === 5 && kind !== 'pause', hy = inPanel ? -214 : -222;
+    const hx = inPanel ? -290 : (kind === 'tabs' || kind === 'hub' || kind === 'cols') ? EDGE_B : -304;   // 2K26 screens: on the shared EDGE_B
     if (rebindTarget >= 0) { S('hint:WAITING FOR INPUT  ·  5 S TO CANCEL', -292, hy); return; }
     const sig = kind + '|' + device + '|' + bindVer + '|' + inPanel;
     if (sig !== hintSig) {
       hintSig = sig; hintC = []; hintX = []; hintHot = [];
-      let x = inPanel ? -290 : -304;
+      let x = hx;
       for (const [acts, label] of HINTS[kind] || []) {
         const x0 = x, seen = {};
         for (const a of acts) {
@@ -403,41 +413,46 @@
         break;
       }
       case 'tabs': {
+        // refs 6/7: logo top-left; one row of text tabs between the Q / E chips (chip edges on EDGE_A and its mirror),
+        // the selected tab heavier on a soft glow streak (drawn first, so it sits behind the text); hero below.
         BG = 8;
         const m = memOf(s.id), tabs = scr.items;
-        S('wm', -314, 226);
+        S('wm', -320, 224);
         const lk = chipKey('TAB_LEFT'), rk = chipKey('TAB_RIGHT');
-        let total = 0; for (const t of tabs) total += W('tab:' + SCREENS[t.label].title);
-        const x0 = -300 + W(lk) + 8, x1 = 300 - W(rk) - 8, gap = Math.max(8, (x1 - x0 - total) / tabs.length);
-        S(lk, -306 + W(lk) / 2, 172); S(rk, 306 - W(rk) / 2, 172);
-        let x = x0 + gap / 2, ux = 0;
+        let total = 0; for (const t of tabs) total += W('tabd:' + SCREENS[t.label].title);
+        const x0 = EDGE_A + W(lk) + 10, x1 = -EDGE_A - W(rk) - 10, gap = Math.max(8, (x1 - x0 - total) / tabs.length);
+        S(lk, EDGE_A + W(lk) / 2, TAB_Y); S(rk, -EDGE_A - W(rk) / 2, TAB_Y);
+        const tab = SCREENS[tabs[m.tab].label];
+        let ux = 0;
+        for (let i = 0, x = x0 + gap / 2; i <= m.tab; i++) { const w = W('tabd:' + SCREENS[tabs[i].label].title); ux = x + w / 2; x += w + gap; }
+        const u = slide('tabline', s.id, ux, TAB_Y - 9); S('ul:' + tab.title, u[0], u[1]);
+        let x = x0 + gap / 2;
         tabs.forEach((t, i) => {
-          const title = SCREENS[t.label].title, w = W('tab:' + title);
-          S((i === m.tab ? 'tab:' : 'tabd:') + title, x + w / 2, 174);
-          if (i === m.tab) ux = x + w / 2;
-          hot({ x0: x - gap / 2, x1: x + w + gap / 2, y0: 156, y1: 192, c: () => { if (m.tab !== i) { m.tab = i; sfx(1); dirty = true; } } });
+          const title = SCREENS[t.label].title, w = W('tabd:' + title);
+          S((i === m.tab ? 'tab:' : 'tabd:') + title, x + w / 2, TAB_Y);
+          hot({ x0: x - gap / 2, x1: x + w + gap / 2, y0: TAB_Y - 18, y1: TAB_Y + 18, c: () => { if (m.tab !== i) { m.tab = i; sfx(1); dirty = true; } } });
           x += w + gap;
         });
-        const tab = SCREENS[tabs[m.tab].label];
-        const u = slide('tabline', s.id, ux, 160); S('ul:' + tab.title, u[0], u[1]);
         const hw = S('hero:' + tab.id, HERO_X, HERO_Y);
-        S(chipKey('CONFIRM'), HERO_X + 30, HERO_Y - HERO_PILL - 13);
-        hot({ x0: HERO_X, x1: HERO_X + hw, y0: HERO_Y - 160, y1: HERO_Y, c: () => { sfx(2); go(tab.id); } });
+        pillChip(HERO_X, HERO_Y - HERO_PILL);
+        hot({ x0: HERO_X, x1: HERO_X + hw, y0: HERO_Y - HERO_PILL - PILL_H, y1: HERO_Y, c: () => { sfx(2); go(tab.id); } });
         break;
       }
       case 'hub': case 'grid': {
         const ti = SCREENS.home ? SCREENS.home.items.findIndex(t => t.label === s.id) : -1;
         BG = ti < 0 ? 8 : 9 + ti;                              // arena + this tab's coloured panel, baked in one backdrop
+        // refs 2/3/5: panel + mode logo-text are in the backdrop; list at EDGE_B with a yellow marker sliding at the
+        // panel's inner edge; the detail costume also carries the selected item's logo-text at the panel foot.
         const m = memOf(s.id), n = scr.items.length;
+        const f = slide('focus', s.id, -281, HUB_Y0 - m.focus * HUB_DY); S('hbar', f[0], f[1]);
         for (let i = 0; i < n; i++) {
           const it = scr.items[i], y = HUB_Y0 - i * HUB_DY;
           S((i === m.focus ? 'hiy:' : 'hi:') + it.label, HUB_X, y);
-          hot({ x0: -320, x1: -100, y0: y - HUB_DY / 2, y1: y + HUB_DY / 2, h: () => { if (m.focus !== i) { m.focus = i; sfx(1); dirty = true; } }, c: () => { m.focus = i; runAction(it); } });
+          hot({ x0: -320, x1: HUB_PX1, y0: y - HUB_DY / 2, y1: y + HUB_DY / 2, h: () => { if (m.focus !== i) { m.focus = i; sfx(1); dirty = true; } }, c: () => { m.focus = i; runAction(it); } });
         }
-        const f = slide('focus', s.id, -312, HUB_Y0 - m.focus * HUB_DY); S('hbar', f[0], f[1]);
-        const dw = S('hdet:' + s.id + ':' + m.focus, DET_X, DET_Y);
-        S(chipKey('CONFIRM'), DET_X + 30, DET_Y - DET_PILL - 13);
-        hot({ x0: DET_X, x1: DET_X + dw, y0: DET_Y - 144, y1: DET_Y, c: () => runAction(scr.items[m.focus]) });
+        S('hdet:' + s.id + ':' + m.focus, DET_X, DET_Y);
+        pillChip(DET_X, DET_Y - DET_PILL);
+        hot({ x0: HUB_PX1, x1: DET_X + DET_W, y0: DET_Y - DET_PILL - PILL_H, y1: DET_Y, c: () => runAction(scr.items[m.focus]) });
         break;
       }
       case 'list': {
@@ -528,7 +543,7 @@
     });
     const f = slide('focus', 'pause', PX, 100 - m.focus * 38); S('pmark', f[0], f[1]);
     const dw = S('pdet:' + s.id + ':' + m.focus, PDET_X, PDET_Y);
-    S(chipKey('CONFIRM'), PDET_X + 30, PDET_Y - PDET_PILL - 13);
+    pillChip(PDET_X, PDET_Y - PDET_PILL);
     HOT.unshift({ x0: -320, x1: 320, y0: -240, y1: 240, c: () => back() });   // click outside the panel = back
     HOT.push({ x0: PDET_X, x1: PDET_X + dw, y0: PDET_Y - 98, y1: PDET_Y, c: () => runAction(scr.items[m.focus]) });   // detail block = confirm
   }
@@ -564,9 +579,9 @@
   // ---- cols screen (Options/Features) ----
   // 2K26-style "Options / Features": three columns (head + items), white items, the selected one yellow.
   // Rows: DATA menus kind 'cols'; an item "#HEAD" starts a new column. The gear + title block, spotlights
-  // and silhouette are static art in backdrop 5 ('cols'), so a redraw stamps only heads + items (~14 stamps).
+  // and silhouette are static art in backdrop 7 ('cols'), so a redraw stamps only heads + items (~14 stamps).
   // Left/Right move between columns keeping the row (clamped); Up/Down move within a column (no wrap).
-  const COLS_X = [-256, -106, 22], COLS_HY = 104, COLS_Y0 = 66, COLS_DY = 30;
+  const COLS_X = [EDGE_B, -110, 24], COLS_HY = 112, COLS_Y0 = 80, COLS_DY = 33, COLS_IN = 7;   // ref 4: heads at 48 / 210 / 344 px, items indented
   HINTS.cols = [[['MENU_UP', 'MENU_DOWN', 'MENU_LEFT', 'MENU_RIGHT'], 'MOVE'], [['CONFIRM'], 'SELECT'], [['BACK'], 'BACK']];
   function colsOf(scr) {                                       // parsed once per screen, then cached on it
     if (scr.cols) return scr.cols;
@@ -599,8 +614,8 @@
       S(col.head, x, COLS_HY);
       col.items.forEach((e, i) => {
         const y = COLS_Y0 - i * COLS_DY, sel = c === m.col && i === m.focus;
-        const w = S(sel ? e.keyS : e.key, x + 8, y);
-        hot({ x0: x + 4, x1: x + 8 + w, y0: y - 13, y1: y + 13,
+        const w = S(sel ? e.keyS : e.key, x + COLS_IN, y);
+        hot({ x0: x + COLS_IN - 4, x1: x + COLS_IN + w, y0: y - 13, y1: y + 13,
           h: () => { if (m.col !== c || m.focus !== i) { m.col = c; m.focus = i; sfx(1); dirty = true; } },
           c: () => { m.col = c; m.focus = i; runAction(e.it); } });
       });
