@@ -124,7 +124,9 @@ with sync_playwright() as p:
     # ---- settings lists ----
     tap(page, 'KeyQ'); check('SETTINGS tab', mem(page, 'home', 'tab') == 6)
     page.wait_for_timeout(150); shot(page, '08_home_settings')
-    tap(page, 'ArrowRight'); tap(page, 'Enter')
+    # SETTINGS tab -> 2K26 Options / Features screen ('options', kind 'cols'); its OPTIONS column holds the lists
+    tap(page, 'Enter'); check('SETTINGS opens Options / Features', top(page) == 'options')
+    tap(page, 'ArrowDown'); tap(page, 'Enter')
     check('GAMEPLAY settings opens', top(page) == 'set_gameplay')
     before = page.evaluate(f"{M}.optIndex('difficulty')")
     tap(page, 'ArrowRight')
@@ -134,22 +136,24 @@ with sync_playwright() as p:
     check('left changes QUARTER LENGTH', page.evaluate(f"{M}.optIndex('quarter')") == 0)
     page.wait_for_timeout(150); shot(page, '09_settings_gameplay')
     FPS['list'] = fps_of(page, 'list')
-    tap(page, 'Backspace'); tap(page, 'ArrowRight'); tap(page, 'ArrowRight'); tap(page, 'Enter')
+    tap(page, 'Backspace'); tap(page, 'ArrowDown'); tap(page, 'ArrowDown'); tap(page, 'Enter')
     check('AUDIO settings opens', top(page) == 'set_audio')
     for _ in range(3): tap(page, 'ArrowLeft')
     check('volume slider steps down by 10', page.evaluate(f"{M}.optIndex('vol_master')") == 5)
     shot(page, '10_settings_audio')
-    tap(page, 'Backspace'); tap(page, 'ArrowRight'); tap(page, 'Enter')
+    tap(page, 'Backspace'); tap(page, 'ArrowDown'); tap(page, 'Enter')
     check('ACCESSIBILITY settings opens', top(page) == 'set_access')
     tap(page, 'Enter'); check('REDUCED MOTION toggles on', page.evaluate(f"{M}.optIndex('reduced_motion')") == 1)
-    tap(page, 'Backspace'); tap(page, 'ArrowLeft', 15)
+    tap(page, 'Backspace'); tap(page, 'Backspace')
+    page.evaluate(f"{M}.mem['home'].tab=0; {M}.mem['tab_play'].focus=4"); tap(page, 'ArrowLeft', 15)
     fr = [d for d in page.evaluate(M + '.draw()') if page.evaluate(f"{M}.costumeKey({d[0]})") == 'frame:small']
     check('reduced motion: the focus frame jumps straight to the tile (no slide)', fr and fr[0][1:3] == [73, -7], fr)
-    tap(page, 'ArrowRight'); tap(page, 'Enter'); tap(page, 'Enter'); tap(page, 'Backspace')
+    page.evaluate(f"{M}.mem['home'].tab=6"); tap(page, 'Enter'); tap(page, 'Enter'); tap(page, 'Enter'); tap(page, 'Backspace'); tap(page, 'Backspace')
     check('reduced motion back off', page.evaluate(f"{M}.optIndex('reduced_motion')") == 0)
 
     # ---- control remap ----
     page.evaluate(f"{M}.mem['tab_settings'].focus=0"); tap(page, 'KeyE'); tap(page, 'KeyQ')
+    page.evaluate(f"{M}.mem['options'].focus=0; {M}.mem['options'].col=0"); tap(page, 'Enter', 200)
     tap(page, 'Enter'); check('CONTROLS (remap) opens', top(page) == 'set_controls')
     page.wait_for_timeout(150); shot(page, '11_controls')
     FPS['remap'] = fps_of(page, 'remap')
@@ -175,9 +179,9 @@ with sync_playwright() as p:
 
     # ---- Backspace always goes back, every level, down to the title ----
     trail = [top(page)]
-    for _ in range(6):
+    for _ in range(7):
         tap(page, 'Backspace'); trail.append(top(page))
-    check('Backspace walks back every level: Controls -> Home -> Profiles -> Title', trail[:4] == ['set_controls', 'home', 'profiles', 'title'], trail)
+    check('Backspace walks back every level: Controls -> Options -> Home -> Profiles -> Title', trail[:5] == ['set_controls', 'options', 'home', 'profiles', 'title'], trail)
     check('Backspace on the title (root) stays on the title', trail[-1] == 'title' and stack(page) == ['title'])
 
     # ---- controller only ----

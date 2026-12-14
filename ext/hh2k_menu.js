@@ -272,6 +272,9 @@
       case 'teamsel': case 'versus': case 'box': case 'subs': case 'endgame': case 'rosters':
         matchMenuUpdate(scr.kind, s, scr);                     // hh2k_match.js
         break;
+      case 'cols':
+        colsUpdate(s, scr);                                    // Options/Features screen (below)
+        break;
       case 'pause': {
         const m = memOf(s.id), n = scr.items.length;
         if (rep('MENU_UP')) { m.focus = (m.focus - 1 + n) % n; sfx(1); dirty = true; }
@@ -474,6 +477,9 @@
       case 'teamsel': case 'versus': case 'box': case 'subs': case 'endgame': case 'rosters':
         matchMenuDraw(scr.kind, s, scr, hot);                  // hh2k_match.js
         break;
+      case 'cols':
+        colsDraw(s, scr, hot);                                 // Options/Features screen (below)
+        break;
       case 'soon':
         BG = 4;
         S('ttl:' + scr.title, -300, 204);
@@ -519,6 +525,53 @@
     lastStamps = DN; lastDrawDoneFrame = frameId; if (lastActFrame === frameId) actDrawnFrame = frameId;
   }
   function meterWindow() { shownDrawMs = Math.round(drawMsWorst * 100) / 100; shownStamps = lastStamps; drawMsWorst = 0; }
+
+  // ---- cols screen (Options/Features) ----
+  // 2K26-style "Options / Features": three columns (head + items), white items, the selected one yellow.
+  // Rows: DATA menus kind 'cols'; an item "#HEAD" starts a new column. The gear + title block, spotlights
+  // and silhouette are static art in backdrop 5 ('cols'), so a redraw stamps only heads + items (~14 stamps).
+  // Left/Right move between columns keeping the row (clamped); Up/Down move within a column (no wrap).
+  const COLS_X = [-256, -106, 22], COLS_HY = 104, COLS_Y0 = 66, COLS_DY = 30;
+  HINTS.cols = [[['MENU_UP', 'MENU_DOWN', 'MENU_LEFT', 'MENU_RIGHT'], 'MOVE'], [['CONFIRM'], 'SELECT'], [['BACK'], 'BACK']];
+  function colsOf(scr) {                                       // parsed once per screen, then cached on it
+    if (scr.cols) return scr.cols;
+    const cols = [];
+    for (const it of scr.items) {
+      if (it.label[0] === '#') cols.push({ head: 'cols:h:' + it.label.slice(1), items: [] });
+      else if (cols.length) cols[cols.length - 1].items.push({ it, key: 'cols:i:' + it.label, keyS: 'cols:s:' + it.label });
+    }
+    return (scr.cols = cols);
+  }
+  function colsUpdate(s, scr) {
+    const m = memOf(s.id), cols = colsOf(scr), nc = cols.length; let dc = 0;
+    if (m.col >= nc) m.col = 0;
+    const n = cols[m.col].items.length;
+    if (rep('MENU_UP')) { if (m.focus > 0) { m.focus--; sfx(1); dirty = true; } }
+    else if (rep('MENU_DOWN')) { if (m.focus < n - 1) { m.focus++; sfx(1); dirty = true; } }
+    else if (rep('MENU_LEFT') ? (dc = -1) : rep('MENU_RIGHT') ? (dc = 1) : 0) {
+      const c = Math.max(0, Math.min(nc - 1, m.col + dc));
+      if (c !== m.col) { m.col = c; m.focus = Math.min(m.focus, cols[c].items.length - 1); sfx(1); dirty = true; }
+    }
+    else if (pressed('CONFIRM')) runAction(cols[m.col].items[m.focus].it);
+    else if (pressed('BACK')) back();
+    else if (pressed('PAUSE')) { sfx(2); go('pause'); }
+  }
+  function colsDraw(s, scr, hot) {
+    BG = 5;
+    const m = memOf(s.id), cols = colsOf(scr);
+    cols.forEach((col, c) => {
+      const x = COLS_X[c];
+      S(col.head, x, COLS_HY);
+      col.items.forEach((e, i) => {
+        const y = COLS_Y0 - i * COLS_DY, sel = c === m.col && i === m.focus;
+        const w = S(sel ? e.keyS : e.key, x + 8, y);
+        hot({ x0: x + 4, x1: x + 8 + w, y0: y - 13, y1: y + 13,
+          h: () => { if (m.col !== c || m.focus !== i) { m.col = c; m.focus = i; sfx(1); dirty = true; } },
+          c: () => { m.col = c; m.focus = i; runAction(e.it); } });
+      });
+    });
+  }
+  // ---- end cols screen ----
 
   function menuInit() {
     loadCostumes(); buildScreens();
