@@ -190,8 +190,11 @@ STY = {
  'tab': (14, '#ffffff', 'mid', 'bold'), 'tabd': (14, '#8b93a7', 'mid', 'bold'),
  'th': (30, '#ffffff', 'start', 'bold'), 'tl': (16, '#ffffff', 'start', 'bold'), 'feat': (12, '#ff7a1a', 'start', 'bold'),  # th/tl shrink to fit (FIT)
  'row': (18, '#ffffff', 'start', 'bold'), 'rs': (15, '#ffffff', 'start', 'bold'), 'val': (18, '#ffffff', 'mid', 'bold'),
- 'colh': (12, '#8b93a7', 'mid', 'bold'), 'cellmsg': (12, '#ff7a1a', 'mid', 'bold'),
- 'hint': (14, '#d5d9e3', 'start', 'bold'), 'ttl': (24, '#ffffff', 'start', 'bold'), 'ttl2': (24, '#ffffff', 'mid', 'bold'),
+ 'colh': (12, '#8b93a7', 'mid', 'bold'), 'cellmsg': (12, '#000000', 'mid', 'bold'),
+ 'hint': (12, '#c9ccd4', 'start', 'bold'),
+ 'rowk': (18, '#000000', 'start', 'bold'), 'valk': (18, '#000000', 'mid', 'bold'), 'rsk': (15, '#000000', 'start', 'bold'),  # black-on-yellow (selected row)
+ 'pl': (18, '#ffffff', 'start', 'bold'), 'ply': (18, '#EEF000', 'start', 'bold'),   # pause panel items
+ 'ttl': (24, '#ffffff', 'start', 'bold'), 'ttl2': (24, '#ffffff', 'mid', 'bold'),
  'big': (34, '#ffffff', 'mid', 'bold'), 'mid': (20, '#c7ccd8', 'mid', 'bold'), 'subm': (14, '#ff7a1a', 'mid', 'bold'),
  'pn': (24, '#ffffff', 'mid', 'bold'), 'pr': (18, '#ffffff', 'mid', 'bold'), 'ps': (26, '#ffffff', 'mid', 'bold'),
  'ver': (11, '#6d7488', 'end', 'bold'), 'ml': (12, '#7CFC8A', 'start', 'bold'),
@@ -268,16 +271,24 @@ def frame(key, w, h, rx=8):
     pad = 4; W_, H_ = w + pad * 2, h + pad * 2
     costume(key, f'<rect x="1.5" y="1.5" width="{W_ - 3}" height="{H_ - 3}" rx="{rx}" fill="none" stroke="#ffffff" stroke-width="3"/>', W_, H_, W_ / 2, H_ / 2)
 frame('frame:hero', 298, 244); frame('frame:small', 145, 118); frame('frame:prof', 180, 240)
-rect('prof:bg', 180, 240, '#1c2232', extra=f'<rect x="0" y="232" width="180" height="8" fill="#d8202a"/><circle cx="90" cy="184" r="30" fill="#2a3142"/><circle cx="90" cy="169" r="12" fill="#5b6478"/><path d="M69 207 a21 17 0 0 1 42 0 z" fill="#5b6478"/>', rx=6)
-rect('rowbg', 560, 34, '#1a2030', rx=4); rect('rowbg:f', 560, 34, '#2a3142', rx=4, extra='<rect x="0" y="0" width="5" height="34" fill="#d8202a"/>')
-frame('rowframe', 560, 34, 6); frame('cellframe', 110, 26, 6)
+rect('prof:bg', 180, 240, '#26262e', rx=2, extra=f'<rect x="0" y="234" width="180" height="6" fill="#3a3a44"/><circle cx="90" cy="184" r="30" fill="#34343e"/><circle cx="90" cy="169" r="12" fill="#6a6a76"/><path d="M69 207 a21 17 0 0 1 42 0 z" fill="#6a6a76"/>')
+costume('frame:profy', '<rect x="2" y="2" width="184" height="244" rx="3" fill="none" stroke="#EEF000" stroke-width="4"/>', 188, 248, 94, 124)
+# 2K26 list look: rows are dark slabs; the selected row is a solid 2K-yellow slab (it slides) with black text.
+rect('rowbg', 560, 34, '#26262e', rx=2); rect('rowbg:f', 560, 34, '#EEF000', rx=2)
+rect('rowbg:s', 560, 30, '#26262e', rx=2); rect('rowbg:sf', 560, 30, '#EEF000', rx=2)   # remap rows (36 px pitch)
+costume('cellframe', '<rect x="1.5" y="1.5" width="111" height="27" rx="5" fill="none" stroke="#000000" stroke-width="3"/>', 114, 30, 57, 15)
+# pause: left vertical translucent panel (refs 2/3) + a sliding yellow marker beside the selected item
+costume('panel:pause', '<defs><linearGradient id="pp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a3121f" stop-opacity="0.92"/>'
+        '<stop offset="1" stop-color="#4a0710" stop-opacity="0.92"/></linearGradient></defs><rect width="210" height="480" fill="url(#pp)"/>'
+        '<rect x="208" width="2" height="480" fill="#ffffff" fill-opacity="0.12"/>', 210, 480, 0, 240)
+rect('pmark', 4, 22, '#EEF000', rx=1)
 rect('prow', 260, 38, '#1a2030', rx=4); frame('prowframe', 260, 38, 6)
-rect('panel:soon', 440, 220, '#151a26', '#2a3142', 2, rx=8, extra='<rect x="1" y="1" width="438" height="6" fill="#d8202a"/>')
-rect('panel:pause', 320, 344, '#151a26', '#2a3142', 2, rx=8, extra='<rect x="1" y="1" width="318" height="6" fill="#d8202a"/>')
-rect('dim', 640, 480, '#000000', rx=0, opacity=0.62)
+rect('panel:soon', 440, 200, '#26262e', rx=2, extra='<rect x="0" y="0" width="440" height="5" fill="#EEF000"/>')
+rect('dim', 640, 480, '#000000', rx=0, opacity=0.5)
 rect('mstrip', 640, 18, '#000000', rx=0, opacity=0.75)
-costume('arrL', tri(9, 11, 8, 270, '#ff7a1a'), 18, 22, 9, 11)
-costume('arrR', tri(9, 11, 8, 90, '#ff7a1a'), 18, 22, 9, 11)
+costume('arrL', tri(9, 11, 8, 270, '#000000'), 18, 22, 9, 11)     # only drawn on the yellow (selected) row
+costume('arrR', tri(9, 11, 8, 90, '#000000'), 18, 22, 9, 11)
+costume('arrRd', tri(9, 11, 7, 90, '#8b8b96'), 18, 22, 9, 11)     # 'opens a screen' arrow on dark rows
 costume('scr:up', tri(9, 9, 7, 0, '#8b93a7'), 18, 18, 9, 9)
 costume('scr:down', tri(9, 9, 7, 180, '#8b93a7'), 18, 18, 9, 9)
 for d in '0123456789':
@@ -304,14 +315,14 @@ for mid, title, kind, its, back in MENUS:
         for it in items(mid): T('pn', it.split('>')[0])
     if kind == 'list':
         for it in items(mid):
-            k = it[4:]; T('row', OPT[k][1])
-            for v in OPT[k][2].split(';'): T('val', v)
+            k = it[4:]; T('row', OPT[k][1]); T('rowk', OPT[k][1])
+            for v in OPT[k][2].split(';'): T('val', v); T('valk', v)
     if kind == 'pause':
-        T('ttl2', title)
-        for it in items(mid): T('pr', it.split('>')[0])
-for a in ACTIONS: T('rs', CONTROL_LABELS[a])
-for t in ['RESET ALL TO DEFAULTS']: T('rs', t)
-for t in ['ACTION', 'KEYBOARD', 'CONTROLLER']: T('colh', t)
+        T('ttl', title)
+        for it in items(mid): T('pl', it.split('>')[0]); T('ply', it.split('>')[0])
+for a in ACTIONS: T('rs', CONTROL_LABELS[a]); T('rsk', CONTROL_LABELS[a])
+for t in ['RESET ALL TO DEFAULTS']: T('rs', t); T('rsk', t)
+for t in ['ACTION', 'KEYBOARD', 'CONTROLLER', 'SETTING', 'VALUE']: T('colh', t)
 for t in ['PRESS A KEY', 'PRESS A BUTTON']: T('cellmsg', t)
 for t in ['SELECT', 'BACK', 'TABS', 'OPTIONS', 'MOVE', 'CHANGE', 'REBIND', 'COLUMN', 'RESUME', 'SPRINT', 'PAUSE', 'WAITING FOR INPUT  ·  5 S TO CANCEL']: T('hint', t)
 for t in ['NEW PROFILE', 'CONTINUE', 'LAST USED']: T('subm', t)
@@ -627,8 +638,19 @@ shell_bd = backdrop('shell', '<rect width="640" height="480" fill="#0d1017"/>'
     '<g stroke="#ffffff" stroke-opacity="0.035" stroke-width="3" fill="none"><circle cx="320" cy="250" r="120"/><line x1="320" y1="56" x2="320" y2="444"/><path d="M0 120 H150 V380 H0"/><path d="M640 120 H490 V380 H640"/></g>'
     '<rect x="0" y="0" width="640" height="56" fill="#141925"/><rect x="0" y="56" width="640" height="2" fill="#d8202a"/>'
     '<rect x="0" y="444" width="640" height="36" fill="#141925"/><rect x="0" y="444" width="640" height="1" fill="#2a3142"/>')
+# BG 5: settings/controls/coming-soon (ref 1): near-black stage with soft ceiling spotlights and ONE static
+# panel (header strip + body + bottom hint strip). Rows are stamped on top; nothing here is re-stamped per frame.
+SPOT = ''.join(f'<polygon points="{x - 18},0 {x + 18},0 {x + 120},480 {x - 120},480" fill="url(#sp)"/><rect x="{x - 24}" y="0" width="48" height="5" rx="2" fill="#ffffff" fill-opacity="0.5"/>' for x in (130, 510))
+panel_bd = backdrop('panel', '<defs><linearGradient id="sp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs>'
+    '<rect width="640" height="480" fill="#0b0b0d"/>' + SPOT +
+    '<rect x="20" y="58" width="600" height="410" fill="#141418" fill-opacity="0.96" stroke="#3a3a44" stroke-width="1"/>'
+    '<rect x="20" y="58" width="600" height="30" fill="#1f1f25"/><rect x="20" y="88" width="600" height="1" fill="#3a3a44"/>'
+    '<rect x="20" y="440" width="600" height="28" fill="#0e0e11"/><rect x="20" y="440" width="600" height="1" fill="#3a3a44"/>')
+# BG 6: profiles: same stage, no panel
+stage_bd = backdrop('stage', '<defs><linearGradient id="sp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs>'
+    '<rect width="640" height="480" fill="#0b0b0d"/>' + SPOT)
 black_bd = backdrop('black', '<rect width="640" height="480" fill="#000"/>')
-BACKDROPS = [black_bd, splash_bd, title_bd, shell_bd]   # numbers 1..4 = BG values in hh2k_menu.js
+BACKDROPS = [black_bd, splash_bd, title_bd, shell_bd, panel_bd, stage_bd]   # numbers 1..6 = BG values in hh2k_menu.js
 
 # ---- sounds: one move, one select, one back (synthesised, tiny) ----
 def tone(name, parts, rate=22050):

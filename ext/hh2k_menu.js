@@ -318,26 +318,28 @@
   // cached as costume numbers (the game redraws every frame and must not redo name lookups).
   let hintSig = '', hintC = [], hintX = [], hintHot = [];
   function drawHints(kind) {
-    if (rebindTarget >= 0) { S('hint:WAITING FOR INPUT  ·  5 S TO CANCEL', -304, -222); return; }
-    const sig = kind + '|' + device + '|' + bindVer;
+    // Small chips bottom-left (refs 6/7), no full-width bar; on panel screens (BG 5) they sit in the panel's hint strip.
+    const inPanel = BG === 5 && kind !== 'pause', hy = inPanel ? -214 : -222;
+    if (rebindTarget >= 0) { S('hint:WAITING FOR INPUT  ·  5 S TO CANCEL', -292, hy); return; }
+    const sig = kind + '|' + device + '|' + bindVer + '|' + inPanel;
     if (sig !== hintSig) {
       hintSig = sig; hintC = []; hintX = []; hintHot = [];
-      let x = -304;
+      let x = inPanel ? -290 : -304;
       for (const [acts, label] of HINTS[kind] || []) {
         const x0 = x, seen = {};
         for (const a of acts) {
           const k = chipKey(a); if (seen[k]) continue; seen[k] = 1;   // 4 x L-STICK -> one chip
           const w = W(k); if (COS[k]) { hintC.push(COS[k].n); hintX.push(x + w / 2); } else missing.add(k); x += w + 4;
         }
-        x += 4; const hk = 'hint:' + label;
+        x += 3; const hk = 'hint:' + label;
         if (COS[hk]) { hintC.push(COS[hk].n); hintX.push(x); } else missing.add(hk);
         x += W(hk);
         if (acts[0] === 'BACK') hintHot.push([x0, x]);
-        x += 22;
+        x += 16;
       }
     }
-    for (let i = 0; i < hintC.length; i++) if (DN < MAXD) { DC[DN] = hintC[i]; DX[DN] = Math.round(hintX[i]); DY[DN] = -222; DD[DN] = 90; DN++; }
-    for (const [x0, x1] of hintHot) HOT.push({ x0, x1, y0: -238, y1: -206, c: () => back() });
+    for (let i = 0; i < hintC.length; i++) if (DN < MAXD) { DC[DN] = hintC[i]; DX[DN] = Math.round(hintX[i]); DY[DN] = hy; DD[DN] = 90; DN++; }
+    for (const [x0, x1] of hintHot) HOT.push({ x0, x1, y0: hy - 16, y1: hy + 16, c: () => back() });
   }
   // Warm-up: the renderer rasterizes an SVG the first time it is stamped (measured 10-16 ms for a new
   // screen's labels). So the very first redraw, under the splash, stamps every costume once; pen clear
@@ -376,7 +378,7 @@
         break;
       }
       case 'profiles': {
-        BG = 4; S('ttl:' + scr.title, -300, 204);
+        BG = 6; S('ttl:' + scr.title, -300, 204);
         const m = memOf(s.id), p = section('profiles');
         for (let i = 0; i < 3; i++) {
           const x = PROF_X[i];
@@ -386,7 +388,7 @@
           if (p.active === i + 1) S('subm:LAST USED', x, 0);
           hot({ x0: x - 90, x1: x + 90, y0: -120, y1: 120, h: () => { if (m.focus !== i) { m.focus = i; sfx(1); dirty = true; } }, c: () => { m.focus = i; runAction(scr.items[i]); } });
         }
-        const f = slide('focus', s.id, PROF_X[m.focus], 0); S('frame:prof', f[0], f[1]);
+        const f = slide('focus', s.id, PROF_X[m.focus], 0); S('frame:profy', f[0], f[1]);
         break;
       }
       case 'tabs': {
@@ -419,53 +421,56 @@
         break;
       }
       case 'list': {
-        BG = 4; S('ttl:' + scr.title, -300, 204);
+        // ref 1: one static panel in the backdrop (BG 5); dark row slabs; the selected row is a sliding solid
+        // yellow slab drawn under the text, and its text uses the black (rowk/valk) label variants.
+        BG = 5; S('ttl:' + scr.title, -300, 206);
+        S('colh:SETTING', -270 + W('colh:SETTING') / 2, 167); S('colh:VALUE', 170, 167);
         const m = memOf(s.id), n = scr.items.length;
+        for (let r = 0; r < LIST_VIS && m.scroll + r < n; r++) S('rowbg', 0, 130 - r * 40);
+        const f = slide('focus', s.id, 0, 130 - (m.focus - m.scroll) * 40); S('rowbg:f', f[0], f[1]);
         for (let r = 0; r < LIST_VIS && m.scroll + r < n; r++) {
-          const i = m.scroll + r, it = scr.items[i], y = 150 - r * 40, foc = i === m.focus;
-          S(foc ? 'rowbg:f' : 'rowbg', 0, y);
-          S('row:' + it.label, -265, y);
+          const i = m.scroll + r, it = scr.items[i], y = 130 - r * 40, foc = i === m.focus;
+          S((foc ? 'rowk:' : 'row:') + it.label, -265, y);
           if (it.opt) {
             const o = OPTS[it.opt], v = optIndex(it.opt);
-            S('val:' + o.values[v], 170, y);
+            S((foc ? 'valk:' : 'val:') + o.values[v], 170, y);
             if (foc) { if (v > 0) S('arrL', 80, y); if (v < o.values.length - 1) S('arrR', 260, y); }
-          } else S('arrR', 260, y);
+          } else S(foc ? 'arrR' : 'arrRd', 260, y);
           hot({ x0: -280, x1: 280, y0: y - 18, y1: y + 18,
             h: () => { if (m.focus !== i) { m.focus = i; sfx(1); dirty = true; } },
             c: (mx) => { m.focus = i; dirty = true;
               if (it.opt) { if (setOpt(it.opt, optIndex(it.opt) + (mx < 170 && mx > 60 ? -1 : 1))) sfx(1); }
               else runAction(it); } });
         }
-        if (m.scroll > 0) S('scr:up', 290, 172);
-        if (m.scroll + LIST_VIS < n) S('scr:down', 290, 150 - LIST_VIS * 40 + 22);
-        const f = slide('focus', s.id, 0, 150 - (m.focus - m.scroll) * 40); S('rowframe', f[0], f[1]);
+        if (m.scroll > 0) S('scr:up', 290, 150);
+        if (m.scroll + LIST_VIS < n) S('scr:down', 290, 130 - LIST_VIS * 40 + 22);
         break;
       }
       case 'remap': {
-        BG = 4; S('ttl:' + scr.title, -300, 204);
+        BG = 5; S('ttl:' + scr.title, -300, 206);
         const m = memOf(s.id), n = N + 1;
-        S('colh:ACTION', -265, 170); S('colh:KEYBOARD', 90, 170); S('colh:CONTROLLER', 220, 170);
+        S('colh:ACTION', -270 + W('colh:ACTION') / 2, 167); S('colh:KEYBOARD', 90, 167); S('colh:CONTROLLER', 220, 167);
+        for (let r = 0; r < REMAP_VIS && m.scroll + r < n; r++) S('rowbg:s', 0, 130 - r * 36);
+        const fy = 130 - (m.focus - m.scroll) * 36;
+        const f = slide('focus', s.id, 0, fy); S('rowbg:sf', f[0], f[1]);       // yellow slab slides under the text
         for (let r = 0; r < REMAP_VIS && m.scroll + r < n; r++) {
-          const i = m.scroll + r, y = 140 - r * 36, foc = i === m.focus;
-          S(foc ? 'rowbg:f' : 'rowbg', 0, y);
+          const i = m.scroll + r, y = 130 - r * 36, foc = i === m.focus;
           if (i < N) {
-            S('rs:' + CTRL_LABEL[i], -265, y);
+            S((foc ? 'rsk:' : 'rs:') + CTRL_LABEL[i], -265, y);
             for (let c = 0; c < 2; c++) {
               const cx = c ? 220 : 90;
               if (rebindTarget === i && rebindDev === c) S(c ? 'cellmsg:PRESS A BUTTON' : 'cellmsg:PRESS A KEY', cx, y);
               else S(chipKey(ACTIONS[i][0], c), cx, y);
             }
-          } else S('rs:RESET ALL TO DEFAULTS', -265, y);
+          } else S((foc ? 'rsk:' : 'rs:') + 'RESET ALL TO DEFAULTS', -265, y);
           hot({ x0: -280, x1: 280, y0: y - 16, y1: y + 16,
             h: () => { if (m.focus !== i) { m.focus = i; sfx(1); dirty = true; } },
             c: (mx) => { m.focus = i; m.col = mx > 155 ? 1 : 0; sfx(2); dirty = true;
               if (i < N) startRebind(i, m.col); else { resetBindings(); saveControls(); } } });
         }
-        if (m.scroll > 0) S('scr:up', 290, 162);
-        if (m.scroll + REMAP_VIS < n) S('scr:down', 290, 140 - REMAP_VIS * 36 + 20);
-        const fy = 140 - (m.focus - m.scroll) * 36;
-        const f = slide('focus', s.id, m.focus < N ? (m.col ? 220 : 90) : 0, fy);
-        S(m.focus < N ? 'cellframe' : 'rowframe', f[0], f[1]);
+        if (m.scroll > 0) S('scr:up', 290, 150);
+        if (m.scroll + REMAP_VIS < n) S('scr:down', 290, 130 - REMAP_VIS * 36 + 20);
+        if (m.focus < N) S('cellframe', f[0] + (m.col ? 220 : 90), f[1]);
         break;
       }
       case 'game':
@@ -475,8 +480,8 @@
         matchMenuDraw(scr.kind, s, scr, hot);                  // hh2k_match.js
         break;
       case 'soon':
-        BG = 4;
-        S('ttl:' + scr.title, -300, 204);
+        BG = 5;
+        S('ttl:' + scr.title, -300, 206);
         S('panel:soon', 0, 10);
         S('big:' + s.label, 0, 62);
         S('mid:COMING SOON', 0, 12);
@@ -484,15 +489,18 @@
         break;
     }
   }
+  // refs 2/3: a translucent vertical panel on the left over the dimmed screen; items white, the selected one
+  // yellow (ply: variants) with a yellow marker that slides beside it. Items are left-aligned via their widths.
+  const PX = -296;
   function drawPause(s, scr) {
     const m = memOf(s.id);
-    S('dim', 0, 0); S('panel:pause', 0, 0); S('ttl2:' + scr.title, 0, 134);
+    S('dim', 0, 0); S('panel:pause', -320, 0); S('ttl:' + scr.title, PX - 3, 170);
     scr.items.forEach((it, i) => {
-      const y = 80 - i * 46;
-      S('prow', 0, y); S('pr:' + it.label, 0, y);
-      HOT.push({ x0: -130, x1: 130, y0: y - 19, y1: y + 19, h: () => { if (m.focus !== i) { m.focus = i; sfx(1); dirty = true; } }, c: () => { m.focus = i; runAction(it); } });
+      const y = 100 - i * 38;
+      S((i === m.focus ? 'ply:' : 'pl:') + it.label, PX + 8, y);
+      HOT.push({ x0: -320, x1: -110, y0: y - 17, y1: y + 17, h: () => { if (m.focus !== i) { m.focus = i; sfx(1); dirty = true; } }, c: () => { m.focus = i; runAction(it); } });
     });
-    const f = slide('focus', 'pause', 0, 80 - m.focus * 46); S('prowframe', f[0], f[1]);
+    const f = slide('focus', 'pause', PX, 100 - m.focus * 38); S('pmark', f[0], f[1]);
     HOT.unshift({ x0: -320, x1: 320, y0: -240, y1: 240, c: () => back() });   // click outside the panel = back
   }
   function drawNum(str, x) { str = String(str); for (let i = 0; i < str.length; i++) { const ch = str[i]; S(ch === '.' ? 'm.' : 'm' + ch, x + 4, 231); x += 8; } return x; }
