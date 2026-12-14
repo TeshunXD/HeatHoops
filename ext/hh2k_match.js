@@ -1227,7 +1227,7 @@
         const side = m.tab ? 1 : 0;
         for (let k = 0; k < 2; k++) {
           const x = k ? 90 : -90; SN(SBT[MT.tid[k]], x - 22, 170); numC(SD, MC.sdw, MT.score[k], x + 64, 170);
-          if (k === side) S('ul:team', x, 154);
+          if (k === side) S('ul:team', x - 22, 154);   // under the team tag (sbt is 130 wide, centred at x - 22)
           hot({ x0: x - 90, x1: x + 90, y0: 156, y1: 186, c: () => { if (m.tab !== k) { m.tab = k; sfx(1); dirty = true; } } });
         }
         drawBox(side);
@@ -1266,18 +1266,18 @@
     BG = 4; S('ttl:SUBSTITUTIONS', -300, 204);
     const s = cpuOnly ? 0 : MT.userSide;
     SN(SBT[MT.tid[s]], 220, 206);
-    S('colh:PLAYER', -190, 160); S('colh:POS', -40, 160); S('colh:OVR', 0, 160); S('colh:ENERGY', 80, 160); S('colh:PF', 160, 160); S('colh:MIN', 200, 160); S('colh:STATUS', 250, 160);
+    S('colh:PLAYER', -190, 160); S('colh:POS', -50, 160); S('colh:OVR', -12, 160); S('colh:ENERGY', 62, 160); S('colh:PF', 134, 160); S('colh:MIN', 170, 160); S('colh:STATUS', 230, 160);
     for (let ri = 0; ri < 10; ri++) {
       const pid = MT.roster[s][ri], pl = LG.players[pid], b = MT.box[pid], y = 136 - ri * 29, j = onCourt(s, ri);
       S(m.sel === ri ? 'srow:sel' : ri === m.focus ? 'srow:f' : 'srow', 0, y);
       S('pos:' + (j >= 0 ? ['PG', 'SG', 'SF', 'PF', 'C'][j] : 'BN'), -258, y);
       NM(pid, -228, y);
-      S('pos:' + pl.pos, -40, y); bdC(pl.ovr, 0, y);
-      SN(ENB[Math.max(0, Math.min(20, Math.round(MT.EN[pid] / 5)))], 80, y);
-      bdC(b.pf, 160, y); bdC(Math.floor(b.sec / 60), 200, y);
-      if (fouledOut(pid)) S('tag:FOULED OUT', 250, y);
-      else if (pendingFor(ri) || (j >= 0 && pendingOut(j))) S('tag:SUB PENDING', 250, y);
-      else if (j >= 0) S('tag2:ON COURT', 250, y);
+      S('pos:' + pl.pos, -50, y); bdC(pl.ovr, -12, y);
+      SN(ENB[Math.max(0, Math.min(20, Math.round(MT.EN[pid] / 5)))], 62, y);
+      bdC(b.pf, 134, y); bdC(Math.floor(b.sec / 60), 170, y);
+      if (fouledOut(pid)) S('tag:FOULED OUT', 230, y);   // status column centred at 230: widest tag (SUB PENDING) stays inside the 560 row
+      else if (pendingFor(ri) || (j >= 0 && pendingOut(j))) S('tag:SUB PENDING', 230, y);
+      else if (j >= 0) S('tag2:ON COURT', 230, y);
     }
     const f = slide('focus', 'subs', 0, 136 - m.focus * 29); S('srowframe', f[0], f[1]);
     S('colh:SWAPS HAPPEN AT THE NEXT DEAD BALL', 0, -170);
@@ -1298,21 +1298,20 @@
     S('tag:' + (MT.period > 4 ? 'FINAL / OT' : 'FINAL'), 0, 104);
     scr.items.forEach((it, i) => {
       const y = -48 - i * 46;
-      S('prow', 0, y); S('pr:' + it.label, 0, y);
+      if (i === m.focus) { S('eprow:f', 0, y); S('prk:' + it.label, 0, y); } else { S('prow', 0, y); S('pr:' + it.label, 0, y); }
       hot({ x0: -130, x1: 130, y0: y - 19, y1: y + 19, h: () => { if (m.focus !== i) { m.focus = i; sfx(1); dirty = true; } }, c: () => { m.focus = i; runAction(it); } });
     });
-    const f = slide('focus', s.id, 0, -48 - m.focus * 46); S('prowframe', f[0], f[1]);
+    const f = slide('focus', s.id, 0, -48 - m.focus * 46); S('eprowframe', f[0], f[1]);
   }
   const RCOL = ['three', 'mid', 'close', 'dunk', 'handle', 'pass', 'speed', 'def', 'reb'], RCH = ['3PT', 'MID', 'CLS', 'DNK', 'HND', 'PAS', 'SPD', 'DEF', 'REB'];
   function drawRosters(m, hot) {
     BG = 4; S('ttl:ROSTERS', -300, 204);
     const tid = m.tab || 0, t = LG.teams[tid];
     SN(LOGO[64][tid], -250, 144); S('tc:' + t.city, -100, 158); S('tn:' + t.name, -100, 136);
-    S('colh:TEAM OVR', 60, 150); numL(BD, MC.bdw, t.ovr, 92, 150);
+    S('colh:TEAM OVR', 220, 160); bdC(t.ovr, 220, 140);   // centred between the team arrows
     S('arrL', 150, 150); S('arrR', 290, 150);
     hot({ x0: 140, x1: 162, y0: 138, y1: 162, c: () => { m.tab = (tid - 1 + LG.teams.length) % LG.teams.length; sfx(1); dirty = true; } });
     hot({ x0: 278, x1: 300, y0: 138, y1: 162, c: () => { m.tab = (tid + 1) % LG.teams.length; sfx(1); dirty = true; } });
-    bdC(tid + 1, 220, 150);
     S('bx:hd', 0, 100); S('colh:#', -290, 100); S('colh:PLAYER', -210, 100); S('colh:POS', -110, 100); S('colh:OVR', -76, 100);
     RCH.forEach((h, k) => S('colh:' + h, -36 + k * 38, 100));
     for (let ri = 0; ri < 10; ri++) {
