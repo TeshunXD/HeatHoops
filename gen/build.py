@@ -166,6 +166,19 @@ MENU_EXTRA = {
    'All 30 teams and their 300 players.;Every badge and what it does.;The people who made Heat Hoops 2K.'),
  'tab_settings': ('CONTROLS | GAMEPLAY | AUDIO', 'Set up the controls, the game and the sound your way.', '#4a5266',
    'Controls, gameplay, camera, audio, accessibility, rosters and more.'),
+ # Pause menus (kind 'pause'): only idesc is used - one line per item for the detail block right of the red panel
+ # (yellow title + this line + yellow pill). tag / desc / color stay empty.
+ 'pause': ('', '', '',
+   'Close this menu and pick up where you left off.;Difficulty, quarter length, shot meter and subs.;'
+   'Remap every action for keyboard and controller.;Master, music, effects and commentary volume.;'
+   'Back to the title screen. Your save is kept.'),
+ 'gpause': ('', '', '',
+   'Back on the court, right where you stopped.;Remap every action for keyboard and controller.;'
+   'Choose the camera preset for the court.;Leave the court and return to Home.'),
+ 'mpause': ('', '', '',
+   'Back to the game, right where you stopped.;Swap players in and out of your lineup.;'
+   'Points, rebounds, assists and more for both teams.;Remap every action for keyboard and controller.;'
+   'Leave this game and return to Home.'),
 }
 PFIELDS = ['team', 'slot', 'first', 'last', 'pos', 'num', 'ovr', 'close', 'mid', 'three', 'layup', 'dunk', 'ft', 'handle', 'pass', 'speed', 'def', 'steal', 'block', 'reb', 'height_in', 'skin', 'arch']
 for _p in LEAGUE_P: _p['pass'] = _p['pass_']; _p['def'] = _p['defense']; _p['height_in'] = _p['height']; _p['last'] = _p['last'].upper()
@@ -226,8 +239,8 @@ STY = {
  'pl': (18, '#ffffff', 'start', 'bold'), 'ply': (18, '#EEF000', 'start', 'bold'),   # pause panel items
  'ttl': (24, '#ffffff', 'start', 'bold'), 'ttl2': (24, '#ffffff', 'mid', 'bold'),
  'big': (34, '#ffffff', 'mid', 'bold'), 'mid': (20, '#c7ccd8', 'mid', 'bold'), 'subm': (14, '#ff7a1a', 'mid', 'bold'),
- 'pn': (24, '#ffffff', 'mid', 'bold'), 'pr': (18, '#ffffff', 'mid', 'bold'), 'ps': (26, '#ffffff', 'mid', 'bold'),
- 'ver': (11, '#6d7488', 'end', 'bold'), 'ml': (12, '#7CFC8A', 'start', 'bold'),
+ 'pn': (24, '#ffffff', 'mid', 'bold'), 'pr': (18, '#ffffff', 'mid', 'bold'), 'ps': (18, '#ffffff', 'mid', 'bold'),
+ 'ver': (11, '#6d7488', 'end', 'bold'), 'ml': (10, '#7CFC8A', 'start', 'bold'),   # ml: frame meter (F3), compact top-right box
 }
 FIT = {'th': 268, 'tl': 124, 'big': 400, 'pn': 160}   # max text width in px; the font steps down until it fits
 def T(style, text):
@@ -287,8 +300,18 @@ for b, deg in ((12, 0), (13, 180), (14, 270), (15, 90)):   # d-pad: cross with t
 def frame(key, w, h, rx=8):
     pad = 4; W_, H_ = w + pad * 2, h + pad * 2
     costume(key, f'<rect x="1.5" y="1.5" width="{W_ - 3}" height="{H_ - 3}" rx="{rx}" fill="none" stroke="#ffffff" stroke-width="3"/>', W_, H_, W_ / 2, H_ / 2)
-rect('prof:bg', 180, 240, '#26262e', rx=2, extra=f'<rect x="0" y="234" width="180" height="6" fill="#3a3a44"/><circle cx="90" cy="184" r="30" fill="#34343e"/><circle cx="90" cy="169" r="12" fill="#6a6a76"/><path d="M69 207 a21 17 0 0 1 42 0 z" fill="#6a6a76"/>')
-costume('frame:profy', '<rect x="2" y="2" width="184" height="244" rx="3" fill="none" stroke="#EEF000" stroke-width="4"/>', 188, 248, 94, 124)
+# Profile card (180x280, centre = rotation centre): avatar disc with a rim-lit head-and-shoulders silhouette in the
+# upper half; the engine stamps name / status / LAST USED below it (PROF_* in hh2k_menu.js).
+costume('prof:bg', '<defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a33"/><stop offset="1" stop-color="#1a1a20"/></linearGradient>'
+        '<radialGradient id="av" cx="0.5" cy="0.4" r="0.6"><stop offset="0" stop-color="#3c3c48"/><stop offset="1" stop-color="#202027"/></radialGradient></defs>'
+        '<rect width="180" height="280" rx="3" fill="url(#cg)"/><rect width="180" height="1" fill="#ffffff" fill-opacity="0.18"/>'
+        '<rect y="274" width="180" height="6" fill="#3a3a44"/>'
+        '<circle cx="90" cy="88" r="50" fill="url(#av)" stroke="#4a4a56" stroke-width="2"/>'
+        '<g transform="translate(90 88)"><circle cx="-1.2" cy="-14" r="17" fill="#ffffff" fill-opacity="0.55"/><circle cx="1.2" cy="-14" r="17" fill="#ff7a1a" fill-opacity="0.55"/>'
+        '<circle cy="-14" r="16" fill="#121318"/>'
+        '<path d="M-31 36 C-31 14 -18 6 0 6 C18 6 31 14 31 36 Z" fill="#121318" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.2"/></g>',
+        180, 280, 90, 140)
+costume('frame:profy', '<rect x="2" y="2" width="184" height="284" rx="3" fill="none" stroke="#EEF000" stroke-width="4"/>', 188, 288, 94, 144)
 # 2K26 list look: rows are dark slabs; the selected row is a solid 2K-yellow slab (it slides) with black text.
 rect('rowbg', 560, 34, '#26262e', rx=2); rect('rowbg:f', 560, 34, '#EEF000', rx=2)
 rect('rowbg:s', 560, 30, '#26262e', rx=2); rect('rowbg:sf', 560, 30, '#EEF000', rx=2)   # remap rows (36 px pitch)
@@ -300,18 +323,23 @@ costume('panel:pause', '<defs><linearGradient id="pp" x1="0" y1="0" x2="0" y2="1
 rect('pmark', 4, 22, '#EEF000', rx=1)
 rect('prow', 260, 38, '#1a2030', rx=4); frame('prowframe', 260, 38, 6)
 rect('panel:soon', 440, 200, '#26262e', rx=2, extra='<rect x="0" y="0" width="440" height="5" fill="#EEF000"/>')
-rect('dim', 640, 480, '#000000', rx=0, opacity=0.5)
+rect('dim', 640, 480, '#000000', rx=0, opacity=0.7)   # pause: the screen below stays visible but never competes with the menu
+# pause: the red panel casts a soft dark band to its right, so the detail block (title / line / pill) never sits on
+# bright court or hero text while the far right of the screen stays visible
+costume('pshade', '<defs><linearGradient id="ps" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0.9"/>'
+        '<stop offset="0.62" stop-color="#000" stop-opacity="0.82"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs>'
+        '<rect width="430" height="480" fill="url(#ps)"/>', 430, 480, 0, 240)
 rect('blackout', 640, 480, '#000000', rx=0)   # covers the stage while each backdrop is warmed once at boot
-rect('mstrip', 640, 18, '#000000', rx=0, opacity=0.75)
+rect('mstrip', 232, 30, '#000000', rx=4, opacity=0.55)   # frame meter (F3, off by default): two rows in the top-right corner
 costume('arrL', tri(9, 11, 8, 270, '#000000'), 18, 22, 9, 11)     # only drawn on the yellow (selected) row
 costume('arrR', tri(9, 11, 8, 90, '#000000'), 18, 22, 9, 11)
 costume('arrRd', tri(9, 11, 7, 90, '#8b8b96'), 18, 22, 9, 11)     # 'opens a screen' arrow on dark rows
 costume('tarrL', tri(9, 11, 8, 270, '#EEF000'), 18, 22, 9, 11); costume('tarrR', tri(9, 11, 8, 90, '#EEF000'), 18, 22, 9, 11)   # team select (dark cards)
 costume('scr:up', tri(9, 9, 7, 0, '#8b93a7'), 18, 18, 9, 9)
 costume('scr:down', tri(9, 9, 7, 180, '#8b93a7'), 18, 18, 9, 9)
-for d in '0123456789':
-    costume('m' + d, f'<text x="4" y="12.5" font-family="{FONT}" font-size="12" font-weight="bold" fill="#7CFC8A" text-anchor="middle">{d}</text>', 8, 17, 4, 8.5)
-costume('m.', f'<text x="4" y="12.5" font-family="{FONT}" font-size="12" font-weight="bold" fill="#7CFC8A" text-anchor="middle">.</text>', 8, 17, 4, 8.5)
+for d in '0123456789':   # meter digits: 10 px, 6 px advance ('.' 4 px), stamped one by one
+    costume('m' + d, f'<text x="3" y="10.5" font-family="{FONT}" font-size="10" font-weight="bold" fill="#7CFC8A" text-anchor="middle">{d}</text>', 6, 14, 3, 7)
+costume('m.', f'<text x="2" y="10.5" font-family="{FONT}" font-size="10" font-weight="bold" fill="#7CFC8A" text-anchor="middle">.</text>', 4, 14, 2, 7)
 
 # ---- 2K26 home hero + sub-menu ("hub") art. One costume per hero / per item detail (text, tag line and the
 # pill baked together), so the whole screen is a handful of stamps. Layout numbers are shared with
@@ -370,6 +398,26 @@ def hub_art(tid):
         pb, pw = pill_svg(0, 116, 'Enter ' + lab, YEL, '#111111')
         w = max(text_w(lab, dsize), max(text_w(l, 13) for l in lines), pw) + 6
         costume(f'hdet:{tid}:{n}', body + pb, w, 144, 0, 0)
+def _pill_text(it):
+    """Pause pill copy, from the item's action: resume -> 'Resume', go:X -> 'Enter LABEL', quit / leave -> the label."""
+    lab, act = (it.split('>') + [''])[:2]
+    if act == 'resume': return 'Resume'
+    if act.startswith('go:'): return 'Enter ' + lab
+    return ' '.join(w_.lower() if w_ in ('TO', 'OF', 'THE') else w_.capitalize() for w_ in lab.split(' '))
+def pause_art(mid):
+    """Pause detail block (ref 2) for each item of a pause menu: yellow title, ONE white description line (the row's
+    idesc) and a yellow pill with the confirm-chip slot. Origin = top-left; layout shared with hh2k_menu.js PDET_*."""
+    descs = MENU_EXTRA[mid][3].split(';'); its = items(mid)
+    assert len(descs) == len(its), (mid, len(descs), len(its))
+    for n, it in enumerate(its):
+        lab = it.split('>')[0]
+        dsize = 26
+        while text_w(lab, dsize) > 300: dsize -= 1
+        assert text_w(descs[n], 13) <= 340, ('pause description must fit one line', mid, descs[n])
+        body = ttext(0, 26, dsize, YEL, lab, italic=True) + ttext(1, 52, 13, '#ffffff', descs[n], weight='normal')
+        pb, pw = pill_svg(0, 70, _pill_text(it), YEL, '#111111')
+        w = max(text_w(lab, dsize), text_w(descs[n], 13), pw) + 6
+        costume(f'pdet:{mid}:{n}', body + pb, w, 98, 0, 0)
 WM = '<g transform="skewX(-10)">' + ttext(14, 30, 30, '#2fd8f0', 'HH', italic=False) + ttext(66, 30, 22, '#ffffff', '2K') + '</g>' + ttext(98, 20, 10, '#ffffff', 'HEAT HOOPS') + ttext(98, 32, 8, '#8b93a7', 'JOCKSTAR GAMES')
 costume('wm', WM, 180, 38, 0, 0)
 costume('hbar', f'<rect width="4" height="20" rx="2" fill="{YEL}"/>', 4, 20, 2, 10)   # sub-menu focus marker (slides)
@@ -400,13 +448,14 @@ for mid, title, kind, its, back in MENUS:
     if kind == 'pause':
         T('ttl', title)
         for it in items(mid): T('pl', it.split('>')[0]); T('ply', it.split('>')[0])
+        pause_art(mid)
 for a in ACTIONS: T('rs', CONTROL_LABELS[a]); T('rsk', CONTROL_LABELS[a])
 for t in ['RESET ALL TO DEFAULTS']: T('rs', t); T('rsk', t)
 for t in ['ACTION', 'KEYBOARD', 'CONTROLLER', 'SETTING', 'VALUE']: T('colh', t)
 for t in ['PRESS A KEY', 'PRESS A BUTTON']: T('cellmsg', t)
 for t in ['SELECT', 'BACK', 'TABS', 'OPTIONS', 'MOVE', 'CHANGE', 'REBIND', 'COLUMN', 'RESUME', 'SPRINT', 'PAUSE', 'WAITING FOR INPUT  ·  5 S TO CANCEL']: T('hint', t)
 for t in ['NEW PROFILE', 'CONTINUE', 'LAST USED']: T('subm', t)
-T('mid', 'COMING SOON'); T('ps', 'PRESS'); T('feat', 'FEATURED'); T('ver', 'PHASE 4  ·  5V5 GAME')
+T('mid', 'COMING SOON'); T('ps', 'PRESS'); T('ps', 'TO START'); T('feat', 'FEATURED'); T('ver', 'PHASE 4  ·  5V5 GAME')
 for t in ['FPS', 'MS', 'WORST', 'DRAW MS', 'STAMPS', 'BOOTS', 'SAVE OK', 'SAVE OFF']: T('ml', t)
 CI = {c['name'].rsplit('@', 1)[0]: i + 1 for i, c in enumerate(costumes)}
 
@@ -713,15 +762,34 @@ def slant_text(x, y, size, fill, text, ls=0, stroke=None):
     return (f'<text x="{x}" y="{y}" font-family="{FONT}" font-size="{size}" font-weight="bold" font-style="italic" fill="{fill}"'
             f' letter-spacing="{ls}"{st}>{esc(text)}</text>')
 PW = text_w('STANDARD EDITION', 18) + 15 * 3 + 30   # letter-spacing 3 x 15 gaps + padding
-title_bd = backdrop('title', '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a1d7a"/><stop offset="0.55" stop-color="#241a5c"/><stop offset="1" stop-color="#0b1030"/></linearGradient></defs>'
-    '<rect width="640" height="480" fill="url(#g)"/>'
-    '<g stroke="#ffffff" stroke-opacity="0.05" stroke-width="2" fill="none"><circle cx="320" cy="240" r="190"/><circle cx="320" cy="240" r="120"/></g>'
+# 2K26 dark stage shared by the title (BG 3) and profiles (BG 6): near-black vignette, ceiling light bars with soft
+# cones, a faint floor with a court arc. Static backdrop art (never stamped).
+STAGE_DEFS = ('<linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>'
+    '<radialGradient id="vig" cx="0.5" cy="0.42" r="0.75"><stop offset="0" stop-color="#1c1d24"/><stop offset="1" stop-color="#0b0b0d"/></radialGradient>'
+    '<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16171d" stop-opacity="0"/><stop offset="1" stop-color="#1d1e25" stop-opacity="0.9"/></linearGradient>')
+def stage_art(cones, floor_y=410):
+    """cones = [(bar x, bottom x)]: a light bar at the top and a cone falling to bottom x."""
+    out = '<rect width="640" height="480" fill="url(#vig)"/>'
+    out += ''.join(f'<polygon points="{x - 12},0 {x + 12},0 {bx + 80},480 {bx - 80},480" fill="url(#cone)"/>' for x, bx in cones)
+    out += ''.join(f'<rect x="{x - 22}" y="6" width="44" height="5" rx="2" fill="#ffffff" fill-opacity="0.55"/>' for x, _ in cones)
+    out += (f'<rect y="{floor_y}" width="640" height="{480 - floor_y}" fill="url(#floor)"/>'
+            f'<rect y="{floor_y}" width="640" height="1" fill="#ffffff" fill-opacity="0.06"/>'
+            f'<ellipse cx="320" cy="{floor_y + 70}" rx="250" ry="46" fill="none" stroke="#ffffff" stroke-opacity="0.05" stroke-width="2"/>')
+    return out
+# Title: dark 2K26 stage + the Heat Hoops logo (red/blue split badge with the white cat-and-ball mark, heavy italic
+# cyan HH; the purple/navy field of the supplied logo is kept as a soft glow behind it). "PRESS [chip] TO START" and
+# the version line are stamped by the engine (centred / bottom-right, clear of the edges).
+title_bd = backdrop('title', '<defs>' + STAGE_DEFS
+    + '<radialGradient id="brand" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#4a1d7a" stop-opacity="0.55"/><stop offset="0.6" stop-color="#241a5c" stop-opacity="0.3"/><stop offset="1" stop-color="#0b1030" stop-opacity="0"/></radialGradient></defs>'
+    + stage_art(((180, 250), (320, 320), (460, 390)))
+    + '<ellipse cx="316" cy="206" rx="290" ry="170" fill="url(#brand)"/>'
     + BADGE
     + slant_text(252, 196, 110, '#2fd8f0', 'HH', -4, '#0b1030') + slant_text(420, 196, 74, '#ffffff', '2K', 0, '#0b1030')
     + slant_text(256, 236, 22, '#ffffff', 'HEAT HOOPS', 9)
     + f'<rect x="256" y="252" width="{PW}" height="34" rx="17" fill="#ffffff"/>'
     + f'<text x="{256 + PW / 2}" y="276" font-family="{FONT}" font-size="18" font-weight="bold" font-style="italic" fill="#241a5c" text-anchor="middle" letter-spacing="3">STANDARD EDITION</text>'
-    + f'<text x="320" y="330" font-family="{FONT}" font-size="12" font-weight="bold" fill="#9aa3c8" text-anchor="middle" letter-spacing="4">JOCKSTAR GAMES</text>')
+    + f'<text x="320" y="326" font-family="{FONT}" font-size="12" font-weight="bold" fill="#9aa3c8" text-anchor="middle" letter-spacing="4">JOCKSTAR GAMES</text>'
+    + '<rect x="250" y="342" width="140" height="2" fill="#E8334A" fill-opacity="0.8"/>')
 shell_bd = backdrop('shell', '<rect width="640" height="480" fill="#0d1017"/>'
     '<g stroke="#ffffff" stroke-opacity="0.035" stroke-width="3" fill="none"><circle cx="320" cy="250" r="120"/><line x1="320" y1="56" x2="320" y2="444"/><path d="M0 120 H150 V380 H0"/><path d="M640 120 H490 V380 H640"/></g>'
     '<rect x="0" y="0" width="640" height="56" fill="#141925"/><rect x="0" y="56" width="640" height="2" fill="#d8202a"/>'
@@ -734,9 +802,8 @@ panel_bd = backdrop('panel', '<defs><linearGradient id="sp" x1="0" y1="0" x2="0"
     '<rect x="20" y="58" width="600" height="410" fill="#141418" fill-opacity="0.96" stroke="#3a3a44" stroke-width="1"/>'
     '<rect x="20" y="58" width="600" height="30" fill="#1f1f25"/><rect x="20" y="88" width="600" height="1" fill="#3a3a44"/>'
     '<rect x="20" y="440" width="600" height="28" fill="#0e0e11"/><rect x="20" y="440" width="600" height="1" fill="#3a3a44"/>')
-# BG 6: profiles: same stage, no panel
-stage_bd = backdrop('stage', '<defs><linearGradient id="sp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs>'
-    '<rect width="640" height="480" fill="#0b0b0d"/>' + SPOT)
+# BG 6: profiles: the same dark 2K26 stage as the title, one light over each card
+stage_bd = backdrop('stage', '<defs>' + STAGE_DEFS + '</defs>' + stage_art(((120, 120), (320, 320), (520, 520))))
 black_bd = backdrop('black', '<rect width="640" height="480" fill="#000"/>')
 BACKDROPS = [black_bd, splash_bd, title_bd, shell_bd, panel_bd, stage_bd]   # numbers 1..6 = BG values in hh2k_menu.js
 

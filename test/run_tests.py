@@ -41,7 +41,7 @@ with sync_playwright() as p:
     check('old save key untouched', old == LEGACY)
     stage_px = page.evaluate("(()=>{const c=document.querySelector('canvas');return [c.width,c.height]})()")
     check('stage canvas 640x480', stage_px == [640, 480], str(stage_px))
-    check('meter on, fps reported', s['meter'] and s['fps'] > 0, f"fps {s['fps']} avg {s['avg']} ms worst {s['worst']} ms (headless SwiftShader)")
+    check('meter off by default (F3 shows it), fps still measured', not s['meter'] and s['fps'] > 0, f"fps {s['fps']} avg {s['avg']} ms worst {s['worst']} ms (headless SwiftShader)")
     l0=page.evaluate('__HH2K.loops');page.wait_for_timeout(1000);l1=page.evaluate('__HH2K.loops');s=st(page)
     check('HUD loop runs ~once per frame (no busy spin)', 50 <= l1-l0 <= 70, f'{l1-l0} loop iterations in 1 s')
     check('measured 60 FPS idle (headless Chrome)', 57 <= s['fps'] <= 64 and s['worst'] < 25, f"fps {s['fps']} avg {s['avg']} ms worst {s['worst']} ms")
@@ -65,10 +65,10 @@ with sync_playwright() as p:
     for code, act in [('Tab', 'CALL_PLAY'), ('Backspace', 'BACK'), ('Escape', 'PAUSE')]:
         page.keyboard.down(code); page.wait_for_timeout(120); h = st(page)['held']; page.keyboard.up(code); page.wait_for_timeout(80)
         check(f'{code} -> {act}', act in h, ','.join(h))
-    # F3 toggles meter
-    page.keyboard.press('F3'); page.wait_for_timeout(150); m1 = st(page)['meter']; page.screenshot(path='shot3_meter_off.png')
-    page.keyboard.press('F3'); page.wait_for_timeout(150); m2 = st(page)['meter']
-    check('F3 toggles meter', m1 is False and m2 is True)
+    # F3 toggles meter (off by default: F3 shows it, F3 again hides it)
+    page.keyboard.press('F3'); page.wait_for_timeout(150); m1 = st(page)['meter']
+    page.keyboard.press('F3'); page.wait_for_timeout(150); m2 = st(page)['meter']; page.screenshot(path='shot3_meter_off.png')
+    check('F3 toggles meter', m1 is True and m2 is False)
     # rebind SHOOT -> K
     page.keyboard.press('F4'); page.wait_for_timeout(150); page.screenshot(path='shot4_rebind.png'); page.keyboard.press('KeyK'); page.wait_for_timeout(150)
     bind = page.evaluate("__HH2K.binding(__HH2K.IDX.SHOOT)")

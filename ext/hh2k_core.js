@@ -80,7 +80,7 @@
   let prevButtons = [];
   let rebindTarget = -1; let rebindArmed = false; let rebindDev = -1; let rebindT0 = 0; // dev: -1 any, 0 key, 1 pad
   let frameId = 0; let anyHitNow = false; let padAnyDown = false;
-  let meterOn = true; let dirty = true;
+  let meterOn = false; let dirty = true;   // frame meter: off for players, F3 toggles it (fps is measured either way)
   let lastKeyHit = '';
 
   const BLOCK_KEYS = new Set(['Space','Tab','Backspace','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','F3','F4','F2']);

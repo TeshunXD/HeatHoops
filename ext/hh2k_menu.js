@@ -154,7 +154,7 @@
   // 130 / 116 px below it with a 52 px chip slot 4 px in (chip centred at +30). The engine stamps the confirm chip there.
   const HERO_X = -296, HERO_Y = 104, HERO_PILL = 130;
   const HUB_X = -300, HUB_Y0 = 126, HUB_DY = 30, DET_X = -80, DET_Y = 140, DET_PILL = 116;
-  const PROF_X = [-200, 0, 200];
+  const PROF_X = [-200, 0, 200], PROF_Y = -11;      // card centres: 180x280 cards centred between the title and the hints
   const LIST_VIS = 8, REMAP_VIS = 9;
 
   // ---------- focus slide (120 ms ease-out; instant with reduced motion) ----------
@@ -369,26 +369,27 @@
       case 'splash': BG = 2; break;
       case 'title': {
         BG = 3;
-        if (blinkOn) {
-          const ck = chipKey('CONFIRM'), w1 = W('ps:PRESS'), w2 = W(ck), x = -(w1 + 10 + w2) / 2;
-          S('ps:PRESS', x, -150); S(ck, x + w1 + 10 + w2 / 2, -150);
+        if (blinkOn) {                                       // "PRESS [chip] TO START", the whole row centred on x = 0
+          const ck = chipKey('CONFIRM'), w1 = W('ps:PRESS'), w2 = W(ck), w3 = W('ps:TO START'), g = 6;
+          const x = -(w1 + g + w2 + g + w3) / 2;              // 'ps' labels are centre-anchored, chips too
+          S('ps:PRESS', x + w1 / 2, -150); S(ck, x + w1 + g + w2 / 2, -150); S('ps:TO START', x + w1 + g + w2 + g + w3 / 2, -150);
         }
-        S('ver:PHASE 4  ·  5V5 GAME', 304, -228);
+        S('ver:PHASE 4  ·  5V5 GAME', 300, -214);          // bottom-right, 20 px clear of both edges
         hot({ x0: -320, x1: 320, y0: -240, y1: 240, c: () => { sfx(2); go('profiles'); } });
         break;
       }
       case 'profiles': {
-        BG = 6; S('ttl:' + scr.title, -300, 204);
+        BG = 6; S('ttl:' + scr.title, -300, 206);
         const m = memOf(s.id), p = section('profiles');
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < 3; i++) {                        // card art: avatar in the upper half; text below it
           const x = PROF_X[i];
-          S('prof:bg', x, 0);
-          S('pn:' + scr.items[i].label, x, 60);
-          S('subm:' + (p['p' + (i + 1)] ? 'CONTINUE' : 'NEW PROFILE'), x, 22);
-          if (p.active === i + 1) S('subm:LAST USED', x, 0);
-          hot({ x0: x - 90, x1: x + 90, y0: -120, y1: 120, h: () => { if (m.focus !== i) { m.focus = i; sfx(1); dirty = true; } }, c: () => { m.focus = i; runAction(scr.items[i]); } });
+          S('prof:bg', x, PROF_Y);
+          S('pn:' + scr.items[i].label, x, PROF_Y - 32);
+          S('subm:' + (p['p' + (i + 1)] ? 'CONTINUE' : 'NEW PROFILE'), x, PROF_Y - 64);
+          if (p.active === i + 1) S('subm:LAST USED', x, PROF_Y - 90);
+          hot({ x0: x - 90, x1: x + 90, y0: PROF_Y - 140, y1: PROF_Y + 140, h: () => { if (m.focus !== i) { m.focus = i; sfx(1); dirty = true; } }, c: () => { m.focus = i; runAction(scr.items[i]); } });
         }
-        const f = slide('focus', s.id, PROF_X[m.focus], 0); S('frame:profy', f[0], f[1]);
+        const f = slide('focus', s.id, PROF_X[m.focus], PROF_Y); S('frame:profy', f[0], f[1]);
         break;
       }
       case 'tabs': {
@@ -503,30 +504,40 @@
   }
   // refs 2/3: a translucent vertical panel on the left over the dimmed screen; items white, the selected one
   // yellow (ply: variants) with a yellow marker that slides beside it. Items are left-aligned via their widths.
-  const PX = -296;
+  // Right of the panel, a detail block for the selected item (ref 2): yellow title, one white line (the row's idesc)
+  // and a yellow pill ('Resume' / 'Enter X') - one pre-rendered costume per item ('pdet:<screen>:<n>', origin top-left)
+  // on a dark band cast by the panel; the confirm chip is stamped into the pill's slot, as on the sub-menus.
+  const PX = -296, PDET_X = -84, PDET_Y = 84, PDET_PILL = 70;
   function drawPause(s, scr) {
     const m = memOf(s.id);
-    S('dim', 0, 0); S('panel:pause', -320, 0); S('ttl:' + scr.title, PX - 3, 170);
+    S('dim', 0, 0); S('pshade', -110, 0); S('panel:pause', -320, 0); S('ttl:' + scr.title, PX - 3, 170);
     scr.items.forEach((it, i) => {
       const y = 100 - i * 38;
       S((i === m.focus ? 'ply:' : 'pl:') + it.label, PX + 8, y);
       HOT.push({ x0: -320, x1: -110, y0: y - 17, y1: y + 17, h: () => { if (m.focus !== i) { m.focus = i; sfx(1); dirty = true; } }, c: () => { m.focus = i; runAction(it); } });
     });
     const f = slide('focus', 'pause', PX, 100 - m.focus * 38); S('pmark', f[0], f[1]);
+    const dw = S('pdet:' + s.id + ':' + m.focus, PDET_X, PDET_Y);
+    S(chipKey('CONFIRM'), PDET_X + 30, PDET_Y - PDET_PILL - 13);
     HOT.unshift({ x0: -320, x1: 320, y0: -240, y1: 240, c: () => back() });   // click outside the panel = back
+    HOT.push({ x0: PDET_X, x1: PDET_X + dw, y0: PDET_Y - 98, y1: PDET_Y, c: () => runAction(scr.items[m.focus]) });   // detail block = confirm
   }
-  function drawNum(str, x) { str = String(str); for (let i = 0; i < str.length; i++) { const ch = str[i]; S(ch === '.' ? 'm.' : 'm' + ch, x + 4, 231); x += 8; } return x; }
+  // Frame meter (F3; off by default, tests read the numbers from __HH2K): a compact semi-transparent two-row box in
+  // the top-right corner (232x30), clear of the logo, tabs and screen titles. Digits are stamped one by one (m0..m9).
+  const MTR_X = 90, MTR_Y1 = 229, MTR_Y2 = 215;
+  function drawNum(str, x, y) { str = String(str); for (let i = 0; i < str.length; i++) { const ch = str[i]; if (ch === '.') { S('m.', x + 2, y); x += 4; } else { S('m' + ch, x + 3, y); x += 6; } } return x; }
   function drawMeter() {
-    S('mstrip', 0, 231);
-    let x = -314;
-    x += S('ml:FPS', x, 231) + 4; x = drawNum(fps, x) + 12;
-    x += S('ml:MS', x, 231) + 4; x = drawNum(avgMs, x) + 12;
-    x += S('ml:WORST', x, 231) + 4; x = drawNum(worstMs, x) + 12;
-    x += S('ml:DRAW MS', x, 231) + 4; x = drawNum(shownDrawMs, x) + 12;
-    x += S('ml:STAMPS', x, 231) + 4; x = drawNum(shownStamps, x) + 12;
-    x += S('ml:BOOTS', x, 231) + 4; x = drawNum(+section('system').boots || 0, x) + 12;
+    S('mstrip', 200, 221);
     const ok = saveStatus === 'OK' || saveStatus === 'NEW' || saveStatus === 'RESTORED FROM BACKUP' || saveStatus === 'CORRUPT KEPT, NEW SAVE';
-    S(ok ? 'ml:SAVE OK' : 'ml:SAVE OFF', x, 231);
+    let x = MTR_X, y = MTR_Y1;
+    x += S('ml:FPS', x, y) - 3; x = drawNum(fps, x, y) + 8;
+    x += S('ml:MS', x, y) - 3; x = drawNum(avgMs, x, y) + 8;
+    x += S('ml:WORST', x, y) - 3; x = drawNum(worstMs, x, y) + 8;
+    S(ok ? 'ml:SAVE OK' : 'ml:SAVE OFF', x, y);
+    x = MTR_X; y = MTR_Y2;
+    x += S('ml:DRAW MS', x, y) - 3; x = drawNum(shownDrawMs, x, y) + 8;
+    x += S('ml:STAMPS', x, y) - 3; x = drawNum(shownStamps, x, y) + 8;
+    x += S('ml:BOOTS', x, y) - 3; drawNum(+section('system').boots || 0, x, y);
   }
 
   // ---------- redraw timing (reported in the meter; refreshed with the fps window) ----------
