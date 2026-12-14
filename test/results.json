@@ -8,7 +8,7 @@
   [
    "load time < 5 s (local server)",
    false,
-   "6.73 s"
+   "6.39 s"
   ],
   [
    "new save created + boots=1",
@@ -33,7 +33,7 @@
   [
    "meter on, fps reported",
    true,
-   "fps 63 avg 16 ms worst 16.8 ms (headless SwiftShader)"
+   "fps 62 avg 16 ms worst 18.9 ms (headless SwiftShader)"
   ],
   [
    "HUD loop runs ~once per frame (no busy spin)",
@@ -43,7 +43,7 @@
   [
    "measured 60 FPS idle (headless Chrome)",
    true,
-   "fps 63 avg 16 ms worst 17.3 ms"
+   "fps 62 avg 16 ms worst 21.8 ms"
   ],
   [
    "keyboard held actions shown",
@@ -53,7 +53,7 @@
   [
    "60 FPS while keys held",
    false,
-   "fps 29 worst 426.5 ms"
+   "fps 39 worst 210.8 ms"
   ],
   [
    "release clears held",
@@ -63,7 +63,7 @@
   [
    "tap inside one frame registers on the very next VM frame, for exactly 1 frame",
    true,
-   "dispatched after VM frame 307, CONFIRM seen in VM frames [308]"
+   "dispatched after VM frame 334, CONFIRM seen in VM frames [335]"
   ],
   [
    "Tab -> CALL_PLAY",
@@ -108,7 +108,7 @@
   [
    "tick() cost < 20 \u00b5s/frame",
    true,
-   "2.94 \u00b5s per call"
+   "1.69 \u00b5s per call"
   ],
   [
    "save survives reload (boots=2)",
@@ -147,9 +147,9 @@
   ]
  ],
  "idle_meter": {
-  "fps": 63,
+  "fps": 62,
   "avg": 16,
-  "worst": 17.3,
+  "worst": 21.8,
   "status": "NEW",
   "held": [],
   "device": 0,
@@ -158,9 +158,9 @@
   "legacy": true
  },
  "busy_meter": {
-  "fps": 29,
-  "avg": 34.7,
-  "worst": 426.5,
+  "fps": 39,
+  "avg": 25.6,
+  "worst": 210.8,
   "status": "NEW",
   "held": [
    "MOVE_UP",
@@ -176,7 +176,7 @@
  "final_meter": {
   "fps": 63,
   "avg": 16,
-  "worst": 17.6,
+  "worst": 16.4,
   "status": "WRITE FAILED",
   "held": [],
   "device": 0,
@@ -184,5 +184,5 @@
   "boots": 2,
   "legacy": true
  },
- "load_s": 6.73020601272583
+ "load_s": 6.390716075897217
 }

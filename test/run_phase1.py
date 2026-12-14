@@ -57,6 +57,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(300)
 
     # ---- splash -> title ----
+    page.wait_for_function(M + '.backdrop == 2', timeout=3000)   # after the one-frame-each backdrop warm-up
     check('boots into the Jockstar Games splash', top(page) == 'splash' and page.evaluate(M + '.backdrop') == 2)
     shot(page, '01_splash')
     page.wait_for_function(f"{M}.stack[0]==='title'", timeout=4000)
@@ -81,7 +82,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(200); shot(page, '04_home_playnow')
 
     # ---- tabs + grid ----
-    tap(page, 'KeyE'); check('E / RB -> next tab', mem(page, 'home', 'tab') == 1)
+    t0 = mem(page, 'home', 'tab'); fE = tap(page, 'KeyE'); check('E / RB -> next tab', mem(page, 'home', 'tab') == 1, f"{t0} -> {mem(page, 'home', 'tab')} frames {fE} now {page.evaluate(M + '.frameId')} tab {mem(page, 'home', 'tab')}")
     page.wait_for_timeout(200); shot(page, '05_home_mycareer')
     tap(page, 'KeyQ'); tap(page, 'KeyQ'); check('Q / LB wraps to the last tab (SETTINGS)', mem(page, 'home', 'tab') == 6)
     tap(page, 'KeyE')

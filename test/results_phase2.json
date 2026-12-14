@@ -8,7 +8,7 @@
   [
    "PRACTICE opens the court",
    true,
-   "['title', 'profiles', 'home', 'court']"
+   "['title', 'profiles', 'home', 'tab_features', 'court']"
   ],
   [
    "court drawn as ONE stamp, first in the list",
@@ -48,17 +48,17 @@
   [
    "players stamped far-to-near (sorted by y, top of screen first)",
    true,
-   "[104, 64, 4, -21, -56, -66, -126, -156, -236]"
+   "[99, 59, -1, -26, -61, -71, -131, -161, -241]"
   ],
   [
    "movement answers on the first frame after the key",
    true,
-   "frame 275->276, vx 0.65 ft/s"
+   "frame 282->283, vx 0.49 ft/s"
   ],
   [
    "momentum: speed builds up (not instant)",
    true,
-   "3.4 ft/s after ~0.12 s"
+   "3.0 ft/s after ~0.12 s"
   ],
   [
    "walk top speed (with ball) reached",
@@ -68,7 +68,7 @@
   [
    "momentum: reversing slows through zero first",
    true,
-   "vx 6.24 ft/s 70 ms after reversing"
+   "vx 6.64 ft/s 70 ms after reversing"
   ],
   [
    "...then runs the other way at walk speed",
@@ -88,12 +88,12 @@
   [
    "sprinting drains stamina",
    true,
-   "87.0 after ~1.5 s"
+   "86.8 after ~1.5 s"
   ],
   [
    "stamina waits 0.8 s, then refills",
    true,
-   "77.9 -> 77.9 (0.5 s) -> 86.3 (1.7 s)"
+   "77.6 -> 77.6 (0.5 s) -> 86.0 (1.7 s)"
   ],
   [
    "empty stamina = gassed: no sprint, walk speed only",
@@ -103,7 +103,7 @@
   [
    "gassed clears once stamina is back to 30",
    true,
-   "33.654800000001664"
+   "33.857299999999576"
   ],
   [
    "players can step onto the apron but stop before the seats",
@@ -128,12 +128,12 @@
   [
    "ball dribbles between the floor and the hand",
    true,
-   "z 0.16..3.00 ft"
+   "z 0.02..3.00 ft"
   ],
   [
    "dribble is faster when sprinting",
    true,
-   "1.70 -> 2.75 bounces/s"
+   "1.73 -> 2.73 bounces/s"
   ],
   [
    "ball stays at the dribble hand",
@@ -153,7 +153,7 @@
   [
    "DRIVE camera preset centres on the player (presets never zoom)",
    true,
-   "[5.6153154273028125e-05, 3.07936652464993e-05]"
+   "[5.40593682906049e-05, 2.964546003033173e-05]"
   ],
   [
    "half stick tilt = half speed (analog)",
@@ -198,27 +198,27 @@
   [
    "game update cost < 50 us per frame",
    true,
-   "3.80 us per call (1000-call benchmark; the browser timer is too coarse for one call)"
+   "5.30 us per call (1000-call benchmark; the browser timer is too coarse for one call)"
   ],
   [
    "redraw (all stamps) worst < 4 ms while playing",
    true,
-   "1.40 ms, 62 stamps"
+   "0.70 ms, 62 stamps"
   ],
   [
    "60 FPS: court idle (10 players) (headless)",
    true,
-   "{'fps': 62, 'avg': 16.1, 'worst': 25.2}"
+   "{'fps': 62, 'avg': 16.2, 'worst': 21.5}"
   ],
   [
    "60 FPS: court sprinting (headless)",
    true,
-   "{'fps': 63, 'avg': 15.9, 'worst': 20.9}"
+   "{'fps': 63, 'avg': 15.8, 'worst': 24.7}"
   ],
   [
    "60 FPS: court sprint + camera moving (headless)",
    true,
-   "{'fps': 63, 'avg': 16, 'worst': 19.5}"
+   "{'fps': 62, 'avg': 16, 'worst': 22.4}"
   ],
   [
    "QUIT PRACTICE returns to Home",
@@ -239,18 +239,18 @@
  "fps": {
   "court idle (10 players)": {
    "fps": 62,
-   "avg": 16.1,
-   "worst": 25.2
+   "avg": 16.2,
+   "worst": 21.5
   },
   "court sprinting": {
    "fps": 63,
-   "avg": 15.9,
-   "worst": 20.9
+   "avg": 15.8,
+   "worst": 24.7
   },
   "court sprint + camera moving": {
-   "fps": 63,
+   "fps": 62,
    "avg": 16,
-   "worst": 19.5
+   "worst": 22.4
   }
  }
 }

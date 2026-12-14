@@ -337,12 +337,19 @@
   // Warm-up: the renderer rasterizes an SVG the first time it is stamped (measured 10-16 ms for a new
   // screen's labels). So the very first redraw, under the splash, stamps every costume once; pen clear
   // then wipes them. After that no screen pays a first-use cost.
-  let warm = true, warmMs = 0, drawWorstAll = 0;
+  let warm = true, warmMs = 0, drawWorstAll = 0, warmBg = 3;
   function render() {
     DN = 0; HOT = []; animating = false;
     if (warm) {
       for (const k in COS) if (DN < MAXD) { DC[DN] = COS[k].n; DX[DN] = 0; DY[DN] = 0; DD[DN] = 90; DN++; }
       BG = 2; lastDrawFrame = frameId; return;
+    }
+    // Backdrops are rasterized the first time the stage shows them too (the big 2K26 arena art cost one
+    // 66-355 ms frame on the first Home visit). Show each backdrop for one frame under a black cover first.
+    if (warmBg > 0) {
+      const st = runtime.getTargetForStage(), nb = st ? st.getCostumes().length : 0;
+      if (warmBg <= nb) { BG = warmBg++; S('blackout', 0, 0); animDirty = true; lastDrawFrame = frameId; return; }
+      warmBg = 0;
     }
     const s = top();
     if (s) {

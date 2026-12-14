@@ -301,6 +301,7 @@ rect('pmark', 4, 22, '#EEF000', rx=1)
 rect('prow', 260, 38, '#1a2030', rx=4); frame('prowframe', 260, 38, 6)
 rect('panel:soon', 440, 200, '#26262e', rx=2, extra='<rect x="0" y="0" width="440" height="5" fill="#EEF000"/>')
 rect('dim', 640, 480, '#000000', rx=0, opacity=0.5)
+rect('blackout', 640, 480, '#000000', rx=0)   # covers the stage while each backdrop is warmed once at boot
 rect('mstrip', 640, 18, '#000000', rx=0, opacity=0.75)
 costume('arrL', tri(9, 11, 8, 270, '#000000'), 18, 22, 9, 11)     # only drawn on the yellow (selected) row
 costume('arrR', tri(9, 11, 8, 90, '#000000'), 18, 22, 9, 11)

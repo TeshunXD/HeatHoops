@@ -132,218 +132,162 @@
   },
   {
    "n": 17,
-   "name": "home_settings_last",
-   "screen": "home",
-   "kind": "tabs",
-   "png": "test/shots/ui_qa_17_home_settings_last.png",
+   "name": "set_gameplay",
+   "screen": "set_gameplay",
+   "kind": "list",
+   "png": "test/shots/ui_qa_17_set_gameplay.png",
    "issues": []
   },
   {
    "n": 18,
-   "name": "set_gameplay",
-   "screen": "set_gameplay",
-   "kind": "list",
-   "png": "test/shots/ui_qa_18_set_gameplay.png",
+   "name": "options",
+   "screen": "options",
+   "kind": "cols",
+   "png": "test/shots/ui_qa_18_options.png",
    "issues": []
   },
   {
    "n": 19,
-   "name": "set_controls",
-   "screen": "set_controls",
-   "kind": "remap",
-   "png": "test/shots/ui_qa_19_set_controls.png",
+   "name": "soon",
+   "screen": "soon",
+   "kind": "soon",
+   "png": "test/shots/ui_qa_19_soon.png",
    "issues": []
   },
   {
    "n": 20,
-   "name": "set_controls_listening",
-   "screen": "set_controls",
-   "kind": "remap",
-   "png": "test/shots/ui_qa_20_set_controls_listening.png",
+   "name": "pause_from_home",
+   "screen": "pause",
+   "kind": "pause",
+   "png": "test/shots/ui_qa_20_pause_from_home.png",
    "issues": []
   },
   {
    "n": 21,
-   "name": "set_controls_pad",
-   "screen": "set_controls",
-   "kind": "remap",
-   "png": "test/shots/ui_qa_21_set_controls_pad.png",
+   "name": "court_practice",
+   "screen": "court",
+   "kind": "game",
+   "png": "test/shots/ui_qa_21_court_practice.png",
    "issues": []
   },
   {
    "n": 22,
-   "name": "set_controls_bottom",
-   "screen": "set_controls",
-   "kind": "remap",
-   "png": "test/shots/ui_qa_22_set_controls_bottom.png",
+   "name": "gpause",
+   "screen": "gpause",
+   "kind": "pause",
+   "png": "test/shots/ui_qa_22_gpause.png",
    "issues": []
   },
   {
    "n": 23,
-   "name": "set_camera",
-   "screen": "set_camera",
-   "kind": "list",
-   "png": "test/shots/ui_qa_23_set_camera.png",
-   "issues": []
-  },
-  {
-   "n": 24,
-   "name": "set_audio",
-   "screen": "set_audio",
-   "kind": "list",
-   "png": "test/shots/ui_qa_24_set_audio.png",
-   "issues": []
-  },
-  {
-   "n": 25,
-   "name": "set_access",
-   "screen": "set_access",
-   "kind": "list",
-   "png": "test/shots/ui_qa_25_set_access.png",
-   "issues": []
-  },
-  {
-   "n": 26,
-   "name": "soon",
-   "screen": "soon",
-   "kind": "soon",
-   "png": "test/shots/ui_qa_26_soon.png",
-   "issues": []
-  },
-  {
-   "n": 27,
-   "name": "pause_from_home",
-   "screen": "pause",
-   "kind": "pause",
-   "png": "test/shots/ui_qa_27_pause_from_home.png",
-   "issues": []
-  },
-  {
-   "n": 28,
-   "name": "court_practice",
-   "screen": "court",
-   "kind": "game",
-   "png": "test/shots/ui_qa_28_court_practice.png",
-   "issues": []
-  },
-  {
-   "n": 29,
-   "name": "gpause",
-   "screen": "gpause",
-   "kind": "pause",
-   "png": "test/shots/ui_qa_29_gpause.png",
-   "issues": []
-  },
-  {
-   "n": 30,
    "name": "rosters",
    "screen": "rosters",
    "kind": "rosters",
-   "png": "test/shots/ui_qa_30_rosters.png",
+   "png": "test/shots/ui_qa_23_rosters.png",
    "issues": [
     "OVL tc:WICKMERE x tn:HEAT by 73x6px"
    ]
   },
   {
-   "n": 31,
+   "n": 24,
    "name": "rosters_next",
    "screen": "rosters",
    "kind": "rosters",
-   "png": "test/shots/ui_qa_31_rosters_next.png",
+   "png": "test/shots/ui_qa_24_rosters_next.png",
    "issues": [
     "OVL tc:HARBOR CITY x tn:WAVES by 94x6px"
    ]
   },
   {
-   "n": 32,
+   "n": 25,
    "name": "teamsel_cpu",
    "screen": "teamsel_cpu",
    "kind": "teamsel",
-   "png": "test/shots/ui_qa_32_teamsel_cpu.png",
+   "png": "test/shots/ui_qa_25_teamsel_cpu.png",
    "issues": [
     "OVL tc:WICKMERE x tn:HEAT by 73x4px",
     "OVL tc:HARBOR CITY x tn:WAVES by 94x4px"
    ]
   },
   {
-   "n": 33,
+   "n": 26,
    "name": "teamsel",
    "screen": "teamsel",
    "kind": "teamsel",
-   "png": "test/shots/ui_qa_33_teamsel.png",
+   "png": "test/shots/ui_qa_26_teamsel.png",
    "issues": [
     "OVL tc:WICKMERE x tn:HEAT by 73x4px",
     "OVL tc:HARBOR CITY x tn:WAVES by 94x4px"
    ]
   },
   {
-   "n": 34,
+   "n": 27,
    "name": "teamsel_picked",
    "screen": "teamsel",
    "kind": "teamsel",
-   "png": "test/shots/ui_qa_34_teamsel_picked.png",
-   "issues": [
-    "OVL tc:WICKMERE x tn:HEAT by 73x4px",
-    "OVL tc:HARBOR CITY x tn:WAVES by 94x4px"
-   ]
-  },
-  {
-   "n": 35,
-   "name": "versus",
-   "screen": "versus",
-   "kind": "versus",
-   "png": "test/shots/ui_qa_35_versus.png",
+   "png": "test/shots/ui_qa_27_teamsel_picked.png",
    "issues": [
     "OVL tc:IRONRIDGE x tn:FORGE by 87x4px",
     "OVL tc:SOLANO x tn:SUNS by 66x4px"
    ]
   },
   {
-   "n": 36,
+   "n": 28,
+   "name": "versus",
+   "screen": "versus",
+   "kind": "versus",
+   "png": "test/shots/ui_qa_28_versus.png",
+   "issues": [
+    "OVL tc:IRONRIDGE x tn:FORGE by 87x4px",
+    "OVL tc:SOLANO x tn:SUNS by 66x4px"
+   ]
+  },
+  {
+   "n": 29,
    "name": "match_live",
    "screen": "match",
    "kind": "game",
-   "png": "test/shots/ui_qa_36_match_live.png",
+   "png": "test/shots/ui_qa_29_match_live.png",
    "issues": []
   },
   {
-   "n": 37,
+   "n": 30,
    "name": "mpause",
    "screen": "mpause",
    "kind": "pause",
-   "png": "test/shots/ui_qa_37_mpause.png",
+   "png": "test/shots/ui_qa_30_mpause.png",
    "issues": []
   },
   {
-   "n": 38,
+   "n": 31,
    "name": "subs",
    "screen": "subs",
    "kind": "subs",
-   "png": "test/shots/ui_qa_38_subs.png",
+   "png": "test/shots/ui_qa_31_subs.png",
    "issues": []
   },
   {
-   "n": 39,
+   "n": 32,
    "name": "box",
    "screen": "box",
    "kind": "box",
-   "png": "test/shots/ui_qa_39_box.png",
+   "png": "test/shots/ui_qa_32_box.png",
    "issues": []
   },
   {
-   "n": 40,
+   "n": 33,
    "name": "box_away",
    "screen": "box",
    "kind": "box",
-   "png": "test/shots/ui_qa_40_box_away.png",
+   "png": "test/shots/ui_qa_33_box_away.png",
    "issues": []
   },
   {
-   "n": 41,
+   "n": 34,
    "name": "endgame",
    "screen": "endgame",
    "kind": "endgame",
-   "png": "test/shots/ui_qa_41_endgame.png",
+   "png": "test/shots/ui_qa_34_endgame.png",
    "issues": []
   }
  ],

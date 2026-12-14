@@ -18,7 +18,7 @@
   [
    "same-frame: press handled on the first VM frame after the key, and drawn in that frame",
    true,
-   "pressed before frame 150, handled 150, drawn 150"
+   "pressed before frame 158, handled 158, drawn 158"
   ],
   [
    "profile focus moves right",
@@ -33,17 +33,17 @@
   [
    "select PROFILE 1 -> Home",
    true,
-   "['title', 'profiles', 'home'] frames 270/270/270"
+   "['title', 'profiles', 'home'] frames 275/275/275"
   ],
   [
    "profile created in the shared save and written",
    true,
-   "{'p1': 1796824960600, 'active': 1, 'p1_last': 1796824960600}"
+   "{'p1': 1797228479776, 'active': 1, 'p1_last': 1797228479776}"
   ],
   [
    "E / RB -> next tab",
    true,
-   ""
+   "0 -> 1 frames (288, 289, 289) now 291 tab 1"
   ],
   [
    "Q / LB wraps to the last tab (SETTINGS)",
@@ -56,29 +56,34 @@
    ""
   ],
   [
-   "right moves hero -> next tile",
+   "Enter on a tab opens its sub-menu, same frame",
+   true,
+   "['title', 'profiles', 'home', 'tab_play'] frames 336/336/336"
+  ],
+  [
+   "down moves to the next item",
    true,
    ""
   ],
   [
-   "down moves to the tile below",
+   "down again moves on",
    true,
    "3"
   ],
   [
-   "right past the last tile wraps to the hero",
+   "down past the last item wraps to the first",
    true,
    "0"
   ],
   [
-   "left from the hero wraps to the last tile",
+   "up from the first item wraps to the last",
    true,
    "5"
   ],
   [
    "holding a direction repeats after 300 ms, then every 90 ms",
    true,
-   "9 moves in 1005 ms (expected about 8)"
+   "9 moves in 1009 ms (expected about 8)"
   ],
   [
    "a placeholder tile opens Coming Soon",
@@ -86,14 +91,19 @@
    "{'id': 'soon', 'label': 'BLACKTOP', 'phase': '7'}"
   ],
   [
-   "Backspace goes back to Home, same frame",
+   "Backspace goes back to the sub-menu, same frame",
    true,
-   "frames 644/644/644"
+   "frames 662/662/662"
   ],
   [
-   "Home remembers the selected tile",
+   "the sub-menu remembers the selected item",
    true,
    ""
+  ],
+  [
+   "Backspace in the sub-menu returns Home on the same tab, same frame",
+   true,
+   "frames 670/670/670"
   ],
   [
    "Home remembers the tab after leaving to profiles and back",
@@ -117,6 +127,11 @@
   ],
   [
    "SETTINGS tab",
+   true,
+   ""
+  ],
+  [
+   "SETTINGS opens Options / Features",
    true,
    ""
   ],
@@ -156,9 +171,9 @@
    ""
   ],
   [
-   "reduced motion: the focus frame jumps straight to the tile (no slide)",
+   "reduced motion: the focus marker jumps straight to the item (no slide)",
    true,
-   "[[139, 73, -7, 90]]"
+   "([[-312, 66]], [[-312, 66]])"
   ],
   [
    "reduced motion back off",
@@ -216,9 +231,9 @@
    ""
   ],
   [
-   "Backspace walks back every level: Controls -> Home -> Profiles -> Title",
+   "Backspace walks back every level: Controls -> Options -> Home -> Profiles -> Title",
    true,
-   "['set_controls', 'home', 'profiles', 'title', 'title', 'title', 'title']"
+   "['set_controls', 'options', 'home', 'profiles', 'title', 'title', 'title', 'title']"
   ],
   [
    "Backspace on the title (root) stays on the title",
@@ -238,7 +253,7 @@
   [
    "hint bar switches to controller buttons",
    true,
-   "['p:4', 'p:5', 'p:0', 'p:1', 'p:4', 'p:5', 'p:9']"
+   "['p:4', 'p:5', 'p:0', 'p:0', 'p:1', 'p:4', 'p:5', 'p:9']"
   ],
   [
    "RB -> next tab",
@@ -246,12 +261,17 @@
    ""
   ],
   [
-   "d-pad right moves focus",
+   "A opens the tab sub-menu",
+   true,
+   "tab_play"
+  ],
+  [
+   "d-pad down moves focus",
    true,
    "1"
   ],
   [
-   "left stick right moves focus",
+   "left stick down moves focus",
    true,
    "2"
   ],
@@ -266,7 +286,7 @@
    ""
   ],
   [
-   "A opens a tile (CPU VS CPU -> team select)",
+   "A opens an item (CPU VS CPU -> team select)",
    true,
    "teamsel_cpu"
   ],
@@ -276,9 +296,19 @@
    ""
   ],
   [
+   "B again returns Home",
+   true,
+   ""
+  ],
+  [
    "hint bar switches back to keyboard keys",
    true,
    ""
+  ],
+  [
+   "mouse click on the hero opens the sub-menu",
+   true,
+   "tab_play"
   ],
   [
    "mouse hover moves the focus",
@@ -298,52 +328,57 @@
   [
    "redraw (stamping) worst case across every screen visited < 4 ms",
    true,
-   "2.10 ms worst; one-time warm-up under the splash 501 ms"
+   "1.30 ms worst; one-time warm-up under the splash 407 ms"
   ],
   [
    "menu update cost < 20 us per frame",
    true,
-   "0.60 us per call"
+   "0.80 us per call"
   ],
   [
    "draw-list build < 0.3 ms",
    true,
-   "12.5 us for 57 stamps"
+   "11.5 us for 44 stamps"
   ],
   [
    "60 FPS on title (headless)",
    true,
-   "{'fps': 62, 'avg': 16, 'worst': 17.9}"
+   "{'fps': 62, 'avg': 16, 'worst': 16.5}"
   ],
   [
    "60 FPS on profiles (headless)",
    true,
-   "{'fps': 63, 'avg': 16, 'worst': 17}"
+   "{'fps': 63, 'avg': 15.9, 'worst': 16.1}"
   ],
   [
-   "60 FPS on home (headless)",
+   "60 FPS on hub (headless)",
    true,
-   "{'fps': 63, 'avg': 16, 'worst': 16.2}"
+   "{'fps': 63, 'avg': 16, 'worst': 16.3}"
   ],
   [
    "60 FPS on soon (headless)",
    true,
-   "{'fps': 63, 'avg': 16, 'worst': 18.7}"
+   "{'fps': 62, 'avg': 16, 'worst': 16.3}"
+  ],
+  [
+   "60 FPS on home (headless)",
+   true,
+   "{'fps': 62, 'avg': 16, 'worst': 16.5}"
   ],
   [
    "60 FPS on pause (headless)",
-   true,
-   "{'fps': 62, 'avg': 16, 'worst': 19.4}"
+   false,
+   "{'fps': 52, 'avg': 19.1, 'worst': 102.2}"
   ],
   [
    "60 FPS on list (headless)",
    true,
-   "{'fps': 62, 'avg': 16, 'worst': 17.4}"
+   "{'fps': 63, 'avg': 16, 'worst': 16.2}"
   ],
   [
    "60 FPS on remap (headless)",
    true,
-   "{'fps': 63, 'avg': 16, 'worst': 17.7}"
+   "{'fps': 63, 'avg': 16, 'worst': 16.2}"
   ],
   [
    "settings survive a reload",
@@ -375,37 +410,42 @@
   "title": {
    "fps": 62,
    "avg": 16,
-   "worst": 17.9
+   "worst": 16.5
   },
   "profiles": {
    "fps": 63,
+   "avg": 15.9,
+   "worst": 16.1
+  },
+  "hub": {
+   "fps": 63,
    "avg": 16,
-   "worst": 17
+   "worst": 16.3
+  },
+  "soon": {
+   "fps": 62,
+   "avg": 16,
+   "worst": 16.3
   },
   "home": {
+   "fps": 62,
+   "avg": 16,
+   "worst": 16.5
+  },
+  "pause": {
+   "fps": 52,
+   "avg": 19.1,
+   "worst": 102.2
+  },
+  "list": {
    "fps": 63,
    "avg": 16,
    "worst": 16.2
   },
-  "soon": {
-   "fps": 63,
-   "avg": 16,
-   "worst": 18.7
-  },
-  "pause": {
-   "fps": 62,
-   "avg": 16,
-   "worst": 19.4
-  },
-  "list": {
-   "fps": 62,
-   "avg": 16,
-   "worst": 17.4
-  },
   "remap": {
    "fps": 63,
    "avg": 16,
-   "worst": 17.7
+   "worst": 16.2
   }
  }
 }
