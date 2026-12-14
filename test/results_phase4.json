@@ -61,7 +61,7 @@
    "detail": ""
   },
   {
-   "name": "score bug drawn (bar, team tags, logos at 22 px)",
+   "name": "score bug drawn (bar, team blocks with 18 px logos, shot clock)",
    "pass": true,
    "detail": "['sb:bg', 'sb:poss', 'sb:sc', 'sbt:0', 'sbt:1']"
   },
@@ -73,7 +73,7 @@
   {
    "name": "match update cost < 1 ms/frame (1000 frames)",
    "pass": true,
-   "detail": "0.019 ms"
+   "detail": "0.022 ms"
   },
   {
    "name": "PASS throws a chest pass to a teammate",
@@ -83,17 +83,17 @@
   {
    "name": "the teammate catches it and control follows the pass",
    "pass": true,
-   "detail": "(1, 1)"
+   "detail": "(2, 2)"
   },
   {
    "name": "BOUNCE pass hits the floor mid-way",
    "pass": true,
-   "detail": "[0.5330578512396696, 0.05206611569324282, 0.822727272731506]"
+   "detail": "[0.48842975205918915, 0.09173553718315608, 0.5545454545539197]"
   },
   {
    "name": "LOB pass arcs high (apex above 9 ft)",
    "pass": true,
-   "detail": "10.652769808329618"
+   "detail": "10.669731586527476"
   },
   {
    "name": "ICON PASS shows a button icon over each teammate",
@@ -118,12 +118,12 @@
   {
    "name": "failed reaches can draw reach-in fouls",
    "pass": true,
-   "detail": "64"
+   "detail": "40"
   },
   {
    "name": "a defender in the passing lane intercepts sometimes, not always",
    "pass": true,
-   "detail": "16/200"
+   "detail": "13/200"
   },
   {
    "name": "a defender far from the lane never intercepts",
@@ -138,7 +138,7 @@
   {
    "name": "...the other team inbounds and play resumes with a fresh 24",
    "pass": true,
-   "detail": "(0, 23.9635)"
+   "detail": "(0, 23.96780000000028)"
   },
   {
    "name": "a handler stepping out of bounds is a violation",
@@ -158,7 +158,7 @@
   {
    "name": "both free throws are taken, scored to the box and the score",
    "pass": true,
-   "detail": "(2, [0, 2])"
+   "detail": "(2, [0, 1])"
   },
   {
    "name": "team foul 5 in a quarter = bonus: reach-in goes to the line",
@@ -178,7 +178,7 @@
   {
    "name": "energy drains while on court",
    "pass": true,
-   "detail": "(99.06827319999982, 94.58025879999308)"
+   "detail": "(99.10396000000011, 95.45355999999421)"
   },
   {
    "name": "PAUSE opens the game pause menu",
@@ -268,12 +268,12 @@
   {
    "name": "CPU game stats are basketball-like (FG 30-65%, some threes, FTs, passes)",
    "pass": true,
-   "detail": "score [42, 31]  FG 26/56  3P 6/14  FT 15/16  TO 14  passes 89  ast 8  sim 412 ms"
+   "detail": "score [54, 23]  FG 26/53  3P 7/17  FT 18/23  TO 9  passes 103  ast 4  sim 520 ms"
   },
   {
    "name": "turnovers per team are sane (< 16 in 20 minutes)",
    "pass": true,
-   "detail": "(6, 8)"
+   "detail": "(3, 6)"
   },
   {
    "name": "no defensive-3-seconds flood (< 4 technical FTs)",
@@ -308,15 +308,15 @@
   {
    "name": "load time recorded",
    "pass": true,
-   "detail": "15.68 s"
+   "detail": "21.60 s"
   }
  ],
  "fps": {
   "match": {
    "fps": 62,
-   "avg": 16.1,
-   "worst": 18.6
+   "avg": 16.2,
+   "worst": 20.1
   }
  },
- "load_s": 15.676947593688965
+ "load_s": 21.596986532211304
 }

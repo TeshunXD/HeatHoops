@@ -3,8 +3,8 @@
   {
    "n": 1,
    "name": "splash",
-   "screen": "title",
-   "kind": "title",
+   "screen": "splash",
+   "kind": "splash",
    "png": "test/shots/ui_qa_01_splash.png",
    "issues": []
   },
@@ -182,9 +182,7 @@
    "screen": "rosters",
    "kind": "rosters",
    "png": "test/shots/ui_qa_23_rosters.png",
-   "issues": [
-    "OVL tc:WICKMERE x tn:HEAT by 73x6px"
-   ]
+   "issues": []
   },
   {
    "n": 24,
@@ -192,9 +190,7 @@
    "screen": "rosters",
    "kind": "rosters",
    "png": "test/shots/ui_qa_24_rosters_next.png",
-   "issues": [
-    "OVL tc:HARBOR CITY x tn:WAVES by 94x6px"
-   ]
+   "issues": []
   },
   {
    "n": 25,
@@ -202,10 +198,7 @@
    "screen": "teamsel_cpu",
    "kind": "teamsel",
    "png": "test/shots/ui_qa_25_teamsel_cpu.png",
-   "issues": [
-    "OVL tc:WICKMERE x tn:HEAT by 73x4px",
-    "OVL tc:HARBOR CITY x tn:WAVES by 94x4px"
-   ]
+   "issues": []
   },
   {
    "n": 26,
@@ -213,10 +206,7 @@
    "screen": "teamsel",
    "kind": "teamsel",
    "png": "test/shots/ui_qa_26_teamsel.png",
-   "issues": [
-    "OVL tc:WICKMERE x tn:HEAT by 73x4px",
-    "OVL tc:HARBOR CITY x tn:WAVES by 94x4px"
-   ]
+   "issues": []
   },
   {
    "n": 27,
@@ -224,10 +214,7 @@
    "screen": "teamsel",
    "kind": "teamsel",
    "png": "test/shots/ui_qa_27_teamsel_picked.png",
-   "issues": [
-    "OVL tc:IRONRIDGE x tn:FORGE by 87x4px",
-    "OVL tc:SOLANO x tn:SUNS by 66x4px"
-   ]
+   "issues": []
   },
   {
    "n": 28,
@@ -235,10 +222,7 @@
    "screen": "versus",
    "kind": "versus",
    "png": "test/shots/ui_qa_28_versus.png",
-   "issues": [
-    "OVL tc:IRONRIDGE x tn:FORGE by 87x4px",
-    "OVL tc:SOLANO x tn:SUNS by 66x4px"
-   ]
+   "issues": []
   },
   {
    "n": 29,
@@ -292,5 +276,5 @@
  "notes": [],
  "page_errors": [],
  "missing_labels": [],
- "total_issues": 10
+ "total_issues": 0
 }
