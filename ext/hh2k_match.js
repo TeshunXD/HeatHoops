@@ -49,8 +49,8 @@
 
   // ---------- costume numbers, resolved once (rule 4) ----------
   let mcDone = false;
-  const PB = [], PH = [], PJ = [], LOGO = { 120: [], 64: [], 22: [] }, SBT = [], VSL = [], VSR = [], NMC = [], NMW = [];
-  const SD = {}, SCD = [], BD = {}, GD = [], PER = [], BN = {}, ENB = [], MC = {}, CVP = [], ICC = [];
+  const PB = [], PH = [], PJ = [], LOGO = { 120: [], 64: [], 22: [] }, SBT = [], TMT = [], VSL = [], VSR = [], NMC = [], NMW = [], NMP = [];
+  const SD = {}, SBD = {}, SCD = [], BD = {}, GD = [], PER = [], BN = {}, ENB = [], MC = {}, CVP = [], ICC = [];
   function cn(k) { const c = COS[k]; if (!c) { missing.add(k); return 1; } return c.n; }
   function NM(pid, x, y) { const n = NMC[pid]; if (!n) return; for (let i = 0; i < n.c.length; i++) SN(n.c[i], x + 4 + n.x[i], y); }
   function cw(k) { const c = COS[k]; return c ? c.w : 0; }
@@ -70,15 +70,18 @@
       PJ[t] = [];
       for (let h = 0; h < 2; h++) PJ[t][h] = cn('pj:' + t + ':' + h);
       for (const px of [120, 64, 22]) LOGO[px][t] = cn('lg:' + t + ':' + px);
-      SBT[t] = cn('sbt:' + t); VSL[t] = cn('vsl:' + t); VSR[t] = cn('vsr:' + t);
+      SBT[t] = cn('sbt:' + t); TMT[t] = cn('tmt:' + t); VSL[t] = cn('vsl:' + t); VSR[t] = cn('vsr:' + t);
     }
     LG.players.forEach((p, pid) => {        // name -> glyph costumes + x offsets, built once (never per frame)
       const c = [], x = []; let w = 0;
       for (const ch of p.nm) { const k = 'gl:' + ch; if (!COS[k]) continue; if (ch !== ' ') { c.push(cn(k)); x.push(w); } w += cw(k) - 4; }
       NMC[pid] = { c, x }; NMW[pid] = w + 4;
+      NMP[pid] = cn('nmp:' + Math.min(176, Math.max(48, 48 + Math.ceil((w + 4 + 10 - 48) / 16) * 16)));   // name plate, >= 5 px each side
     });
     for (const ch of '0123456789:.') SD[ch] = cn('sd' + ch);
     MC.sdw = cw('sd0'); MC.sdcw = cw('sd:');
+    for (const ch of '0123456789:.') SBD[ch] = cn('sbd' + ch);
+    MC.sbw = cw('sbd0'); MC.sbcw = cw('sbd:');
     for (let d = 0; d < 10; d++) { SCD[d] = cn('sc' + d); GD[d] = cn('gd' + d); }
     MC.scw = cw('sc0'); MC.gdw = cw('gd0');
     for (const ch of '0123456789-') BD[ch] = cn('bd' + ch);
@@ -86,7 +89,7 @@
     PERIODS.forEach((p, i) => { PER[i] = cn('per:' + p); });
     for (const b of BANNERS) BN[b] = cn('bn:' + b);
     for (let i = 0; i <= 20; i++) ENB[i] = cn('enb:' + i);
-    for (const k of ['sb:bg', 'sb:sc', 'sb:poss', 'sb:bonus', 'nmbg', 'ring', 'ring:d']) MC[k] = cn(k);
+    for (const k of ['sb:bg', 'sb:sc', 'sb:poss', 'sb:bonus', 'ring', 'ring:d']) MC[k] = cn(k);
     for (let i = 0; i < 5; i++) CVP[i] = SCF['covp_' + i];
   }
 
@@ -1033,42 +1036,45 @@
     }
     lastDrawnPlayers = drawn;
     SN(GC['hoop:R'], CT.hoopX * ppf - cx, -cy); SN(GC['hoop:L'], -CT.hoopX * ppf - cx, -cy);
-    if (showUser) {                                                      // name + sprint energy over the user
-      const u = P[user], sx = u.x * ppf - cx, sy = u.y * ppf - cy;
-      NM(u.pid, sx - NMW[u.pid] / 2, sy + 34);
-      if (u.st < 100 || u.spr) SN(STC[Math.round(u.st / 5)], sx, sy - 32);
+    if (showUser) {                                                      // name plate + sprint energy UNDER the user (2K)
+      const u = P[user], sx = u.x * ppf - cx, sy = u.y * ppf - cy;       // dark plate: legible over the centre logo / paint
+      SN(NMP[u.pid], sx, sy - NAMEDY); NM(u.pid, sx - NMW[u.pid] / 2, sy - NAMEDY);
+      if (u.st < 100 || u.spr) SN(STC[Math.round(u.st / 5)], sx, sy - NAMEDY - 13);
     }
     if (MT.iconT > 0 && !cpuOnly) {                                       // icon pass: a button over each teammate
       iconChips();
       for (let k = 0; k < 4; k++) { const r = P[MT.icon[k]]; SN(ICC[k], r.x * ppf - cx, r.y * ppf - cy + 44); }
     }
     drawShootHud(cx, cy);
-    SN(GC.hstrip, 0, -222);
-    if (MT.bannerT > 0 && MT.banner) {
-      SN(MT.banner, 0, 120);
-      if (MT.bnPid >= 0) { SN(MC.nmbg, 0, 94); NM(MT.bnPid, -NMW[MT.bnPid] / 2, 94); }
+    if (MT.bannerT > 0 && MT.banner) {                                   // banner below the score bug, subject's name plate under it
+      SN(MT.banner, 0, BANNERY);
+      if (MT.bnPid >= 0) { SN(NMP[MT.bnPid], 0, BANNERY - 27); NM(MT.bnPid, -NMW[MT.bnPid] / 2, BANNERY - 27); }
     }
     drawBug();
   }
+  const NAMEDY = 31, BANNERY = 146;
   let iconSig = '';
   function iconChips() {
     const sig = device + '|' + bindVer; if (sig === iconSig) return; iconSig = sig;
     for (let k = 0; k < 4; k++) ICC[k] = cn(chipKey(ICON_ACT[k]));
   }
-  // score bug (bottom): [team | score] [team | score] [period  clock] [shot clock]
-  const BUGY = -186;
+  // score bug: compact 2K broadcast bar, top centre just under the frame-meter strip (314 x 24, build.py SB):
+  // [team 62][score 38][team 62][score 38] | [period 34][clock 50][shot clock 30]. Possession = yellow bar under
+  // the team block, BONUS under the score of the team shooting bonus free throws.
+  const BUGY = 206, BUGX = [-126, -76, -26, 24, 60, 102, 142];   // segment centres
   function drawBug() {
     SN(MC['sb:bg'], 0, BUGY);
-    SN(SBT[MT.tid[0]], -171, BUGY); SN(SBT[MT.tid[1]], 3, BUGY);
-    numC(SD, MC.sdw, MT.score[0], -84, BUGY); numC(SD, MC.sdw, MT.score[1], 90, BUGY);
-    if (MT.state !== 'tip') SN(MC['sb:poss'], MT.off === 0 ? -171 : 3, BUGY - 15);
+    SN(SBT[MT.tid[0]], BUGX[0], BUGY); SN(SBT[MT.tid[1]], BUGX[2], BUGY);
+    numC(SBD, MC.sbw, MT.score[0], BUGX[1], BUGY); numC(SBD, MC.sbw, MT.score[1], BUGX[3], BUGY);
+    if (MT.state !== 'tip') SN(MC['sb:poss'], MT.off === 0 ? BUGX[0] : BUGX[2], BUGY - 14);
     const lim = MT.period > 4 ? RL.bonus_ot : RL.bonus;
-    if (MT.tf[1] >= lim) SN(MC['sb:bonus'], -84, BUGY + 20);
-    if (MT.tf[0] >= lim) SN(MC['sb:bonus'], 90, BUGY + 20);
-    SN(PER[Math.min(PERIODS.length - 1, MT.period - 1)], 132, BUGY);
-    drawClock(MT.clock, 178, BUGY);
-    SN(MC['sb:sc'], 219, BUGY);
-    if (MT.state !== 'brk' && MT.state !== 'over' && MT.state !== 'tip' && !(MT.clock < MT.shot && MT.clock > 0)) numC(SCD, MC.scw, Math.max(0, Math.ceil(MT.shot - 1e-6)), 219, BUGY);
+    if (MT.tf[1] >= lim) SN(MC['sb:bonus'], BUGX[1], BUGY - 22);
+    if (MT.tf[0] >= lim) SN(MC['sb:bonus'], BUGX[3], BUGY - 22);
+    SN(PER[Math.min(PERIODS.length - 1, MT.period - 1)], BUGX[4], BUGY);
+    drawClock(MT.clock, BUGX[5], BUGY);
+    if (MT.state !== 'brk' && MT.state !== 'over' && MT.state !== 'tip' && !(MT.clock < MT.shot && MT.clock > 0)) {   // shot clock off = empty cell
+      SN(MC['sb:sc'], BUGX[6], BUGY + 11); numC(SCD, MC.scw, Math.max(0, Math.ceil(MT.shot - 1e-6)), BUGX[6], BUGY);
+    }
   }
   function numC(set, w, v, x, y) {             // integer centred on x
     v = Math.max(0, Math.floor(v)); let n = 1, d = 1; while (d * 10 <= v) { d *= 10; n++; }
@@ -1076,7 +1082,7 @@
     while (d >= 1) { SN(set[Math.floor(v / d) % 10], x + w / 2, y); x += w; d = Math.floor(d / 10); }
   }
   function drawClock(c, x, y) {                // m:ss, or ss.t in the last minute (NBA)
-    const w = MC.sdw, cwid = MC.sdcw;
+    const SD = SBD, w = MC.sbw, cwid = MC.sbcw;
     if (c >= 60) {
       const s = Math.ceil(c - 1e-6), m = Math.floor(s / 60), ss = s % 60, nm = m >= 10 ? 2 : 1, tw = (nm + 2) * w + cwid;
       let xx = x - tw / 2;
@@ -1226,8 +1232,8 @@
         BG = 4; S('ttl:' + scr.title, -300, 204);
         const side = m.tab ? 1 : 0;
         for (let k = 0; k < 2; k++) {
-          const x = k ? 90 : -90; SN(SBT[MT.tid[k]], x - 22, 170); numC(SD, MC.sdw, MT.score[k], x + 64, 170);
-          if (k === side) S('ul:team', x - 22, 154);   // under the team tag (sbt is 130 wide, centred at x - 22)
+          const x = k ? 90 : -90; SN(TMT[MT.tid[k]], x - 22, 170); numC(SD, MC.sdw, MT.score[k], x + 64, 170);
+          if (k === side) S('ul:team', x - 22, 154);   // under the team tag (tmt is 130 wide, centred at x - 22)
           hot({ x0: x - 90, x1: x + 90, y0: 156, y1: 186, c: () => { if (m.tab !== k) { m.tab = k; sfx(1); dirty = true; } } });
         }
         drawBox(side);
@@ -1265,7 +1271,7 @@
   function drawSubs(m) {
     BG = 4; S('ttl:SUBSTITUTIONS', -300, 204);
     const s = cpuOnly ? 0 : MT.userSide;
-    SN(SBT[MT.tid[s]], 220, 206);
+    SN(TMT[MT.tid[s]], 220, 206);
     S('colh:PLAYER', -190, 160); S('colh:POS', -50, 160); S('colh:OVR', -12, 160); S('colh:ENERGY', 62, 160); S('colh:PF', 134, 160); S('colh:MIN', 170, 160); S('colh:STATUS', 230, 160);
     for (let ri = 0; ri < 10; ri++) {
       const pid = MT.roster[s][ri], pl = LG.players[pid], b = MT.box[pid], y = 136 - ri * 29, j = onCourt(s, ri);

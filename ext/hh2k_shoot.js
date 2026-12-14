@@ -447,12 +447,12 @@
     }
     // feedback: shot type, timing, coverage (2K popup above the shooter)
     if (fbT > 0) {
-      let y = sy + 62;
+      let y = Math.min(sy + 62, 140);                                // the popup stays under the score bug / stats panel
       if (fbCov) SN(fbCov, sx, y);
       if (fbTiming) SN(fbTiming, sx, y + 18);
       if (fbType) SN(fbType, sx, y + 38);
     }
-    if (mvnT > 0 && mvnC) SN(mvnC, sx, sy - 44);
+    if (mvnT > 0 && mvnC) SN(mvnC, sx, sy - (matchMode ? 58 : 44));   // a game puts the name plate + energy under the player first
     if (resT > 0 && resC) SN(resC, resX * ppf - cx - 60 * Math.sign(resX || 1), -cy + 34);
     if (matchMode) return;                                           // a game has its own score bug
     if (!act && ballOwner === user && ballState === 'held' && ftSpot(u)) SN(GC['gl:FREE THROW SPOT  ·  HOLD SHOOT'], 0, 150);

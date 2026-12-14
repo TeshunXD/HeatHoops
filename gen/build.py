@@ -511,8 +511,14 @@ def court_svg():
     for yy, txt in ((HW + APRON / 2, 'HEAT HOOPS'), (-(HW + APRON / 2), 'JOCKSTAR GAMES')):
         for xx in (-HL / 2, HL / 2):
             out.append(f'<text x="{X(xx)}" y="{Y(yy) + 13}" font-family="{FONT}" font-size="34" font-weight="bold" font-style="italic" fill="#ffffff" fill-opacity="0.85" text-anchor="middle" letter-spacing="3">{txt}</text>')
+    # baseline wordmarks: two per baseline, either side of the stanchion pad (one centred mark sat on the pad and
+    # read as cut off), centred across the apron, reading along the baseline
+    hs = 24; cap = hs * 0.72; hw = text_w('HH2K', hs) + 3 * 3
+    yo = (G['backboard_width_ft'] / 2 + 3.5) * PPF + hw / 2           # clear of the 6 ft pad by 3.5 ft
     for s in (1, -1):
-        out.append(f'<text transform="translate({X(s * (HL + APRON / 2)) + 12 * s} {Y(0)}) rotate({-90 * s})" x="0" y="0" font-family="{FONT}" font-size="30" font-weight="bold" fill="#d8202a" text-anchor="middle" letter-spacing="4">HH2K</text>')
+        for sy in (1, -1):
+            out.append(f'<text transform="translate({X(s * (HL + APRON / 2)) + cap / 2 * s:.1f} {Y(0) + sy * yo:.1f}) rotate({-90 * s})" x="0" y="0" font-family="{FONT}" '
+                       f'font-size="{hs}" font-weight="bold" font-style="italic" fill="#d8202a" text-anchor="middle" letter-spacing="3">HH2K</text>')
     return ''.join(out)
 costume('court', court_svg(), CW, CH, CW / 2, CH / 2)
 def hoop(key, s):
@@ -559,7 +565,10 @@ bw_ = text_w('OUT OF BOUNDS', 20) + 28
 costume('banner:OUT OF BOUNDS', f'<rect width="{bw_}" height="32" rx="16" fill="#d8202a"/><text x="{bw_ / 2}" y="22.5" font-family="{FONT}" font-size="20" font-weight="bold" fill="#fff" text-anchor="middle">OUT OF BOUNDS</text>', bw_, 32, bw_ / 2, 16)
 gw = text_w('PRACTICE  ·  FREE ROAM', 13) + 20
 costume('gl:PRACTICE  ·  FREE ROAM', f'<rect width="{gw}" height="24" rx="4" fill="#000" fill-opacity="0.6"/><rect width="4" height="24" fill="#d8202a"/><text x="12" y="16.5" font-family="{FONT}" font-size="13" font-weight="bold" fill="#fff">PRACTICE  ·  FREE ROAM</text>', gw, 24, 0, 12)
-rect('hstrip', 640, 36, '#000000', rx=0, opacity=0.55)
+# in-game hint plate: compact dark plate behind the bottom-left hint chips, sized to the row (32 px steps: few
+# costumes, load time; the engine centres the row in it), instead of a full-width strip over the court
+for w in range(64, 625, 32):
+    costume(f'hplate:{w}', f'<rect width="{w}" height="28" rx="6" fill="#0b0b0d" fill-opacity="0.62"/>', w, 28, 0, 14)
 
 # ===== Phase 3: shot meter, ball heights, feedback labels, practice stats (all vector, at shown size) =====
 costume('plsh', '<ellipse cx="15.5" cy="11" rx="15.4" ry="11" fill="#000" fill-opacity="0.25"/>', 31, 22, 15.5, 8)
@@ -654,15 +663,30 @@ for t in LEAGUE_T:
 # --- score bug
 def light(c):
     c = c.lstrip('#'); r, g, b = int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16); return 0.299 * r + 0.587 * g + 0.114 * b > 170
-for t in LEAGUE_T:
+for t in LEAGUE_T:   # team tags of the box score / substitutions headers (130 px)
     fg = '#11151f' if light(t['c1']) else '#ffffff'
-    costume(f'sbt:{t["id"]}', f'<rect width="130" height="26" rx="3" fill="{t["c1"]}"/><rect y="23" width="130" height="3" fill="{t["c2"]}"/>'
+    costume(f'tmt:{t["id"]}', f'<rect width="130" height="26" rx="3" fill="{t["c1"]}"/><rect y="23" width="130" height="3" fill="{t["c2"]}"/>'
             f'<g transform="translate(3 1.5)">{TM.logo_body(t, 22)}</g>'
             f'<text x="31" y="18.5" font-family="{FONT}" font-size="15" font-weight="bold" fill="{fg}" letter-spacing="1">{esc(t["abbr"])}</text>', 130, 26, 65, 13)
-costume('sb:bg', '<rect width="472" height="30" rx="4" fill="#0d1017" fill-opacity="0.94" stroke="#2a3142" stroke-width="1"/>', 472, 30, 236, 15)
-costume('sb:sc', '<rect x="0.5" y="0.5" width="33" height="25" rx="3" fill="#000" stroke="#EEF000" stroke-width="1"/>', 34, 26, 17, 13)
-costume('sb:poss', '<rect width="130" height="3" rx="1.5" fill="#ff7a1a"/>', 130, 3, 65, 1.5)
-pill('sb:bonus', 'BONUS', 9, '#11151f', '#ffd21a', 1)
+# In-game score bug (2K broadcast style): one compact 314 x 24 bar, top centre under the frame-meter strip.
+#   [team 62][score 38][team 62][score 38][period 34][clock 50][shot clock 30]   (segment edges in _sx below;
+#   the score cell fits 3 digits, the clock cell '12:00')
+# Bar, separators and the shot-clock cell are one static costume; team blocks, digits and markers stamp on it.
+SB = {'w': 314, 'h': 24}
+for t in LEAGUE_T:   # team block: primary colour, secondary underline, 18 px logo, abbreviation
+    fg = '#11151f' if light(t['c1']) else '#ffffff'
+    costume(f'sbt:{t["id"]}', f'<rect width="62" height="24" fill="{t["c1"]}"/><rect y="22" width="62" height="2" fill="{t["c2"]}"/>'
+            f'<g transform="translate(3 2.5)">{TM.logo_body(t, 18)}</g>'
+            f'<text x="42" y="17" font-family="{FONT}" font-size="13" font-weight="bold" fill="{fg}" text-anchor="middle" letter-spacing="0.5">{esc(t["abbr"])}</text>', 62, 24, 31, 12)
+_sx = [62, 100, 162, 200, 234, 284]   # segment edges (px from the bar's left edge); hh2k_match.js BUGX = segment centres
+costume('sb:bg', f'<rect width="{SB["w"]}" height="{SB["h"]}" rx="3" fill="#0b0b0d" fill-opacity="0.92"/>'
+        f'<rect width="{SB["w"]}" height="1" fill="#ffffff" fill-opacity="0.10"/>'
+        + f'<rect x="{_sx[3]}" y="4" width="1" height="16" fill="#ffffff" fill-opacity="0.16"/>'
+        + f'<rect x="{_sx[5]}" width="30" height="24" fill="#1b1b20"/>', SB['w'], SB['h'], SB['w'] / 2, SB['h'] / 2)
+costume('sb:sc', '<rect width="30" height="2" fill="#EEF000"/>', 30, 2, 15, 1)               # shot-clock cell top accent
+costume('sb:poss', '<rect width="62" height="3" fill="#EEF000"/>', 62, 3, 31, 1.5)            # possession: under the team block
+pill('sb:bonus', 'BONUS', 8, '#11151f', '#EEF000', 1)
+STY['per'] = (11, '#c9ccd4', 'mid', 'bold')
 for p in ['1ST', '2ND', '3RD', '4TH', 'OT', '2OT', '3OT', '4OT']: T('per', p)
 def digitset(prefix, chars, size, col, h):
     w = max(text_w(c, size) for c in '0123456789') + 1
@@ -670,7 +694,8 @@ def digitset(prefix, chars, size, col, h):
         cw_ = w if c.isdigit() else text_w(c, size) + 2
         costume(prefix + c, f'<text x="{cw_ / 2}" y="{h * 0.74:.1f}" font-family="{FONT}" font-size="{size}" font-weight="bold" fill="{col}" text-anchor="middle">{esc(c)}</text>', cw_, h, cw_ / 2, h / 2)
 digitset('sd', '0123456789:.', 18, '#ffffff', 24)
-digitset('sc', '0123456789', 16, '#EEF000', 22)
+digitset('sc', '0123456789', 15, '#EEF000', 20)      # shot clock (score bug)
+digitset('sbd', '0123456789:.', 15, '#ffffff', 20)    # score + game clock (score bug)
 digitset('bd', '0123456789-', 12, '#ffffff', 17)
 digitset('gd', '0123456789', 44, '#ffffff', 58)
 # --- banners (centre of the screen, 2 s): fouls + violations red, the rest orange
@@ -689,7 +714,10 @@ for ch in sorted(set(''.join(TM.disp_name(p) for p in LEAGUE_P))):
     body = '' if ch == ' ' else (f'<text x="2" y="12.5" font-family="{FONT}" font-size="12" font-weight="bold" fill="#fff" stroke="#000" '
                                  f'stroke-width="2.5" stroke-opacity="0.8" paint-order="stroke">{esc(ch)}</text>')
     costume('gl:' + ch, body or '<rect width="1" height="1" fill-opacity="0"/>', w, 17, 2, 8.5)
-costume('nmbg', '<rect width="180" height="20" rx="10" fill="#000" fill-opacity="0.7"/>', 180, 20, 90, 10)
+# name plate under a player's name (user tag, banner subject): dark pill sized to the name, one per 16 px step so the
+# engine picks the plate at load (never scaled). Keeps the white name legible over the centre logo and the paint.
+for w in range(48, 177, 16):
+    costume(f'nmp:{w}', f'<rect width="{w}" height="18" rx="9" fill="#0b0b0d" fill-opacity="0.8"/>', w, 18, w / 2, 9)
 # --- screens: team select, versus, box score, substitutions, rosters, end of game
 # 2K26 look: the focused item gets a 2K-yellow (#EEF000) frame, not the generic white one (match screens only).
 Y2K = '#EEF000'

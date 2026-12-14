@@ -310,6 +310,7 @@
   // The hint bar only changes when the screen kind, the device or a binding changes, so its stamps are
   // cached as costume numbers (the game redraws every frame and must not redo name lookups).
   let hintSig = '', hintC = [], hintX = [], hintHot = [];
+  const GAME_HINT = { game: 1, mo: 1, md: 1, mx: 1 };   // hint kinds shown over the court (practice, 5v5 offence/defence, CPU vs CPU)
   function drawHints(kind) {
     // Small chips bottom-left (refs 6/7), no full-width bar; on panel screens (BG 5) they sit in the panel's hint strip.
     const inPanel = BG === 5 && kind !== 'pause', hy = inPanel ? -214 : -222;
@@ -329,6 +330,15 @@
         x += W(hk);
         if (acts[0] === 'BACK') hintHot.push([x0, x]);
         x += 16;
+      }
+      // In play the chips sit over the court: a compact dark plate sized to the row (build.py hplate:<w>, 32 px
+      // steps, origin at its left edge; the row is centred in it) keeps the grey labels legible without a full-width strip.
+      if (GAME_HINT[kind] && hintC.length) {
+        const need = (x - 16) - (-304) + 16, pw = Math.min(608, Math.max(64, 64 + Math.ceil((need - 64) / 32) * 32));
+        const pk = 'hplate:' + pw, dx = Math.floor((pw - need) / 2);
+        for (let i = 0; i < hintX.length; i++) hintX[i] += dx;
+        for (const h of hintHot) { h[0] += dx; h[1] += dx; }
+        if (COS[pk]) { hintC.unshift(COS[pk].n); hintX.unshift(-312); } else missing.add(pk);
       }
     }
     for (let i = 0; i < hintC.length; i++) if (DN < MAXD) { DC[DN] = hintC[i]; DX[DN] = Math.round(hintX[i]); DY[DN] = hy; DD[DN] = 90; DN++; }
