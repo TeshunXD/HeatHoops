@@ -91,6 +91,9 @@
     for (let i = 0; i <= 20; i++) ENB[i] = cn('enb:' + i);
     for (const k of ['sb:bg', 'sb:sc', 'sb:poss', 'sb:bonus', 'ring', 'ring:d']) MC[k] = cn(k);
     for (let i = 0; i < 5; i++) CVP[i] = SCF['covp_' + i];
+    // match screens' 2K26 stage backdrop ('match', appended last by build.py): number resolved by name once here
+    const st = runtime.getTargetForStage(), bi = st ? st.getCostumes().findIndex(c => c.name === 'match') : -1;
+    MC.bg = bi >= 0 ? bi + 1 : 6;
   }
 
   // ---------- game state ----------
@@ -1105,18 +1108,13 @@
     versus: [[['CONFIRM'], 'TIP OFF'], [['BACK'], 'BACK']],
     box: [[['MENU_LEFT', 'MENU_RIGHT'], 'TEAM'], [['BACK'], 'BACK']],
     subs: [[['MENU_UP', 'MENU_DOWN'], 'MOVE'], [['CONFIRM'], 'SWAP'], [['BACK'], 'BACK']],
-    endgame: [[['MENU_UP', 'MENU_DOWN'], 'MOVE'], [['CONFIRM'], 'SELECT']],
+    endgame: [[['MENU_LEFT', 'MENU_RIGHT'], 'MOVE'], [['CONFIRM'], 'SELECT']],
     rosters: [[['MENU_LEFT', 'MENU_RIGHT'], 'TEAM'], [['BACK'], 'BACK']],
   });
 
   // ===================== MATCH SCREENS (menus) =====================
   // Team select, versus, box score, substitutions, end of game, rosters. Same engine rules as the other
   // menus: they redraw only when dirty, and every label they show was pre-rendered by gen/build.py.
-  function numL(set, w, v, x, y) {             // integer, left edge at x; returns the right edge
-    v = Math.max(0, Math.floor(v)); let d = 1; while (d * 10 <= v) d *= 10;
-    while (d >= 1) { S(set === BD ? 'bd' + (Math.floor(v / d) % 10) : 'gd' + (Math.floor(v / d) % 10), x + w / 2, y); x += w; d = Math.floor(d / 10); }
-    return x;
-  }
   function bdC(v, x, y) { numC(BD, MC.bdw, v, x, y); }
   function pairC(a, b, x, y) {                  // "a-b" centred on x (made-attempted)
     const s = String(a) + '-' + String(b), w = MC.bdw; let xx = x - s.length * w / 2;
@@ -1153,10 +1151,10 @@
         else if (pressed('BACK') || pressed('PAUSE')) { if (m.sel >= 0 && m.sel !== undefined) { m.sel = -1; dirty = true; sfx(3); } else back(); }
         break;
       }
-      case 'endgame': {
+      case 'endgame': {                         // buttons sit in a row: left/right (and up/down) move the focus
         const n = scr.items.length;
-        if (rep('MENU_UP')) { m.focus = (m.focus - 1 + n) % n; sfx(1); dirty = true; }
-        else if (rep('MENU_DOWN')) { m.focus = (m.focus + 1) % n; sfx(1); dirty = true; }
+        if (rep('MENU_LEFT') || rep('MENU_UP')) { m.focus = (m.focus - 1 + n) % n; sfx(1); dirty = true; }
+        else if (rep('MENU_RIGHT') || rep('MENU_DOWN')) { m.focus = (m.focus + 1) % n; sfx(1); dirty = true; }
         else if (pressed('CONFIRM')) runAction(scr.items[m.focus]);
         break;
       }
@@ -1187,54 +1185,59 @@
   function pendingFor(ri) { for (const q of MT.pend) if (q[1] === ri) return true; return false; }
   function pendingOut(j) { for (const q of MT.pend) if (q[0] === j) return true; return false; }
 
+  // Layout (R2, 2K26 look): all match screens on the dark 'match' stage (MC.bg). Title top-left at the list
+  // screens' spot; hint chips bottom-left (menu engine). Team select cards: TS_* (art in build.py, same numbers).
+  const TS_X = 168, TS_Y = -10, TS_W = 236, TS_H = 316, TS_TOP = TS_Y + TS_H / 2;
   function matchMenuDraw(kind, s, scr, hot) {
     ensureMatchUI();
     const m = memOf(s.id);
+    BG = MC.bg;
     switch (kind) {
       case 'teamsel': {
-        BG = 4; S('ttl:' + scr.title, -300, 204);
+        S('ttl:' + scr.title, -300, 206);
         const side = m.col || 0, cpu = s.id === 'teamsel_cpu';
         [MSEL.home, MSEL.away].forEach((tid, k) => {
-          const x = k ? 165 : -165, t = LG.teams[tid];
-          S('panel:team', x, 4);
-          S('tag:' + (k ? 'AWAY' : 'HOME'), x, 132);
-          S('tag2:' + (cpu || k ? 'CPU' : 'YOU'), x, 112);
-          SN(LOGO[120][tid], x, 40);
-          S('tc:' + t.city, x, -36); S('tn:' + t.name, x, -60);
-          S('colh:TEAM OVR', x - 14, -96); numL(BD, MC.bdw, t.ovr, x + 30, -96);
-          if (side === k) { S('tarrL', x - 92, 40); S('tarrR', x + 92, 40); }   // inside the card, beside the logo
-          hot({ x0: x - 125, x1: x + 125, y0: -140, y1: 150, h: () => { if ((m.col || 0) !== k) { m.col = k; sfx(1); dirty = true; } },
+          const x = k ? TS_X : -TS_X, t = LG.teams[tid], ly = TS_TOP - 100;
+          S('panel:team', x, TS_Y);
+          const hk = 'tag:' + (k ? 'AWAY' : 'HOME'), ck = cpu || k ? 'tagg:CPU' : 'tagy:YOU';   // header band: side + who plays it
+          S(hk, x - TS_W / 2 + 14 + W(hk) / 2, TS_TOP - 16); S(ck, x + TS_W / 2 - 14 - W(ck) / 2, TS_TOP - 16);
+          SN(LOGO[120][tid], x, ly);
+          S('tc:' + t.city, x, TS_TOP - 176); S('tn:' + t.name, x, TS_TOP - 206);   // 30 px apart: no overlap
+          S('colh:TEAM OVR', x - 24, TS_TOP - 276); numC(SD, MC.sdw, t.ovr, x + 44, TS_TOP - 276);
+          if (side === k) { S('tarrL', x - 96, ly); S('tarrR', x + 96, ly); }   // inside the card, beside the logo
+          hot({ x0: x - TS_W / 2, x1: x + TS_W / 2, y0: TS_Y - TS_H / 2, y1: TS_TOP, h: () => { if ((m.col || 0) !== k) { m.col = k; sfx(1); dirty = true; } },
             c: (mx) => { m.col = k; const nT = LG.teams.length, d = mx < x ? -1 : 1;
               if (k === 0) { MSEL.home = (MSEL.home + d + nT) % nT; if (MSEL.home === MSEL.away) MSEL.home = (MSEL.home + d + nT) % nT; }
               else { MSEL.away = (MSEL.away + d + nT) % nT; if (MSEL.home === MSEL.away) MSEL.away = (MSEL.away + d + nT) % nT; }
               sfx(1); dirty = true; } });
         });
-        const f = slide('focus', s.id, side ? 165 : -165, 4); S('frame:team', f[0], f[1]);
-        S('big:VS', 0, 30);
+        const f = slide('focus', s.id, side ? TS_X : -TS_X, TS_Y); S('frame:team', f[0], f[1]);
+        S('big:VS', 0, TS_TOP - 100);
         break;
       }
       case 'versus': {
-        BG = 1;
         const h = LG.teams[MSEL.home], a = LG.teams[MSEL.away];
-        SN(VSL[MSEL.home], -160, 0); SN(VSR[MSEL.away], 160, 0);
-        SN(LOGO[120][MSEL.home], -170, 60); SN(LOGO[120][MSEL.away], 170, 60);
-        S('tc:' + h.city, -170, -22); S('tn:' + h.name, -170, -46);
-        S('tc:' + a.city, 170, -22); S('tn:' + a.name, 170, -46);
-        S('colh:OVR', -190, -78); numL(BD, MC.bdw, h.ovr, -168, -78);
-        S('colh:OVR', 150, -78); numL(BD, MC.bdw, a.ovr, 172, -78);
-        S('vs:VS', 0, 60);
+        SN(VSL[MSEL.home], -160, 0); SN(VSR[MSEL.away], 160, 0);      // team-colour light fading into the stage
+        [h, a].forEach((t, k) => {
+          const x = k ? 170 : -170;
+          SN(LOGO[120][k ? MSEL.away : MSEL.home], x, 76);
+          S('tc:' + t.city, x, -6); S('tn:' + t.name, x, -36);
+          S('colh:OVR', x - 20, -78); numC(SD, MC.sdw, t.ovr, x + 18, -78);
+        });
+        S('vs:VS', 0, 76);
+        S('eg:rule', 0, -108);
         S('ar:' + h.arena, 0, -130);
         S('val:' + OPTS.quarter.values[optIndex('quarter')], -70, -160); S('val:' + OPTS.difficulty.values[optIndex('difficulty')], 70, -160);
         S('colh:QUARTERS', -70, -182); S('colh:DIFFICULTY', 70, -182);
         break;
       }
       case 'box': {
-        BG = 4; S('ttl:' + scr.title, -300, 204);
+        S('ttl:' + scr.title, -300, 206);
         const side = m.tab ? 1 : 0;
         for (let k = 0; k < 2; k++) {
-          const x = k ? 90 : -90; SN(TMT[MT.tid[k]], x - 22, 170); numC(SD, MC.sdw, MT.score[k], x + 64, 170);
-          if (k === side) S('ul:team', x - 22, 154);   // under the team tag (tmt is 130 wide, centred at x - 22)
-          hot({ x0: x - 90, x1: x + 90, y0: 156, y1: 186, c: () => { if (m.tab !== k) { m.tab = k; sfx(1); dirty = true; } } });
+          const x = k ? 90 : -90; SN(TMT[MT.tid[k]], x - 22, 168); numC(SD, MC.sdw, MT.score[k], x + 64, 168);
+          if (k === side) S('ul:team', x - 22, 148);   // under the team tag (tmt is 130 wide, centred at x - 22)
+          hot({ x0: x - 90, x1: x + 90, y0: 154, y1: 184, c: () => { if (m.tab !== k) { m.tab = k; sfx(1); dirty = true; } } });
         }
         drawBox(side);
         break;
@@ -1246,32 +1249,33 @@
   }
   const BXC = [-112, -76, -42, -8, 26, 60, 104, 156, 206, 252, 288];   // MIN PTS REB AST STL BLK FG 3PT FT TO PF
   const BXH = ['MIN', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'FG', '3PT', 'FT', 'TO', 'PF'];
+  const BX_HY = 132, BX_Y0 = 106, BX_DY = 26;                          // header row, first row, row pitch
   function drawBox(side) {
-    S('bx:hd', 0, 136); S('colh:PLAYER', -250, 136);
-    BXH.forEach((h, k) => S('colh:' + h, BXC[k], 136));
+    S('bx:hd', 0, BX_HY); S('colh:PLAYER', -250, BX_HY);
+    BXH.forEach((h, k) => S('colh:' + h, BXC[k], BX_HY));
     const tot = newBox();
     for (let ri = 0; ri < 10; ri++) {
-      const pid = MT.roster[side][ri], b = MT.box[pid], y = 112 - ri * 23;
+      const pid = MT.roster[side][ri], b = MT.box[pid], y = BX_Y0 - ri * BX_DY;
       if (!b) continue;
       S(ri % 2 ? 'bx:row' : 'bx:rowa', 0, y);
-      if (onCourt(side, ri) >= 0 && matchMode) S('dot', -296, y);
+      if (onCourt(side, ri) >= 0 && matchMode) S('dot', -293, y);
       NM(pid, -288, y);
-      if (fouledOut(pid)) S('tag:OUT', -150, y);
+      if (fouledOut(pid)) S('tagr:OUT', -150, y);
       const vals = [Math.floor(b.sec / 60), b.pts, b.reb, b.ast, b.stl, b.blk];
       vals.forEach((v, k) => bdC(v, BXC[k], y));
       pairC(b.fgm, b.fga, BXC[6], y); pairC(b.tpm, b.tpa, BXC[7], y); pairC(b.ftm, b.fta, BXC[8], y);
       bdC(b.to, BXC[9], y); bdC(b.pf, BXC[10], y);
       for (const k in tot) tot[k] += b[k];
     }
-    const y = 112 - 10 * 23 - 4;
+    const y = BX_Y0 - 10 * BX_DY - 4;
     S('bx:tot', 0, y); S('colh:TOTAL', -250, y);
     [Math.floor(tot.sec / 300), tot.pts, tot.reb, tot.ast, tot.stl, tot.blk].forEach((v, k) => { if (k) bdC(v, BXC[k], y); });
     pairC(tot.fgm, tot.fga, BXC[6], y); pairC(tot.tpm, tot.tpa, BXC[7], y); pairC(tot.ftm, tot.fta, BXC[8], y); bdC(tot.to, BXC[9], y); bdC(tot.pf, BXC[10], y);
   }
   function drawSubs(m) {
-    BG = 4; S('ttl:SUBSTITUTIONS', -300, 204);
+    S('ttl:SUBSTITUTIONS', -300, 206);
     const s = cpuOnly ? 0 : MT.userSide;
-    SN(TMT[MT.tid[s]], 220, 206);
+    SN(TMT[MT.tid[s]], 215, 206);                   // right edge on the rows' right edge
     S('colh:PLAYER', -190, 160); S('colh:POS', -50, 160); S('colh:OVR', -12, 160); S('colh:ENERGY', 62, 160); S('colh:PF', 134, 160); S('colh:MIN', 170, 160); S('colh:STATUS', 230, 160);
     for (let ri = 0; ri < 10; ri++) {
       const pid = MT.roster[s][ri], pl = LG.players[pid], b = MT.box[pid], y = 136 - ri * 29, j = onCourt(s, ri);
@@ -1281,47 +1285,66 @@
       S('pos:' + pl.pos, -50, y); bdC(pl.ovr, -12, y);
       SN(ENB[Math.max(0, Math.min(20, Math.round(MT.EN[pid] / 5)))], 62, y);
       bdC(b.pf, 134, y); bdC(Math.floor(b.sec / 60), 170, y);
-      if (fouledOut(pid)) S('tag:FOULED OUT', 230, y);   // status column centred at 230: widest tag (SUB PENDING) stays inside the 560 row
-      else if (pendingFor(ri) || (j >= 0 && pendingOut(j))) S('tag:SUB PENDING', 230, y);
-      else if (j >= 0) S('tag2:ON COURT', 230, y);
+      if (fouledOut(pid)) S('tagr:FOULED OUT', 230, y);   // status column centred at 230: widest tag (SUB PENDING) stays inside the 560 row
+      else if (pendingFor(ri) || (j >= 0 && pendingOut(j))) S('tagy:SUB PENDING', 230, y);
+      else if (j >= 0) S('tag:ON COURT', 230, y);
     }
     const f = slide('focus', 'subs', 0, 136 - m.focus * 29); S('srowframe', f[0], f[1]);
     S('colh:SWAPS HAPPEN AT THE NEXT DEAD BALL', 0, -170);
   }
+  // End of game (2K final screen): scoreboard header (team-colour light, 120 px logos, big scores, yellow
+  // FINAL pill), then top performer per team + a team stats comparison, then three buttons in a row.
+  const EG_X = 200, EG_SY = 120, EG_MY = -6, EG_BY = -150, EG_BX = 196;
+  const EGS = [['FG', 'fgm', 'fga'], ['3PT', 'tpm', 'tpa'], ['REB', 'reb'], ['AST', 'ast'], ['TO', 'to']];
   function drawEnd(s, scr, m, hot) {
-    BG = 4; S('ttl:' + scr.title, -300, 204);
+    SN(VSL[MT.tid[0]], -160, 0); SN(VSR[MT.tid[1]], 160, 0);
+    const tot = [newBox(), newBox()];
     for (let k = 0; k < 2; k++) {
-      const x = k ? 170 : -170, t = LG.teams[MT.tid[k]];
-      SN(LOGO[64][MT.tid[k]], x, 150); S('tn:' + t.name, x, 104);
-      numC(GD, MC.gdw, MT.score[k], k ? 60 : -60, 140);
-      // top performer: most points
-      let best = MT.roster[k][0]; for (const pid of MT.roster[k]) if (MT.box[pid].pts > MT.box[best].pts) best = pid;
+      const x = k ? EG_X : -EG_X, t = LG.teams[MT.tid[k]];
+      SN(LOGO[120][MT.tid[k]], x, 136); S('tc:' + t.city, x, 58); S('tn:' + t.name, x, 28);
+      numC(GD, MC.gdw, MT.score[k], k ? 88 : -88, EG_SY);
+      let best = MT.roster[k][0];                       // top performer: most points
+      for (const pid of MT.roster[k]) { const b = MT.box[pid]; if (!b) continue; for (const f in tot[k]) tot[k][f] += b[f]; if (b.pts > MT.box[best].pts) best = pid; }
       const b = MT.box[best];
-      S('colh:TOP PERFORMER', x, 64); NM(best, x - NMW[best] / 2, 42);
-      S('colh:PTS', x - 50, 20); S('colh:REB', x, 20); S('colh:AST', x + 50, 20);
-      bdC(b.pts, x - 50, 2); bdC(b.reb, x, 2); bdC(b.ast, x + 50, 2);
+      S('colh:TOP PERFORMER', x, EG_MY); NM(best, x - NMW[best] / 2, EG_MY - 22);
+      S('colh:PTS', x - 52, EG_MY - 48); S('colh:REB', x, EG_MY - 48); S('colh:AST', x + 52, EG_MY - 48);
+      numC(SD, MC.sdw, b.pts, x - 52, EG_MY - 70); numC(SD, MC.sdw, b.reb, x, EG_MY - 70); numC(SD, MC.sdw, b.ast, x + 52, EG_MY - 70);
     }
-    S('tag:' + (MT.period > 4 ? 'FINAL / OT' : 'FINAL'), 0, 104);
-    scr.items.forEach((it, i) => {
-      const y = -48 - i * 46;
-      if (i === m.focus) { S('eprow:f', 0, y); S('prk:' + it.label, 0, y); } else { S('prow', 0, y); S('pr:' + it.label, 0, y); }
-      hot({ x0: -130, x1: 130, y0: y - 19, y1: y + 19, h: () => { if (m.focus !== i) { m.focus = i; sfx(1); dirty = true; } }, c: () => { m.focus = i; runAction(it); } });
+    S('egfin:' + (MT.period > 4 ? 'FINAL / OT' : 'FINAL'), 0, EG_SY);
+    S('eg:rule', 0, 12);
+    S('colh:TEAM STATS', 0, EG_MY);
+    EGS.forEach((r, i) => {
+      const y = EG_MY - 22 - i * 19;
+      S('colh:' + r[0], 0, y);
+      if (r[2]) { pairC(tot[0][r[1]], tot[0][r[2]], -62, y); pairC(tot[1][r[1]], tot[1][r[2]], 62, y); }
+      else { bdC(tot[0][r[1]], -62, y); bdC(tot[1][r[1]], 62, y); }
     });
-    const f = slide('focus', s.id, 0, -48 - m.focus * 46); S('eprowframe', f[0], f[1]);
+    S('eg:rule', 0, EG_BY + 34);
+    const n = scr.items.length;
+    for (let i = 0; i < n; i++) S('egb', (i - (n - 1) / 2) * EG_BX, EG_BY);
+    const f = slide('focus', s.id, (m.focus - (n - 1) / 2) * EG_BX, EG_BY); S('egb:f', f[0], f[1]);   // yellow slab slides under the labels
+    scr.items.forEach((it, i) => {
+      const x = (i - (n - 1) / 2) * EG_BX;
+      S((i === m.focus ? 'prk:' : 'pr:') + it.label, x, EG_BY);
+      hot({ x0: x - 92, x1: x + 92, y0: EG_BY - 19, y1: EG_BY + 19, h: () => { if (m.focus !== i) { m.focus = i; sfx(1); dirty = true; } }, c: () => { m.focus = i; runAction(it); } });
+    });
   }
   const RCOL = ['three', 'mid', 'close', 'dunk', 'handle', 'pass', 'speed', 'def', 'reb'], RCH = ['3PT', 'MID', 'CLS', 'DNK', 'HND', 'PAS', 'SPD', 'DEF', 'REB'];
+  const RO_HY = 90, RO_Y0 = 64, RO_DY = 26;                          // header row, first row, row pitch
   function drawRosters(m, hot) {
-    BG = 4; S('ttl:ROSTERS', -300, 204);
-    const tid = m.tab || 0, t = LG.teams[tid];
-    SN(LOGO[64][tid], -250, 144); S('tc:' + t.city, -100, 158); S('tn:' + t.name, -100, 136);
-    S('colh:TEAM OVR', 220, 160); bdC(t.ovr, 220, 140);   // centred between the team arrows
-    S('arrL', 150, 150); S('arrR', 290, 150);
-    hot({ x0: 140, x1: 162, y0: 138, y1: 162, c: () => { m.tab = (tid - 1 + LG.teams.length) % LG.teams.length; sfx(1); dirty = true; } });
-    hot({ x0: 278, x1: 300, y0: 138, y1: 162, c: () => { m.tab = (tid + 1) % LG.teams.length; sfx(1); dirty = true; } });
-    S('bx:hd', 0, 100); S('colh:#', -290, 100); S('colh:PLAYER', -210, 100); S('colh:POS', -110, 100); S('colh:OVR', -76, 100);
-    RCH.forEach((h, k) => S('colh:' + h, -36 + k * 38, 100));
+    S('ttl:ROSTERS', -300, 206);
+    const tid = m.tab || 0, t = LG.teams[tid], ck = 'tc:' + t.city, nk = 'tn:' + t.name;
+    // team header aligned to the table: logo on its left edge, city + name left-aligned beside it, TEAM OVR and
+    // the team arrows on its right edge
+    SN(LOGO[64][tid], -268, 144); S(ck, -226 + W(ck) / 2, 158); S(nk, -226 + W(nk) / 2, 130);
+    S('colh:TEAM OVR', 220, 158); numC(SD, MC.sdw, t.ovr, 220, 134);
+    S('marrL', 149, 144); S('marrR', 291, 144);
+    hot({ x0: 138, x1: 162, y0: 130, y1: 158, c: () => { m.tab = (tid - 1 + LG.teams.length) % LG.teams.length; sfx(1); dirty = true; } });
+    hot({ x0: 278, x1: 302, y0: 130, y1: 158, c: () => { m.tab = (tid + 1) % LG.teams.length; sfx(1); dirty = true; } });
+    S('bx:hd', 0, RO_HY); S('colh:#', -290, RO_HY); S('colh:PLAYER', -210, RO_HY); S('colh:POS', -110, RO_HY); S('colh:OVR', -76, RO_HY);
+    RCH.forEach((h, k) => S('colh:' + h, -36 + k * 38, RO_HY));
     for (let ri = 0; ri < 10; ri++) {
-      const pl = LG.players[tid * 10 + ri], y = 76 - ri * 23;
+      const pl = LG.players[tid * 10 + ri], y = RO_Y0 - ri * RO_DY;
       S(ri % 2 ? 'bx:row' : 'bx:rowa', 0, y);
       bdC(pl.num, -290, y); NM(tid * 10 + ri, -268, y); S('pos:' + pl.pos, -110, y); bdC(pl.ovr, -76, y);
       RCOL.forEach((k, c) => bdC(pl[k], -36 + c * 38, y));

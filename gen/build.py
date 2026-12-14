@@ -321,7 +321,6 @@ costume('panel:pause', '<defs><linearGradient id="pp" x1="0" y1="0" x2="0" y2="1
         '<stop offset="1" stop-color="#4a0710" stop-opacity="0.92"/></linearGradient></defs><rect width="210" height="480" fill="url(#pp)"/>'
         '<rect x="208" width="2" height="480" fill="#ffffff" fill-opacity="0.12"/>', 210, 480, 0, 240)
 rect('pmark', 4, 22, '#EEF000', rx=1)
-rect('prow', 260, 38, '#1a2030', rx=4); frame('prowframe', 260, 38, 6)
 rect('panel:soon', 440, 200, '#26262e', rx=2, extra='<rect x="0" y="0" width="440" height="5" fill="#EEF000"/>')
 rect('dim', 640, 480, '#000000', rx=0, opacity=0.7)   # pause: the screen below stays visible but never competes with the menu
 # pause: the red panel casts a soft dark band to its right, so the detail block (title / line / pill) never sits on
@@ -523,7 +522,7 @@ def tab_label(key, text, size, fill, heavy):
 OPT = {o[0]: o for o in OPTIONS}
 def items(mid): return [x for x in SCR[mid][3].split(';') if x]
 for mid, title, kind, its, back in MENUS:
-    if kind in ('profiles', 'list', 'remap', 'soon', 'teamsel', 'box', 'subs', 'endgame', 'rosters'): T('ttl', title)
+    if kind in ('profiles', 'list', 'remap', 'soon', 'teamsel', 'box', 'subs', 'rosters'): T('ttl', title)   # endgame: scoreboard header, no title
     if kind == 'endgame':
         for it in items(mid): T('pr', it.split('>')[0])
     if kind == 'tabs':
@@ -727,8 +726,11 @@ ftl = 'FREE THROW SPOT  ·  HOLD SHOOT'; fw = text_w(ftl, 13) + 24
 costume('gl:' + ftl, f'<rect width="{fw}" height="26" rx="13" fill="#000" fill-opacity="0.7"/><text x="{fw / 2}" y="17.5" font-family="{FONT}" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">{ftl}</text>', fw, 26, fw / 2, 13)
 
 # ===== Phase 4: 5v5 game art (all vector, authored at the size shown) =====
-STY.update({'tc': (14, '#c7ccd8', 'mid', 'bold'), 'tn': (26, '#ffffff', 'mid', 'bold'), 'ar': (14, '#ff7a1a', 'mid', 'bold'),
-            'tag': (12, '#ff7a1a', 'mid', 'bold'), 'tag2': (12, '#8fd3ff', 'mid', 'bold'), 'pos': (12, '#ffffff', 'mid', 'bold'),
+# Match screens use the 2K26 palette: white text, grey secondary, 2K yellow (#EEF000) = focus / "you",
+# red (#E8334A) = tag line accents and fouled-out. Tags: tag white, tagy yellow, tagg grey, tagr red.
+STY.update({'tc': (14, '#a9a9b3', 'mid', 'bold'), 'tn': (26, '#ffffff', 'mid', 'bold'), 'ar': (14, '#E8334A', 'mid', 'bold'),
+            'tag': (12, '#ffffff', 'mid', 'bold'), 'tagy': (12, '#EEF000', 'mid', 'bold'), 'tagg': (12, '#8e8e99', 'mid', 'bold'),
+            'tagr': (12, '#E8334A', 'mid', 'bold'), 'pos': (12, '#ffffff', 'mid', 'bold'),
             'per': (14, '#ffffff', 'mid', 'bold'), 'vs': (64, '#ffffff', 'mid', 'bold')})
 FIT.update({'tn': 236})
 # --- players: three layers per player (body + shoes + arms by skin, jersey by team kit, head by skin).
@@ -823,38 +825,60 @@ for ch in sorted(set(''.join(TM.disp_name(p) for p in LEAGUE_P))):
 for w in range(48, 177, 16):
     costume(f'nmp:{w}', f'<rect width="{w}" height="18" rx="9" fill="#0b0b0d" fill-opacity="0.8"/>', w, 18, w / 2, 9)
 # --- screens: team select, versus, box score, substitutions, rosters, end of game
-# 2K26 look: the focused item gets a 2K-yellow (#EEF000) frame, not the generic white one (match screens only).
+# 2K26 look (R2): every match screen sits on the dark 'match' stage backdrop (near-black, ceiling light bars,
+# soft cones; appended last, found by name at load). Neutral grey slabs, white text, the focused item gets a
+# 2K-yellow (#EEF000) frame or a solid yellow slab with black text; red (#E8334A) only for accents.
 Y2K = '#EEF000'
 def yframe(key, w, h, rx=8):
     pad = 4; W_, H_ = w + pad * 2, h + pad * 2
     costume(key, f'<rect x="1.5" y="1.5" width="{W_ - 3}" height="{H_ - 3}" rx="{rx}" fill="none" stroke="{Y2K}" stroke-width="3"/>', W_, H_, W_ / 2, H_ / 2)
-rect('panel:team', 250, 290, '#151a26', '#2a3142', 2, rx=8, extra='<rect x="1" y="1" width="248" height="6" fill="#d8202a"/>')
-yframe('frame:team', 250, 290, 10)
-rect('eprow:f', 260, 38, Y2K, rx=4); yframe('eprowframe', 260, 38, 6)
+# team select card (236 x 316): header band for HOME/AWAY + YOU/CPU, soft spotlight behind the 120 px logo,
+# hairline above the TEAM OVR row. Layout numbers shared with hh2k_match.js (TS_*).
+TS_W, TS_H = 236, 316
+rect('panel:team', TS_W, TS_H, '#141418', '#3a3a44', 1, rx=4, opacity=0.94, extra=
+     '<defs><radialGradient id="ts" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>'
+     f'<rect x="1" y="1" width="{TS_W - 2}" height="31" fill="#202027"/><rect x="1" y="32" width="{TS_W - 2}" height="1" fill="#3a3a44"/>'
+     f'<ellipse cx="{TS_W / 2}" cy="100" rx="104" ry="78" fill="url(#ts)"/>'
+     f'<rect x="22" y="242" width="{TS_W - 44}" height="1" fill="#3a3a44"/>')
+yframe('frame:team', TS_W, TS_H, 6)
+# end of game: three buttons in a row (dark slab, the focused one a solid yellow slab that slides, black label)
+rect('egb', 184, 38, '#26262e', rx=3); rect('egb:f', 184, 38, Y2K, rx=3)
 STY['prk'] = (18, '#000000', 'mid', 'bold')
-for t in ['BOX SCORE', 'REMATCH', 'QUIT TO HOME']: T('prk', t)   # end-of-game buttons: black label on the yellow focus row
+for it in items('endgame'): T('prk', it.split('>')[0])   # same rows as the white 'pr' labels
+for t in ['FINAL', 'FINAL / OT']:   # yellow status pill between the two scores
+    w = text_w(t, 15) + 24
+    costume('egfin:' + t, f'<rect width="{w}" height="26" rx="13" fill="{Y2K}"/><text x="{w / 2}" y="18" font-family="{FONT}" font-size="15" font-weight="bold" fill="#000" text-anchor="middle">{esc(t)}</text>', w, 26, w / 2, 13)
+costume('eg:rule', '<rect width="600" height="1" fill="#ffffff" fill-opacity="0.16"/>', 600, 1, 300, 0.5)
 for t in LEAGUE_T:
+    # versus + end of game: team-colour light from the top that fades into the dark stage (diagonal split)
     c1, c2 = t['c1'], t['c2']
-    stripes = ''.join(f'<path d="M{x} 0 L{x + 60} 0 L{x - 60} 480 L{x - 120} 480 Z" fill="{c2}" fill-opacity="0.10"/>' for x in (60, 200, 340))
-    costume(f'vsl:{t["id"]}', f'<defs><linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c1}"/><stop offset="1" stop-color="#05070c"/></linearGradient></defs>'
-            f'<polygon points="0,0 340,0 300,480 0,480" fill="url(#v)"/><g clip-path="none">{stripes}</g><polygon points="0,0 340,0 300,480 0,480" fill="none"/>', 340, 480, 160, 240)
-    costume(f'vsr:{t["id"]}', f'<defs><linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c1}"/><stop offset="1" stop-color="#05070c"/></linearGradient></defs>'
-            f'<polygon points="40,0 340,0 340,480 0,480" fill="url(#v)"/>', 340, 480, 180, 240)
+    grad = (f'<linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c1}" stop-opacity="0.92"/>'
+            f'<stop offset="0.5" stop-color="{c1}" stop-opacity="0.42"/><stop offset="1" stop-color="{c1}" stop-opacity="0"/></linearGradient>'
+            f'<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c2}" stop-opacity="0.16"/><stop offset="0.7" stop-color="{c2}" stop-opacity="0"/></linearGradient>')
+    stripes = ''.join(f'<path d="M{x} 0 L{x + 60} 0 L{x - 60} 480 L{x - 120} 480 Z" fill="url(#s)"/>' for x in (60, 200, 340))
+    costume(f'vsl:{t["id"]}', f'<defs>{grad}<linearGradient id="e" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="480"><stop offset="0" stop-color="#ffffff" stop-opacity="0.45"/><stop offset="0.8" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs>'
+            f'<polygon points="0,0 340,0 300,480 0,480" fill="url(#v)"/>{stripes}<path d="M339 0 L299 480" stroke="url(#e)" stroke-width="2"/>', 340, 480, 160, 240)
+    costume(f'vsr:{t["id"]}', f'<defs>{grad}</defs><polygon points="40,0 340,0 340,480 0,480" fill="url(#v)"/>', 340, 480, 180, 240)
     T('tc', t['city']); T('tn', t['name']); T('ar', t['arena'])
 T('vs', 'VS'); T('big', 'VS')
-rect('bx:hd', 600, 22, '#2a3142', rx=3); rect('bx:row', 600, 22, '#151a26', rx=2); rect('bx:rowa', 600, 22, '#1a2030', rx=2)
-rect('bx:tot', 600, 22, '#22293a', rx=2, extra='<rect width="600" height="2" fill="#d8202a"/>')
-costume('dot', '<circle cx="3" cy="3" r="3" fill="#ff7a1a"/>', 6, 6, 3, 3)
+# tables (box score, rosters): 600 x 24 slabs on 26 px pitch
+rect('bx:hd', 600, 24, '#2c2c35', rx=2); rect('bx:row', 600, 24, '#1a1a1f', rx=2); rect('bx:rowa', 600, 24, '#212127', rx=2)
+rect('bx:tot', 600, 24, '#2a2a31', rx=2, extra='<rect width="600" height="2" fill="#ffffff" fill-opacity="0.55"/>')
+costume('dot', '<circle cx="3" cy="3" r="3" fill="#ffffff"/>', 6, 6, 3, 3)   # on court (box score)
 costume('ul:team', f'<rect width="130" height="3" rx="1.5" fill="{Y2K}"/>', 130, 3, 65, 1.5)
-rect('srow', 560, 26, '#1a2030', rx=3); rect('srow:f', 560, 26, '#2a3142', rx=3, extra='<rect width="5" height="26" fill="#d8202a"/>')
-rect('srow:sel', 560, 26, '#4a2e10', rx=3, extra='<rect width="5" height="26" fill="#ff7a1a"/>'); yframe('srowframe', 560, 26, 6)
+costume('marrL', tri(9, 11, 8, 270, '#ffffff'), 18, 22, 9, 11); costume('marrR', tri(9, 11, 8, 90, '#ffffff'), 18, 22, 9, 11)   # rosters team arrows
+# substitutions: dark rows; focus = sliding yellow frame; the player picked for a swap = lighter slab + white notch
+rect('srow', 560, 26, '#1e1e24', rx=3); rect('srow:f', 560, 26, '#2c2c35', rx=3)
+rect('srow:sel', 560, 26, '#44444f', rx=3, extra='<rect width="5" height="26" fill="#ffffff"/>'); yframe('srowframe', 560, 26, 6)
 for i in range(21):
     col = '#2fb34a' if i > 12 else '#e0b400' if i > 7 else '#d8202a'
-    costume(f'enb:{i}', f'<rect width="70" height="8" rx="3" fill="#000" fill-opacity="0.6" stroke="#2a3142"/><rect x="1" y="1" width="{68 * i / 20:.1f}" height="6" rx="2" fill="{col}"/>', 70, 8, 35, 4)
+    costume(f'enb:{i}', f'<rect width="70" height="8" rx="3" fill="#000" fill-opacity="0.6" stroke="#3a3a44"/><rect x="1" y="1" width="{68 * i / 20:.1f}" height="6" rx="2" fill="{col}"/>', 70, 8, 35, 4)
 for t in ['TEAM OVR', 'OVR', 'QUARTERS', 'DIFFICULTY', 'PLAYER', 'TOTAL', 'POS', 'ENERGY', 'PF', 'MIN', 'STATUS', 'SWAPS HAPPEN AT THE NEXT DEAD BALL',
-          'TOP PERFORMER', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'FG', '3PT', 'FT', 'TO', '#', 'MID', 'CLS', 'DNK', 'HND', 'PAS', 'SPD', 'DEF']: T('colh', t)
-for t in ['HOME', 'AWAY', 'FOULED OUT', 'OUT', 'SUB PENDING', 'FINAL', 'FINAL / OT']: T('tag', t)
-for t in ['CPU', 'YOU', 'ON COURT']: T('tag2', t)
+          'TOP PERFORMER', 'TEAM STATS', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'FG', '3PT', 'FT', 'TO', '#', 'MID', 'CLS', 'DNK', 'HND', 'PAS', 'SPD', 'DEF']: T('colh', t)
+for t in ['HOME', 'AWAY', 'ON COURT']: T('tag', t)
+for t in ['YOU', 'SUB PENDING']: T('tagy', t)
+T('tagg', 'CPU')
+for t in ['FOULED OUT', 'OUT']: T('tagr', t)
 for t in ['PG', 'SG', 'SF', 'PF', 'C', 'BN']: T('pos', t)
 T('ttl', 'SUBSTITUTIONS'); T('ttl', 'ROSTERS')
 for t in ['SHOOT', 'PASS', 'LOB', 'ICON PASS', 'STEAL', 'BLOCK', 'SWITCH', 'INTENSE D', 'TEAM', 'SIDE', 'TIP OFF', 'SWAP']: T('hint', t)
@@ -1062,6 +1086,17 @@ for _tid in SCR['home'][3].split(';'):   # BG 9 + tab index. A tab without a sub
     # tiny placeholder (the old full arena + panel copy was never shown and cost a warm-up raster at boot)
     if _tid in HUB_PANELS: BACKDROPS.append(backdrop('hub_' + _tid, ARENA_SVG + HUB_PANELS[_tid]))
     else: BACKDROPS.append(backdrop('spare_' + _tid, '<rect width="640" height="480" fill="#0b0b0d"/>'))
+# Match screens (team select, versus, box score, subs, end of game, rosters): 2K26 dark stage - near-black
+# vignette lit from the top, three ceiling light bars with soft cones, faint floor glow. Static, never stamped.
+# Appended LAST so no earlier backdrop number moves; hh2k_match.js finds it by name ('match') once at load.
+MCONE = ''.join(f'<polygon points="{x - 14},0 {x + 14},0 {x + 112 + dx},480 {x - 112 + dx},480" fill="url(#mc)"/>'
+                f'<rect x="{x - 22}" y="4" width="44" height="5" rx="2" fill="#ffffff" fill-opacity="0.5"/>' for x, dx in ((110, -30), (320, 0), (530, 30)))
+BACKDROPS.append(backdrop('match', '<defs>'
+    '<radialGradient id="mv" cx="0.5" cy="0.15" r="0.9"><stop offset="0" stop-color="#1c1d24"/><stop offset="1" stop-color="#0b0b0d"/></radialGradient>'
+    '<linearGradient id="mc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.12"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>'
+    '<radialGradient id="mf" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffffff" stop-opacity="0.06"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>'
+    '</defs><rect width="640" height="480" fill="url(#mv)"/>' + MCONE
+    + '<ellipse cx="320" cy="478" rx="340" ry="70" fill="url(#mf)"/>'))
 
 # ---- sounds: one move, one select, one back (synthesised, tiny) ----
 def tone(name, parts, rate=22050):
