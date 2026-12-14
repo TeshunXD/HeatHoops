@@ -758,20 +758,72 @@ _topo = ''.join(f'<path d="M-10 {18 + 13 * i} C 50 {4 + 13 * i}, 110 {40 + 13 * 
 _bar = lambda x, y, w, rot: (f'<g transform="translate({x} {y}) rotate({rot})"><rect x="{-w / 2 - 6}" y="-8" width="{w + 12}" height="16" rx="6" fill="#fff" opacity="0.10"/>'
                               f'<rect x="{-w / 2}" y="-3.5" width="{w}" height="7" rx="2" fill="#f4f4f0"/></g>')
 _cone = lambda x, w0, w1, op: f'<path d="M{x - w0} 0 L{x + w0} 0 L{x + w1} 480 L{x - w1} 480 Z" fill="url(#cone)" opacity="{op}"/>'
-# Original silhouette (generic player, ball overhead) - dark figure with a warm rim light; no logos, no likeness.
-_SIL = ('<g transform="translate(500 250)">'
-        '<circle cx="0" cy="-138" r="17"/><rect x="-7" y="-124" width="14" height="12"/>'        # head + neck
-        '<path d="M-10 -116 Q-38 -120 -42 -150 L-30 -196 L-20 -192 L-26 -150 Q-20 -128 -4 -122 Z"/>'   # arm L up to the ball
-        '<path d="M10 -116 Q38 -120 42 -150 L30 -196 L20 -192 L26 -150 Q20 -128 4 -122 Z"/>'          # arm R
-        '<path d="M-34 -114 Q0 -124 34 -114 L30 -60 L26 -12 Q0 -6 -26 -12 L-30 -60 Z"/>'             # torso / jersey
-        '<path d="M-28 -14 L28 -14 L36 46 L5 50 L0 22 L-5 50 L-36 46 Z"/>'                           # shorts
-        '<path d="M-32 46 L-8 49 L-12 112 L-14 170 L-30 170 L-30 112 Z M8 49 L32 46 L30 112 L30 170 L14 170 L12 112 Z"/>'   # legs
-        '<path d="M-34 168 L-8 168 L-6 178 L-38 178 Z M10 168 L34 168 L38 178 L6 178 Z"/>'          # shoes
-        '</g>')
-_SIL_RIM = ('<g transform="translate(500 250)" fill="none" stroke="#ffb347" stroke-opacity="0.45" stroke-width="1.6" stroke-linecap="round">'
-            '<path d="M14 -152 A17 17 0 0 0 9 -124"/><path d="M42 -150 L30 -196"/><path d="M34 -114 L30 -60 L26 -12"/><path d="M28 -14 L36 46"/><path d="M32 46 L30 112 L30 170"/></g>')
-_BALL = ('<g transform="translate(500 39)"><circle r="18" fill="#b8501a"/><circle r="18" fill="none" stroke="#ffb347" stroke-opacity="0.5" stroke-width="1.5"/>'
-         '<path d="M-18 0 H18 M0 -18 V18 M-12 -13 Q-4 0 -12 13 M12 -13 Q4 0 12 13" stroke="#2a1206" stroke-width="1.6" fill="none"/></g>')
+# Original player silhouette shared by the cols and arena backdrops (static art, drawn once into the backdrop).
+def _cr(pts):
+    # Catmull-Rom through pts -> cubic bezier segments (no initial M)
+    s = ''
+    for i in range(len(pts) - 1):
+        p0 = pts[i - 1] if i > 0 else pts[i]; p1 = pts[i]; p2 = pts[i + 1]; p3 = pts[i + 2] if i + 2 < len(pts) else p2
+        c1 = (p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6); c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
+        s += f' C{c1[0]:.1f} {c1[1]:.1f} {c2[0]:.1f} {c2[1]:.1f} {p2[0]:.1f} {p2[1]:.1f}'
+    return s
+def _limb(j):
+    # j = [(x, y, halfwidth)...]: tapered limb with smooth sides and round caps
+    L, R = [], []
+    for i, (x, y, w) in enumerate(j):
+        a = j[max(i - 1, 0)]; b = j[min(i + 1, len(j) - 1)]
+        tx, ty = b[0] - a[0], b[1] - a[1]; n = math.hypot(tx, ty) or 1; nx, ny = -ty / n, tx / n
+        L.append((x + nx * w, y + ny * w)); R.append((x - nx * w, y - ny * w))
+    we, ws = j[-1][2], j[0][2]
+    return (f'M{L[0][0]:.1f} {L[0][1]:.1f}' + _cr(L) + f' A{we} {we} 0 0 1 {R[-1][0]:.1f} {R[-1][1]:.1f}'
+            + _cr(R[::-1]) + f' A{ws} {ws} 0 0 1 {L[0][0]:.1f} {L[0][1]:.1f} Z')
+# Local frame: feet on y=0, x right; crouched dribble, ~7.5 heads standing (head 42 tall).
+_SKIN = [
+    'M-25 -264 C-25 -278 -16 -284 -8 -284 C3 -284 9 -276 8 -264 C8 -258 6 -254 3 -251 L2 -246 C-4 -243 -12 -243 -18 -247 C-23 -251 -25 -257 -25 -264 Z',   # head
+    'M-16 -250 L2 -250 L6 -236 C18 -234 30 -230 38 -220 L-54 -216 C-46 -228 -30 -236 -18 -238 Z',   # neck + trapezius                                                                                 # neck
+    _limb([(-46, -220, 13), (-58, -198, 11), (-66, -176, 8.5), (-74, -152, 7.5), (-86, -128, 6.5)]),                       # ball arm
+    'M-96 -126 C-104 -120 -106 -110 -100 -106 C-92 -104 -82 -108 -80 -116 C-80 -126 -88 -132 -96 -126 Z',                 # ball hand
+    _limb([(32, -222, 12.5), (42, -198, 10.5), (48, -176, 8.2), (56, -156, 7), (64, -142, 6)]),                              # guard arm
+    _limb([(-18, -122, 16), (-32, -98, 14), (-48, -72, 10.5), (-48, -58, 10), (-46, -36, 7.5), (-42, -14, 6)]),                            # lead leg
+    _limb([(14, -122, 16), (24, -98, 14), (34, -72, 10.5), (40, -60, 10), (52, -38, 7.5), (62, -18, 6)]),                                 # back leg
+    'M-60 -14 C-60 -22 -50 -22 -36 -20 C-26 -18 -20 -10 -20 -3 L-20 0 L-64 0 C-66 -4 -64 -10 -60 -14 Z',                    # lead shoe
+    'M50 -24 C58 -28 70 -22 76 -12 C80 -6 82 -2 80 0 L50 0 C46 -6 46 -18 50 -24 Z',                                          # back shoe
+]
+_JERSEY = ('M-22 -236 C-30 -234 -38 -232 -44 -226 C-50 -214 -54 -204 -52 -190 C-46 -172 -38 -154 -34 -136 '
+           'C-14 -131 8 -131 26 -137 C28 -154 32 -170 38 -186 C40 -200 38 -214 32 -228 C24 -232 12 -234 6 -236 '
+           'C0 -228 -16 -228 -22 -236 Z')
+_SHORTS = ('M-36 -141 C-14 -135 8 -135 28 -143 C34 -126 40 -108 46 -88 C36 -82 26 -82 18 -84 C14 -94 10 -104 2 -112 '
+           'C-8 -102 -18 -90 -28 -78 C-38 -80 -48 -84 -56 -90 C-50 -108 -42 -126 -36 -141 Z')
+_SEAMS = ('M-22 -236 C-16 -228 0 -228 6 -236 '               # neckline
+          'M-35 -137 C-14 -131 8 -131 27 -139 '               # waistband
+          'M-54 -94 C-46 -88 -36 -84 -28 -82 M44 -92 C36 -87 28 -86 20 -88')   # shorts hems
+_LEAN = 'rotate(-7 0 -135)'
+def _parts(white):
+    U = [_SKIN[0], _SKIN[1]] + ([_SKIN[2], _SKIN[3]] if white else [_SKIN[4]])
+    L = ([_SKIN[5], _SKIN[7]] if white else [_SKIN[6], _SKIN[8]]) + [_SHORTS]
+    return U, L
+def _grp(U, L, extra=''):
+    return (f'<g transform="{_LEAN}">' + ''.join(f'<path d="{d}"/>' for d in U) + '</g>' + ''.join(f'<path d="{d}"/>' for d in L) + extra)
+def player_sil(x, y, s=1.0, mirror=False, gid='pb'):
+    """Original dribbling-player silhouette (no face/number/logo). Dark #121318 body, white rim left, orange rim right."""
+    sx = -s if mirror else s
+    wr, orr = ('#ff7a1a', '#ffffff') if mirror else ('#ffffff', '#ff7a1a')
+    bx, by, br = -91, -80, 17
+    ball = (f'<circle cx="{bx}" cy="{by}" r="{br}" fill="url(#{gid})"/>'
+            f'<g fill="none" stroke="#2a1004" stroke-width="1.4"><path d="M{bx-br} {by} H{bx+br} M{bx} {by-br} V{by+br}"/>'
+            f'<path d="M{bx-13} {by-14} Q{bx-4} {by} {bx-13} {by+14} M{bx+13} {by-14} Q{bx+4} {by} {bx+13} {by+14}"/></g>'
+            f'<path d="M{bx-br+2} {by-6} A{br-1} {br-1} 0 0 1 {bx-6} {by-br+2}" stroke="#ffd2a0" stroke-opacity="0.7" stroke-width="1.6" fill="none"/>')
+    return (f'<defs><radialGradient id="{gid}" cx="0.6" cy="0.35" r="0.75"><stop offset="0" stop-color="#ff9a3a"/><stop offset="1" stop-color="#7a2e05"/></radialGradient></defs>'
+        f'<ellipse cx="{x}" cy="{y + 2}" rx="{95 * s:.0f}" ry="{9 * s:.0f}" fill="#000" fill-opacity="0.55"/>'
+        f'<g transform="translate({x} {y}) scale({sx} {s})">'
+        f'<g transform="translate(-1.8 -1)" fill="{wr}" opacity="0.85">{_grp(*_parts(True))}</g>'
+        f'<g transform="translate(1.8 -0.6)" fill="{orr}" opacity="0.75">{_grp(*_parts(False))}</g>'
+        f'<g fill="#121318">{_grp(_SKIN[:5], _SKIN[5:] + [_SHORTS])}</g>'
+        f'<g transform="{_LEAN}"><path d="{_JERSEY}" fill="#17181f"/></g><path d="{_SHORTS}" fill="#15161c"/>'
+        f'<g fill="none" stroke="#07080b" stroke-width="1.6" stroke-linecap="round"><g transform="{_LEAN}"><path d="M-22 -236 C-16 -228 0 -228 6 -236 M-35 -137 C-14 -131 8 -131 27 -139"/></g>'
+        f'<path d="M-54 -94 C-46 -88 -36 -84 -28 -82 M44 -92 C36 -87 28 -86 20 -88"/></g>'
+        f'<ellipse cx="{bx}" cy="2" rx="14" ry="3" fill="#000" fill-opacity="0.5"/>'
+        + ball + '</g>')
 cols_bd = backdrop('cols',
     '<defs><linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>'
     '<radialGradient id="spot" cx="0.5" cy="0.45" r="0.5"><stop offset="0" stop-color="#3a3a40" stop-opacity="0.9"/><stop offset="1" stop-color="#0b0b0d" stop-opacity="0"/></radialGradient>'
@@ -784,25 +836,13 @@ cols_bd = backdrop('cols',
     + f'<g stroke="#e6c84a" stroke-opacity="0.22" stroke-width="0.8" fill="none" transform="translate(24 0)">{_topo}</g>'
     + '<rect x="24" y="0" width="208" height="122" fill="url(#goldfade)"/>'
     + _bar(120, 30, 84, 8) + _bar(372, 86, 70, 6) + _bar(574, 118, 66, 8)
-    + f'<g fill="#050506">{_SIL}</g>' + _SIL_RIM
-    + _BALL
+    + player_sil(530, 452, 1.15, gid='pbc')
     + _gear(68, 62, 9)
     + f'<text x="84" y="69" font-family="{FONT}" font-size="19" font-weight="bold" fill="#fff">{esc(COLS_TITLE)}</text>')
 BACKDROPS.append(cols_bd)   # = BG 7 (cols screen)
 # ======================= end cols screen art =======================
 # 2K26 home / sub-menu backdrop: near-black arena, light bars + spotlight cones from the ceiling, and an
 # ORIGINAL vector silhouette (dark figure with rim light, dribbling) on the right. Static: never re-stamped.
-def limb(pts, w, col):
-    return f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"/>'
-def figure(col):
-    return ('<circle cx="500" cy="152" r="21" fill="%s"/>' % col
-        + '<path d="M494 172 L508 172 L512 186 L490 186 Z" fill="%s"/>' % col                                # neck
-        + '<path d="M454 194 Q500 176 548 196 L548 262 Q530 300 524 318 L474 318 Q466 290 456 262 Z" fill="%s"/>' % col   # torso + jersey
-        + '<path d="M470 312 L530 312 L536 352 L464 352 Z" fill="%s"/>' % col                                 # shorts
-        + limb('462,198 436,250 446,298 470,318', 22, col)            # left arm, guarding the ball
-        + limb('540,198 568,246 584,292 596,318', 21, col)            # right arm, dribbling down
-        + limb('484,348 468,398 452,452', 21, col) + limb('520,348 552,396 566,450', 21, col)          # legs in a crouch
-        + '<path d="M434 448 L470 448 L470 462 L428 462 Z M552 446 L590 452 L588 466 L548 462 Z" fill="%s"/>' % col)   # shoes
 ARENA_DEFS = ('<defs>'
     '<linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.20"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>'
     '<radialGradient id="pool" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>'
@@ -813,12 +853,7 @@ CONES = ''.join(f'<polygon points="{x - 12},0 {x + 12},0 {x + 70 + dx},480 {x - 
 BARS = ''.join(f'<rect x="{x}" y="6" width="44" height="5" rx="2" fill="#ffffff" fill-opacity="0.55"/>' for x in (358, 478, 588))
 ARENA_SVG = (ARENA_DEFS + '<rect width="640" height="480" fill="url(#vig)"/>' + CONES + BARS
     + '<ellipse cx="510" cy="462" rx="150" ry="26" fill="url(#pool)"/>'
-    + '<g transform="translate(-1.5 -1.5)" opacity="0.75">' + figure('#ffffff') + '</g>'   # rim light from the top-left spots
-    + '<g transform="translate(1.5 -1)" opacity="0.5">' + figure('#ff7a1a') + '</g>'        # warm rim on the right
-    + figure('#121318')
-    + '<path d="M478 228 Q500 220 522 228" stroke="#2a2c36" stroke-width="3" fill="none"/>'     # jersey neckline detail
-    + '<circle cx="602" cy="362" r="14" fill="url(#ball)"/><path d="M588 362 H616 M602 348 V376 M592 351 Q599 362 592 373 M612 351 Q605 362 612 373" stroke="#3b1804" stroke-width="1.3" fill="none"/>'
-    + '<ellipse cx="602" cy="466" rx="16" ry="4" fill="#000" fill-opacity="0.5"/>'
+    + player_sil(520, 458, 1.2, gid='pba')
     + '<rect y="380" width="640" height="100" fill="#0b0b0d" fill-opacity="0.35"/>')
 arena_bd = backdrop('arena', ARENA_SVG)
 BACKDROPS.append(arena_bd)   # = BG 8 (2K26 home); hub_<tab> backdrops follow as BG 9.. in tab order
