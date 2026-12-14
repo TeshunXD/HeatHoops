@@ -34,7 +34,7 @@ GLYPH = re.compile(r'^(gl:.|k:.*|p:.*|[a-z]{1,3}[0-9./\-]|m[0-9.]|sd|hd/)$')   #
 TEXT = {'ar', 'banner', 'big', 'bn', 'cellmsg', 'colh', 'fbc', 'fbt', 'feat', 'hint', 'hl', 'mid', 'mvn', 'per', 'pn', 'pos', 'pr',
         'ps', 'res', 'row', 'rs', 'subm', 'tab', 'tabd', 'tag', 'tag2', 'tc', 'th', 'tl', 'tn', 'ttl', 'ttl2', 'val', 'ver', 'vs'}
 SHAPES = {'tile', 'frame', 'dim', 'court', 'ring', 'ball', 'ballsh', 'hoop', 'mstrip', 'panel', 'ul', 'rowbg', 'rowframe', 'srow',
-          'srowframe', 'cellframe', 'prow', 'prowframe', 'prof', 'nmbg', 'sb', 'bx', 'stats', 'scr', 'lg', 'pj', 'pl', 'pb', 'ph',
+          'srowframe', 'cellframe', 'prow', 'prowframe', 'prof', 'nmbg', 'nmp', 'hplate', 'tmt', 'sb', 'bx', 'stats', 'scr', 'lg', 'pj', 'pl', 'pb', 'ph',
           'p', 'k', 'ma', 'mv', 'stam', 'enb', 'sbt', 'vsl', 'vsr', 'plsh', 'dot', 'arrL', 'arrR', 'fbs'}
 DEV = {'ml', 'mstrip'}   # frame meter overlay (F3 / dev): reported once, not per screen
 def is_text_key(key, pre):

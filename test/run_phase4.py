@@ -99,7 +99,7 @@ with sync_playwright() as p:
     page.wait_for_function(f"{X}.MT.state === 'live'", timeout=8000)
     check('tip-off is won and play goes live', MT(page, 'state') == 'live' and ev(page, f"{X}.ballOwner") >= 0 or ev(page, f"{X}.ballState") in ('pass', 'held'))
     kd = keys_drawn(page)
-    check('score bug drawn (bar, team tags, logos at 22 px)', 'sb:bg' in kd and 'sbt:0' in kd and 'sbt:1' in kd and 'sb:sc' in kd, sorted({k for k in kd if k and k[:3] in ('sb:', 'sbt', 'lg:')}))
+    check('score bug drawn (bar, team blocks with 18 px logos, shot clock)', 'sb:bg' in kd and 'sbt:0' in kd and 'sbt:1' in kd and 'sb:sc' in kd, sorted({k for k in kd if k and k[:3] in ('sb:', 'sbt', 'lg:')}))
     pl = [d for d in ev(page, f"{M}.draw()") if (ev(page, f"{M}.costumeKey({d[0]})") or '').startswith('pb:')]
     check('10 players drawn, each body stamped with its own facing', len(pl) == 10 and all(0 <= d[3] <= 360 or -180 <= d[3] < 0 for d in pl), len(pl))
     page.wait_for_timeout(1200); shot(page, 'p4_04_live')

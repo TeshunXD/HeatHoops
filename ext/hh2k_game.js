@@ -73,7 +73,7 @@
     const n = k => { const c = COS[k]; if (!c) missing.add(k); return c ? c.n : 1; };
     for (let t = 0; t < 2; t++) { PLC[t] = []; for (let f = 0; f < 6; f++) PLC[t][f] = n('pl:' + t + ':' + f); }
     for (let i = 0; i <= 20; i++) STC[i] = n('stam:' + i);
-    for (const k of ['court', 'ring', 'ballsh', 'ball', 'hoop:R', 'hoop:L', 'banner:OUT OF BOUNDS', 'gl:PRACTICE  ·  FREE ROAM', 'hstrip']) GC[k] = n(k);
+    for (const k of ['court', 'ring', 'ballsh', 'ball', 'hoop:R', 'hoop:L', 'banner:OUT OF BOUNDS', 'gl:PRACTICE  ·  FREE ROAM']) GC[k] = n(k);
     shootCostumes(n);
   }
   function SN(c, x, y, d) { if (DN < MAXD) { DC[DN] = c; DX[DN] = Math.round(x); DY[DN] = Math.round(y); DD[DN] = d === undefined ? 90 : d; DN++; } }
@@ -252,7 +252,6 @@
     SN(GC['hoop:R'], CT.hoopX * ppf - cx, -cy); SN(GC['hoop:L'], -CT.hoopX * ppf - cx, -cy);
     if (stamina < 100 || sprinting) SN(STC[Math.round(stamina / 5)], u.x * ppf - cx, u.y * ppf - cy - 32);
     if (oob) SN(GC['banner:OUT OF BOUNDS'], 0, 150);
-    drawShootHud(cx, cy);
-    SN(GC.hstrip, 0, -222);
+    drawShootHud(cx, cy);                         // hints: compact plate bottom-left (drawHints), no full-width strip
   }
   let lastDrawnPlayers = 0;
