@@ -57,6 +57,7 @@ with sync_playwright() as p:
     tap(page, 'Enter'); tap(page, 'Enter'); tap(page, 'Enter')
     for _ in range(5): tap(page, 'KeyE')
     check('FEATURES tab, PRACTICE tile focused', ev(page, f"{M}.mem.home.tab") == 5 and ev(page, f"({M}.mem.tab_features||{{focus:0}}).focus") == 0)
+    tap(page, 'Enter')                                   # open the FEATURES sub-menu (PRACTICE is item 0)
     tap(page, 'Enter', 400)
     check('PRACTICE opens the court', top(page) == 'court', ev(page, M + '.stack'))
     keys = ev(page, f"{M}.draw().map(d=>{M}.costumeKey(d[0]))")
@@ -207,7 +208,7 @@ with sync_playwright() as p:
 
     tap(page, 'Escape'); ev(page, f"{M}.mem.gpause.focus=3"); tap(page, 'ArrowDown'); tap(page, 'ArrowUp'); tap(page, 'Enter')
     check('QUIT PRACTICE returns to Home', top(page) == 'home', ev(page, M + '.stack'))
-    tap(page, 'Enter', 400)
+    tap(page, 'Enter'); tap(page, 'Enter', 400)                   # FEATURES sub-menu > PRACTICE
     u = user(page)
     check('re-entering starts fresh at the PG spot', abs(u['x'] - 16) < 0.01 and abs(u['y']) < 0.01 and ev(page, GM + '.stamina') == 100)
     check('no page errors', not errs, '; '.join(errs[:3]))

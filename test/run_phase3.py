@@ -76,6 +76,7 @@ with sync_playwright() as p:
     page.wait_for_function(f"{M}.stack.slice(-1)[0] === 'title'", timeout=5000); page.wait_for_timeout(300); shot(page, 'p3_01_title_logo')
     tap(page, 'Enter'); tap(page, 'Enter')
     for _ in range(5): tap(page, 'KeyE')
+    tap(page, 'Enter')                                   # open the FEATURES sub-menu (PRACTICE is item 0)
     tap(page, 'Enter', 400)
     check('PRACTICE opens the court', top(page) == 'court')
     ev(page, f"{GM}.setSeed(12345)")
