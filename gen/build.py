@@ -520,7 +520,7 @@ for t in LEAGUE_T:
             f'<g transform="translate(3 1.5)">{TM.logo_body(t, 22)}</g>'
             f'<text x="31" y="18.5" font-family="{FONT}" font-size="15" font-weight="bold" fill="{fg}" letter-spacing="1">{esc(t["abbr"])}</text>', 130, 26, 65, 13)
 costume('sb:bg', '<rect width="472" height="30" rx="4" fill="#0d1017" fill-opacity="0.94" stroke="#2a3142" stroke-width="1"/>', 472, 30, 236, 15)
-costume('sb:sc', '<rect x="0.5" y="0.5" width="33" height="25" rx="3" fill="#000" stroke="#ffd21a" stroke-width="1"/>', 34, 26, 17, 13)
+costume('sb:sc', '<rect x="0.5" y="0.5" width="33" height="25" rx="3" fill="#000" stroke="#EEF000" stroke-width="1"/>', 34, 26, 17, 13)
 costume('sb:poss', '<rect width="130" height="3" rx="1.5" fill="#ff7a1a"/>', 130, 3, 65, 1.5)
 pill('sb:bonus', 'BONUS', 9, '#11151f', '#ffd21a', 1)
 for p in ['1ST', '2ND', '3RD', '4TH', 'OT', '2OT', '3OT', '4OT']: T('per', p)
@@ -530,7 +530,7 @@ def digitset(prefix, chars, size, col, h):
         cw_ = w if c.isdigit() else text_w(c, size) + 2
         costume(prefix + c, f'<text x="{cw_ / 2}" y="{h * 0.74:.1f}" font-family="{FONT}" font-size="{size}" font-weight="bold" fill="{col}" text-anchor="middle">{esc(c)}</text>', cw_, h, cw_ / 2, h / 2)
 digitset('sd', '0123456789:.', 18, '#ffffff', 24)
-digitset('sc', '0123456789', 16, '#ffd21a', 22)
+digitset('sc', '0123456789', 16, '#EEF000', 22)
 digitset('bd', '0123456789-', 12, '#ffffff', 17)
 digitset('gd', '0123456789', 44, '#ffffff', 58)
 # --- banners (centre of the screen, 2 s): fouls + violations red, the rest orange
@@ -551,8 +551,16 @@ for ch in sorted(set(''.join(TM.disp_name(p) for p in LEAGUE_P))):
     costume('gl:' + ch, body or '<rect width="1" height="1" fill-opacity="0"/>', w, 17, 2, 8.5)
 costume('nmbg', '<rect width="180" height="20" rx="10" fill="#000" fill-opacity="0.7"/>', 180, 20, 90, 10)
 # --- screens: team select, versus, box score, substitutions, rosters, end of game
+# 2K26 look: the focused item gets a 2K-yellow (#EEF000) frame, not the generic white one (match screens only).
+Y2K = '#EEF000'
+def yframe(key, w, h, rx=8):
+    pad = 4; W_, H_ = w + pad * 2, h + pad * 2
+    costume(key, f'<rect x="1.5" y="1.5" width="{W_ - 3}" height="{H_ - 3}" rx="{rx}" fill="none" stroke="{Y2K}" stroke-width="3"/>', W_, H_, W_ / 2, H_ / 2)
 rect('panel:team', 250, 290, '#151a26', '#2a3142', 2, rx=8, extra='<rect x="1" y="1" width="248" height="6" fill="#d8202a"/>')
-frame('frame:team', 250, 290, 10)
+yframe('frame:team', 250, 290, 10)
+rect('eprow:f', 260, 38, Y2K, rx=4); yframe('eprowframe', 260, 38, 6)
+STY['prk'] = (18, '#000000', 'mid', 'bold')
+for t in ['BOX SCORE', 'REMATCH', 'QUIT TO HOME']: T('prk', t)   # end-of-game buttons: black label on the yellow focus row
 for t in LEAGUE_T:
     c1, c2 = t['c1'], t['c2']
     stripes = ''.join(f'<path d="M{x} 0 L{x + 60} 0 L{x - 60} 480 L{x - 120} 480 Z" fill="{c2}" fill-opacity="0.10"/>' for x in (60, 200, 340))
@@ -565,9 +573,9 @@ T('vs', 'VS'); T('big', 'VS')
 rect('bx:hd', 600, 22, '#2a3142', rx=3); rect('bx:row', 600, 22, '#151a26', rx=2); rect('bx:rowa', 600, 22, '#1a2030', rx=2)
 rect('bx:tot', 600, 22, '#22293a', rx=2, extra='<rect width="600" height="2" fill="#d8202a"/>')
 costume('dot', '<circle cx="3" cy="3" r="3" fill="#ff7a1a"/>', 6, 6, 3, 3)
-costume('ul:team', '<rect width="150" height="4" rx="2" fill="#d8202a"/>', 150, 4, 75, 2)
+costume('ul:team', f'<rect width="130" height="3" rx="1.5" fill="{Y2K}"/>', 130, 3, 65, 1.5)
 rect('srow', 560, 26, '#1a2030', rx=3); rect('srow:f', 560, 26, '#2a3142', rx=3, extra='<rect width="5" height="26" fill="#d8202a"/>')
-rect('srow:sel', 560, 26, '#4a2e10', rx=3, extra='<rect width="5" height="26" fill="#ff7a1a"/>'); frame('srowframe', 560, 26, 6)
+rect('srow:sel', 560, 26, '#4a2e10', rx=3, extra='<rect width="5" height="26" fill="#ff7a1a"/>'); yframe('srowframe', 560, 26, 6)
 for i in range(21):
     col = '#2fb34a' if i > 12 else '#e0b400' if i > 7 else '#d8202a'
     costume(f'enb:{i}', f'<rect width="70" height="8" rx="3" fill="#000" fill-opacity="0.6" stroke="#2a3142"/><rect x="1" y="1" width="{68 * i / 20:.1f}" height="6" rx="2" fill="{col}"/>', 70, 8, 35, 4)
