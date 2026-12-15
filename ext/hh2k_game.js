@@ -76,7 +76,7 @@
     for (const k of ['court', 'ring', 'ballsh', 'ball', 'hoop:R', 'hoop:L', 'banner:OUT OF BOUNDS', 'gl:PRACTICE  ·  FREE ROAM']) GC[k] = n(k);
     shootCostumes(n);
   }
-  function SN(c, x, y, d) { if (DN < MAXD) { DC[DN] = c; DX[DN] = Math.round(x); DY[DN] = Math.round(y); DD[DN] = d === undefined ? 90 : d; DN++; } }
+  function SN(c, x, y, d) { if (DN < MAXD) { DC[DN] = c; DX[DN] = Math.round(x); DY[DN] = Math.round(y); DD[DN] = d === undefined ? 90 : d; DB[DN] = 0; DN++; } }
   const KDIR = Array.from({ length: 16 }, (_, k) => 180 - k * 22.5);   // facing k -> stamp direction (art is authored unrotated)
 
   // 16 facing directions, pre-rendered (rule 2: no runtime rotation of art)

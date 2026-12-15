@@ -231,7 +231,7 @@ def costume(key, svg_body, w, h, cx, cy):
 # Text styles: key prefix -> (font px, colour, align, weight, italic)
 STY = {
  'tab': (14, '#ffffff', 'mid', 'bold'), 'tabd': (14, '#8b93a7', 'mid', 'bold'),
- 'th': (30, '#ffffff', 'start', 'bold'), 'tl': (16, '#ffffff', 'start', 'bold'), 'feat': (12, '#ff7a1a', 'start', 'bold'),  # th/tl shrink to fit (FIT)
+ 'th': (30, '#ffffff', 'start', 'bold'), 'tl': (16, '#ffffff', 'start', 'bold'),  # th/tl shrink to fit (FIT)
  'row': (18, '#ffffff', 'start', 'bold'), 'rs': (15, '#ffffff', 'start', 'bold'), 'val': (18, '#ffffff', 'mid', 'bold'),
  'colh': (12, '#8b93a7', 'mid', 'bold'), 'cellmsg': (12, '#000000', 'mid', 'bold'),
  'hint': (12, '#c9ccd4', 'start', 'bold'),
@@ -243,16 +243,58 @@ STY = {
  'ver': (11, '#6d7488', 'end', 'bold'), 'ml': (10, '#7CFC8A', 'start', 'bold'),   # ml: frame meter (F3), compact top-right box
 }
 FIT = {'th': 268, 'tl': 124, 'big': 400, 'pn': 160}   # max text width in px; the font steps down until it fits
-def T(style, text):
-    key = style + ':' + text
-    if key in KEYS: return
+# Colour variants that share ONE costume (load time: every costume is one SVG image decode at load, ~4-5 ms each).
+# alias style -> (base style, brightness). The engine stamps the base costume with Scratch's brightness effect
+# (hh2k_menu.js TINT, same table): -100 maps every pixel's colour to black, +100 to white, alpha untouched, so
+# white -> black (and yellow -> white) text is pixel-exact, anti-aliased edges included. Only styles that differ
+# in colour alone (same size, weight, alignment) can share.
+TINT = {'rowk': ('row', -100), 'valk': ('val', -100), 'rsk': ('rs', -100), 'prk': ('pr', -100)}
+def label(style, text):
+    """(svg body, w, h, cx, cy) of a text label (style from STY), without registering a costume. T() registers it;
+    bake() places it inside a bigger costume at the exact spot it would be stamped."""
     size, col, align, weight = STY[style]
     while style in FIT and size > 10 and text_w(text, size) > FIT[style]: size -= 1
     w = text_w(text, size) + 6; h = int(size * 1.45)
     x, anchor, cx = {'mid': (w / 2, 'middle', w / 2), 'start': (3, 'start', 3), 'end': (w - 3, 'end', w - 3)}[align]
     body = (f'<text x="{x}" y="{h * 0.73:.1f}" font-family="{FONT}" font-size="{size}" font-weight="{weight}" '
             f'fill="{col}" text-anchor="{anchor}">{esc(text)}</text>')
-    costume(key, body, w, h, cx, h / 2)
+    return body, w, h, cx, h / 2
+def T(style, text):
+    key = style + ':' + text
+    if key in KEYS: return
+    if style in TINT: KEYS.add(key); return       # drawn with the base style's costume + brightness (TINT)
+    body, w, h, cx, cy = label(style, text)
+    costume(key, body, w, h, cx, cy)
+def _n(v): return ('%.3f' % v).rstrip('0').rstrip('.')
+def bake(parts, X, Y, key):
+    """Register ONE costume holding several stamps' art. parts = [(body, w, h, cx, cy, sx, sy[, clip])]: a part's
+    rotation centre would have been stamped at stage (sx, sy) (after the engine's rounding); the new costume is
+    stamped at stage (X, Y). Each part keeps its exact stage position; clip=True cuts it to its old w x h box (art
+    that overflowed its own costume, e.g. a pill glow, was clipped there). Pixels match the separate stamps exactly
+    when every part's costume edge sat on the same sub-pixel offset (labels with an odd height or a centred odd
+    width sit on half pixels and were resampled): the merged costume takes that offset per axis. Where the parts
+    disagree it takes whole pixels, and the half-pixel parts are drawn at their exact spot, crisp instead of
+    resampled (a sub-pixel anti-aliasing difference). Returns the costume's (w, h, cx, cy)."""
+    L = min(q[5] - q[3] for q in parts); R = max(q[5] - q[3] + q[1] for q in parts)
+    Tp = max(q[6] + q[4] for q in parts); B = min(q[6] + q[4] - q[2] for q in parts)
+    ox = {(q[5] - q[3]) % 1 for q in parts}; oy = {(q[6] + q[4]) % 1 for q in parts}
+    fx = ox.pop() if len(ox) == 1 else 0; fy = oy.pop() if len(oy) == 1 else 0
+    L = math.floor(L - fx) + fx; Tp = math.ceil(Tp - fy) + fy                    # costume edges on that offset
+    W_, H_ = math.ceil(R - L), math.ceil(Tp - B)
+    CX, CY = X - L, Tp - Y
+    body = ''
+    for i, (b, w, h, cx, cy, sx, sy, *clip) in enumerate(parts):
+        tx, ty = _n(sx - cx - L), _n(Tp - sy - cy)
+        g = f'<g transform="translate({tx} {ty})">{b}</g>'
+        if clip and clip[0]:   # clip box in costume coordinates, on an untransformed group: Scratch's SVG loader pushes
+            # group transforms down onto the shapes, which would leave a clip on a transformed group misplaced
+            g = f'<clipPath id="bk{i}"><rect x="{tx}" y="{ty}" width="{w}" height="{h}"/></clipPath><g clip-path="url(#bk{i})">{g}</g>'
+        body += g
+    costume(key, body, W_, H_, CX, CY)
+    return W_, H_, CX, CY
+def at(style, text, sx, sy):
+    """A label as a bake() part, its rotation centre stamped at stage (sx, sy)."""
+    return label(style, text) + (sx, sy)
 
 def rect(key, w, h, fill, stroke=None, sw=0, rx=4, extra='', opacity=1):
     st = f' stroke="{stroke}" stroke-width="{sw}"' if stroke else ''
@@ -437,6 +479,10 @@ def hero_art(tid):
 HUB_PX0, HUB_PX1 = 31, 200
 DET_SX, DET_OX, DET_PILL = 180, 150, 116     # detail left edge (screen px); content offset in the costume; pill top (ref 2: title to pill ~117 px)
 DET_LOGO_R, DET_LOGO_Y = 186, 227            # logo-text right edge (screen px) / top below the detail origin
+# Stage positions shared with hh2k_menu.js (asserted below): the sub-menu list (HUB_X/HUB_Y0/HUB_DY) and the detail
+# costume's stamp point (DET_X/DET_Y). The list labels are baked into each item's detail costume (load time: one
+# costume per selection instead of a white + a yellow label per item), at the exact spots they were stamped.
+HUB_X, HUB_Y0, HUB_DY, DET_X, DET_Y = EDGE_B - 320, 116, 30, DET_SX - 320, 67
 HUB_PANELS = {}   # tab id -> panel SVG; each becomes its own stage backdrop on top of the arena art
 def _mix(c, k):
     c = c.lstrip('#'); return '#' + ''.join(f'{int(int(c[i:i + 2], 16) * k):02x}' for i in (0, 2, 4))
@@ -468,11 +514,11 @@ def hub_art(tid):
         + hub_logo(EDGE_B, 66, title, X1 - EDGE_B - 10))
     descs = MENU_EXTRA[tid][3].split(';')
     its = items(tid); assert len(descs) == len(its), (tid, len(descs), len(its))
+    def item(i, sel):   # list label: white 14 px; the selected one yellow, 15 px, heavier (origin = left of the text, row centre)
+        d_ = DISP(its[i].split('>')[0]); sz, c, hv = (15, YEL, 0.5) if sel else (14, '#ffffff', 0)
+        return (htext(3, 17, sz, c, d_, heavy=hv), math.ceil(hw(d_, sz, hv)) + 7, 24, 3, 12, HUB_X, HUB_Y0 - i * HUB_DY)
     for n, it in enumerate(its):
         lab = it.split('>')[0]; d = DISP(lab)
-        for pre, c, sz, hv in (('hi:', '#ffffff', 14, 0), ('hiy:', YEL, 15, 0.5)):
-            if pre + lab in KEYS: continue
-            costume(pre + lab, htext(3, 17, sz, c, d, heavy=hv), math.ceil(hw(d, sz, hv)) + 7, 24, 3, 12)
         dsize = 20
         while hw(d, dsize, 1.0) > 250: dsize -= 1
         lines = wrap(descs[n], 12, 215)[:3]
@@ -486,16 +532,21 @@ def hub_art(tid):
         logo = (f'<g opacity="0.88">' + htext(rx, DET_LOGO_Y + 13, 14, '#ffffff', l1, heavy=0.6, cond=0.8, anchor='end') + '</g>'
                 + htext(rx, DET_LOGO_Y + 34, s2, RED, l2, heavy=1.0, cond=0.8, anchor='end'))
         w = X + math.ceil(max(hw(d, dsize, 1.0), max(text_w(l, 12) for l in lines), pw) + 6)
-        costume(f'hdet:{tid}:{n}', body + pb + logo, w, DET_LOGO_Y + 40, X, 0)
+        # detail block + the whole list with item n selected, one costume stamped at (DET_X, DET_Y)
+        bake([(body + pb + logo, w, DET_LOGO_Y + 40, X, 0, DET_X, DET_Y, True)] + [item(i, i == n) for i in range(len(its))],
+             DET_X, DET_Y, f'hdet:{tid}:{n}')
 def _pill_text(it):
     """Pause pill copy, from the item's action: resume -> 'Resume', go:X -> 'Enter LABEL', quit / leave -> the label."""
     lab, act = (it.split('>') + [''])[:2]
     if act == 'resume': return 'Resume'
     if act.startswith('go:'): return 'Enter ' + lab
     return ' '.join(w_.lower() if w_ in ('TO', 'OF', 'THE') else w_.capitalize() for w_ in lab.split(' '))
+PL_X, PL_Y0, PL_DY, PDET_X, PDET_Y = -288, 100, 38, -84, 84   # stage: pause list labels (left edge, rows) + detail origin
 def pause_art(mid):
     """Pause detail block (ref 2) for each item of a pause menu: yellow title, ONE white description line (the row's
-    idesc) and a yellow pill with the confirm-chip slot. Origin = top-left; layout shared with hh2k_menu.js PDET_*."""
+    idesc) and a yellow pill with the confirm-chip slot, plus the panel's item list with that item selected (white,
+    selected yellow), baked into one costume per item at the spots the labels were stamped (load time). Stamped at
+    (PDET_X, PDET_Y) = the detail block's top-left; layout shared with hh2k_menu.js PDET_* / PL_*."""
     descs = MENU_EXTRA[mid][3].split(';'); its = items(mid)
     assert len(descs) == len(its), (mid, len(descs), len(its))
     for n, it in enumerate(its):
@@ -506,10 +557,14 @@ def pause_art(mid):
         body = ttext(0, 26, dsize, YEL, lab, italic=True) + ttext(1, 52, 13, '#ffffff', descs[n], weight='normal')
         pb, pw = pill_svg(0, 70, _pill_text(it), YEL)
         w = max(text_w(lab, dsize), text_w(descs[n], 13), pw) + 6
-        costume(f'pdet:{mid}:{n}', body + pb, w, 98, 0, 0)
+        parts = [(body + pb, w, 98, 0, 0, PDET_X, PDET_Y, True)] + [at('ply' if i == n else 'pl', x.split('>')[0], PL_X, PL_Y0 - i * PL_DY) for i, x in enumerate(its)]
+        cx = bake(parts, PDET_X, PDET_Y, f'pdet:{mid}:{n}')[2]
+        assert f'PDET_OX = {cx:g}' in MENU, ('hh2k_menu.js PDET_OX (detail origin inside the pdet costume) out of step', cx)
 WM = ('<g transform="skewX(-10)">' + ttext(EDGE_A + 4, 26, 24, '#2fd8f0', 'HH') + ttext(EDGE_A + 46, 26, 18, '#ffffff', '2K') + '</g>'
       + ttext(EDGE_A + 72, 17, 9, '#ffffff', 'HEAT HOOPS') + ttext(EDGE_A + 72, 27, 7, '#8b93a7', 'JOCKSTAR GAMES'))
-for _k, _v in (('PILL_CX', PILL_CX), ('PILL_CY', PILL_CY), ('PILL_H', PILL_H), ('CHIP_SLOT', CHIP_SLOT), ('HERO_PILL', HERO_PILL), ('DET_PILL', DET_PILL)):
+for _k, _v in (('PILL_CX', PILL_CX), ('PILL_CY', PILL_CY), ('PILL_H', PILL_H), ('CHIP_SLOT', CHIP_SLOT), ('HERO_PILL', HERO_PILL), ('DET_PILL', DET_PILL),
+               ('HUB_Y0', HUB_Y0), ('HUB_DY', HUB_DY), ('DET_X', DET_X), ('DET_Y', DET_Y), ('PL_X', PL_X), ('PL_Y0', PL_Y0), ('PL_DY', PL_DY),
+               ('PDET_X', PDET_X), ('PDET_Y', PDET_Y), ('EDGE_B', EDGE_B - 320)):
     assert f'{_k} = {_v:g}' in MENU, ('hh2k_menu.js layout constant out of step with build.py', _k, _v)
 costume('wm', WM, 180, 32, 0, 0)   # stamped with its origin at the screen's top-left corner (+16 px down)
 costume('hbar', f'<rect width="4" height="18" rx="2" fill="{YEL}"/>', 4, 18, 2, 9)   # sub-menu focus marker (slides)
@@ -550,15 +605,13 @@ for mid, title, kind, its, back in MENUS:
             for v in OPT[k][2].split(';'): T('val', v); T('valk', v)
     if kind == 'pause':
         T('ttl', title)
-        for it in items(mid): T('pl', it.split('>')[0]); T('ply', it.split('>')[0])
-        pause_art(mid)
+        pause_art(mid)                    # list labels baked into the pdet costumes
 for a in ACTIONS: T('rs', CONTROL_LABELS[a]); T('rsk', CONTROL_LABELS[a])
 for t in ['RESET ALL TO DEFAULTS']: T('rs', t); T('rsk', t)
-for t in ['ACTION', 'KEYBOARD', 'CONTROLLER', 'SETTING', 'VALUE']: T('colh', t)
 for t in ['PRESS A KEY', 'PRESS A BUTTON']: T('cellmsg', t)
 for t in ['SELECT', 'BACK', 'TABS', 'OPTIONS', 'MOVE', 'CHANGE', 'REBIND', 'COLUMN', 'RESUME', 'SPRINT', 'PAUSE', 'WAITING FOR INPUT  ·  5 S TO CANCEL']: T('hint', t)
 for t in ['NEW PROFILE', 'CONTINUE', 'LAST USED']: T('subm', t)
-T('mid', 'COMING SOON'); T('ps', 'PRESS'); T('ps', 'TO START'); T('feat', 'FEATURED'); T('ver', 'PHASE 4  ·  5V5 GAME')
+T('mid', 'COMING SOON'); T('ps', 'PRESS'); T('ps', 'TO START'); T('ver', 'PHASE 4  ·  5V5 GAME')
 for t in ['FPS', 'MS', 'WORST', 'DRAW MS', 'STAMPS', 'BOOTS', 'SAVE OK', 'SAVE OFF']: T('ml', t)
 CI = {c['name'].rsplit('@', 1)[0]: i + 1 for i, c in enumerate(costumes)}
 
@@ -762,9 +815,10 @@ for t in LEAGUE_T:
             costume(f'pj:{t["id"]}:{h}', fig(0, f'<ellipse cx="17" cy="17" rx="10" ry="6.2" fill="{jer}" stroke="{trim}" stroke-width="1.8"/>'
                     f'<path d="M12 12.2 Q17 15 22 12.2" stroke="{trim}" stroke-width="1.4" fill="none"/>'), 48, 48, 24, 24)
 costume('ring:d', '<ellipse cx="24" cy="18" rx="22" ry="16" fill="none" stroke="#3aa0ff" stroke-width="3"/>', 48, 36, 24, 18)
-# --- team logos at every size they are shown (120 versus/select, 64 end screen/rosters, 22 score bug)
+# --- team logos at every size they are shown (120 versus / select / end screen; 64 = rosters header, baked into
+# 'lg:<id>:hdr' below). The score bug and box-score tags carry their own small logo inside their costume (sbt / tmt).
 for t in LEAGUE_T:
-    for px in (120, 64, 22):
+    for px in (120,):
         costume(f'lg:{t["id"]}:{px}', TM.logo_body(t, px), px, px, px / 2, px / 2)
 # --- score bug
 def light(c):
@@ -859,7 +913,14 @@ for t in LEAGUE_T:
     costume(f'vsl:{t["id"]}', f'<defs>{grad}<linearGradient id="e" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="480"><stop offset="0" stop-color="#ffffff" stop-opacity="0.45"/><stop offset="0.8" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs>'
             f'<polygon points="0,0 340,0 300,480 0,480" fill="url(#v)"/>{stripes}<path d="M339 0 L299 480" stroke="url(#e)" stroke-width="2"/>', 340, 480, 160, 240)
     costume(f'vsr:{t["id"]}', f'<defs>{grad}</defs><polygon points="40,0 340,0 340,480 0,480" fill="url(#v)"/>', 340, 480, 180, 240)
-    T('tc', t['city']); T('tn', t['name']); T('ar', t['arena'])
+    # city (tc style) over the team name (tn style) 30 px lower, centred: ONE costume 'tcn:<id>' stamped at the city's
+    # centre (team select, versus, end of game). Rosters header: the 64 px logo with city + name left-aligned beside
+    # it, ONE costume 'lg:<id>:hdr' stamped at the logo centre (-268, 144), labels where hh2k_match.js drew them.
+    bake([at('tc', t['city'], 0, 0), at('tn', t['name'], 0, -30)], 0, 0, f'tcn:{t["id"]}')
+    wc, wn = label('tc', t['city'])[1], label('tn', t['name'])[1]
+    bake([(TM.logo_body(t, 64), 64, 64, 32, 32, -268, 144), at('tc', t['city'], math.floor(-226 + wc / 2 + 0.5), 158),
+          at('tn', t['name'], math.floor(-226 + wn / 2 + 0.5), 130)], -268, 144, f'lg:{t["id"]}:hdr')
+    T('ar', t['arena'])
 T('vs', 'VS'); T('big', 'VS')
 # tables (box score, rosters): 600 x 24 slabs on 26 px pitch
 rect('bx:hd', 600, 24, '#2c2c35', rx=2); rect('bx:row', 600, 24, '#1a1a1f', rx=2); rect('bx:rowa', 600, 24, '#212127', rx=2)
@@ -873,8 +934,21 @@ rect('srow:sel', 560, 26, '#44444f', rx=3, extra='<rect width="5" height="26" fi
 for i in range(21):
     col = '#2fb34a' if i > 12 else '#e0b400' if i > 7 else '#d8202a'
     costume(f'enb:{i}', f'<rect width="70" height="8" rx="3" fill="#000" fill-opacity="0.6" stroke="#3a3a44"/><rect x="1" y="1" width="{68 * i / 20:.1f}" height="6" rx="2" fill="{col}"/>', 70, 8, 35, 4)
-for t in ['TEAM OVR', 'OVR', 'QUARTERS', 'DIFFICULTY', 'PLAYER', 'TOTAL', 'POS', 'ENERGY', 'PF', 'MIN', 'STATUS', 'SWAPS HAPPEN AT THE NEXT DEAD BALL',
-          'TOP PERFORMER', 'TEAM STATS', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'FG', '3PT', 'FT', 'TO', '#', 'MID', 'CLS', 'DNK', 'HND', 'PAS', 'SPD', 'DEF']: T('colh', t)
+for t in ['TEAM OVR', 'OVR', 'QUARTERS', 'DIFFICULTY', 'TOTAL', 'SWAPS HAPPEN AT THE NEXT DEAD BALL',
+          'TOP PERFORMER', 'TEAM STATS', 'PTS', 'REB', 'AST', 'FG', '3PT', 'TO']: T('colh', t)
+# Table header rows: each is ONE costume 'hdr:<table>' (colh labels baked at the x the engine stamped them at, the
+# same x as the table's cells), stamped at (0, row y) - load time: 5 costumes instead of 22 labels. Box score + rosters
+# columns are hh2k_match.js BXC / BXH / RCH (asserted); subs, list and remap columns are the engine's cell x.
+BXC = [-112, -76, -42, -8, 26, 60, 104, 156, 206, 252, 288]; BXH = ['MIN', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'FG', '3PT', 'FT', 'TO', 'PF']
+RCH = ['3PT', 'MID', 'CLS', 'DNK', 'HND', 'PAS', 'SPD', 'DEF', 'REB']
+for _a in (f'const BXC = {BXC}', f'const BXH = {BXH}', f'RCH = {RCH}'): assert _a in MATCH, ('hh2k_match.js table columns out of step', _a)
+def _left(t, x): return math.floor(x + label('colh', t)[1] / 2 + 0.5)   # engine: S(k, x + W(k) / 2, y), Math.round
+HDR = {'box': (132, [('PLAYER', -250)] + list(zip(BXH, BXC))),
+       'rosters': (90, [('#', -290), ('PLAYER', -210), ('POS', -110), ('OVR', -76)] + [(h, -36 + k * 38) for k, h in enumerate(RCH)]),
+       'subs': (160, [('PLAYER', -190), ('POS', -50), ('OVR', -12), ('ENERGY', 62), ('PF', 134), ('MIN', 170), ('STATUS', 230)]),
+       'list': (167, [('SETTING', _left('SETTING', -270)), ('VALUE', 170)]),
+       'remap': (167, [('ACTION', _left('ACTION', -270)), ('KEYBOARD', 90), ('CONTROLLER', 220)])}
+for _k, (_y, _cols) in HDR.items(): bake([at('colh', t, x, _y) for t, x in _cols], 0, _y, 'hdr:' + _k)
 for t in ['HOME', 'AWAY', 'ON COURT']: T('tag', t)
 for t in ['YOU', 'SUB PENDING']: T('tagy', t)
 T('tagg', 'CPU')
@@ -966,14 +1040,26 @@ BACKDROPS = [black_bd, splash_bd, title_bd, shell_bd, panel_bd, stage_bd]   # nu
 # ======================= cols screen (Options/Features) art =======================
 # Backdrop 'cols' = BG 7 in hh2k_menu.js colsDraw (ref 4). Static: near-black room, ceiling light bars, spotlight cones,
 # gold textured title block with gear + title (title text from the 'options' MENUS row), original silhouette.
-# Labels: cols:h (column heads), cols:i (item, white), cols:s (item, selected yellow) - from the same row.
+# Labels: column heads (cols:h style), items (cols:i white, cols:s selected yellow) - from the same row. The whole
+# column block is ONE costume per selected item, 'cols:s:<item>' (heads + every item, that one yellow), stamped at
+# (0, 0) (load time: 11 costumes instead of 25). Layout shared with hh2k_menu.js COLS_* (asserted).
 STY.update({'cols:h': (20, '#ffffff', 'start', 'normal'), 'cols:i': (15, '#ffffff', 'start', 'bold'), 'cols:s': (16, '#EEF000', 'start', 'bold')})   # ref 4: heads larger, medium weight
+COLS_X, COLS_HY, COLS_Y0, COLS_DY, COLS_IN = [EDGE_B - 320, -110, 24], 112, 80, 33, 7
+assert f'COLS_X = [EDGE_B, {COLS_X[1]}, {COLS_X[2]}], COLS_HY = {COLS_HY}, COLS_Y0 = {COLS_Y0}, COLS_DY = {COLS_DY}, COLS_IN = {COLS_IN}' in MENU, 'hh2k_menu.js COLS_* out of step'
 for mid, title, kind, its, back in MENUS:
     if kind != 'cols': continue
+    cols = []
     for it in items(mid):
-        if it[0] == '#': T('cols:h', it[1:]); continue
-        lab = it.split('>')[0]; T('cols:i', lab); T('cols:s', lab)
-        if '>soon:' in it: T('big', lab); T('subm', 'ARRIVES IN PHASE ' + it.split('>soon:')[1])
+        if it[0] == '#': cols.append((it[1:], [])); continue
+        cols[-1][1].append(it.split('>')[0])
+        if '>soon:' in it: T('big', it.split('>')[0]); T('subm', 'ARRIVES IN PHASE ' + it.split('>soon:')[1])
+    for sc_, (h_, its_) in enumerate(cols):
+        for si, sel in enumerate(its_):
+            parts = []
+            for c, (head, labs) in enumerate(cols):
+                parts.append(at('cols:h', head, COLS_X[c], COLS_HY))
+                parts += [at('cols:s' if (c, i) == (sc_, si) else 'cols:i', lab, COLS_X[c] + COLS_IN, COLS_Y0 - i * COLS_DY) for i, lab in enumerate(labs)]
+            bake(parts, 0, 0, 'cols:s:' + sel)
     COLS_TITLE = title
 def _gear(cx, cy, r):
     teeth = ''.join(f'<rect x="{cx - 1.6:.1f}" y="{cy - r - 2.4:.1f}" width="3.2" height="4" transform="rotate({a} {cx} {cy})"/>' for a in range(0, 360, 45))
@@ -1111,6 +1197,16 @@ def tone(name, parts, rate=22050):
     data = buf.getvalue(); md5 = add_asset(data, 'wav')
     return {'name': name, 'assetId': md5, 'dataFormat': 'wav', 'format': '', 'rate': rate, 'sampleCount': len(frames) // 2, 'md5ext': md5 + '.wav'}
 SOUNDS = [tone('move', [(1400, 28, 0.25)]), tone('select', [(880, 45, 0.3), (1320, 70, 0.3)]), tone('back', [(660, 45, 0.28), (440, 70, 0.28)])]
+
+# ---- identical costumes (same SVG, size and rotation centre, e.g. k:Enter / k:NumpadEnter, run frames 0 / 2):
+# keep ONE, named 'key1=key2=...@width'; the engine maps every key to it at load (hh2k_menu.js loadCostumes).
+_seen = {}
+for c in list(costumes):
+    k = (c['assetId'], c['rotationCenterX'], c['rotationCenterY'], c['name'].rsplit('@', 1)[1])
+    if k in _seen:
+        keep = _seen[k]; keep['name'] = keep['name'].rsplit('@', 1)[0] + '=' + c['name']; costumes.remove(c)
+    else: _seen[k] = c
+assert not any('=' in k for k in KEYS), 'costume keys must not contain "=" (alias separator)'
 
 # ---------------- block builder ----------------
 ids = itertools.count(1)
@@ -1254,19 +1350,25 @@ def menu_input(op, shadow_op, field, default, r):
     return make
 
 # The ONLY renderer: stamp the draw list built by the menu engine, in one warp pass, only when it changed.
+# Two copies of the stamp loop: the plain one (every game frame, most menus) and, when the list holds a tinted stamp
+# (TINT colour variants: black row text on the yellow slab), one that also sets the brightness effect - only on
+# stamps where it changes - and clears it after. Plain frames pay one Boolean per redraw, nothing per stamp.
 REDRAW = 'hh redraw'
+def stamp_loop(tinted):
+    return REPEAT(R_(H('drawCount')), [
+        menu_input('looks_switchcostumeto', 'looks_costume', 'COSTUME', costumes[0]['name'], H('drawC', I=R_(var('hh i')))),
+        *([IF(H('drawFx', I=R_(var('hh i'))), [blk2('looks_seteffectto', {'VALUE': R_(H('drawB'))}, fields={'EFFECT': ['BRIGHTNESS', None]})])] if tinted else []),
+        goto(R_(H('drawX', I=R_(var('hh i')))), R_(H('drawY', I=R_(var('hh i'))))),
+        blk2('motion_pointindirection', {'DIRECTION': R_(H('drawD', I=R_(var('hh i'))))}),
+        stamp,
+        changev('hh i', N_(1)),
+    ])
 proc_def(REDRAW, [], [], [
     H('redrawBegin'),
     blk2('pen_clear'),
     menu_input('looks_switchbackdropto', 'looks_backdrops', 'BACKDROP', 'black', H('backdrop')),
     setv('hh i', N_(1)),
-    REPEAT(R_(H('drawCount')), [
-        menu_input('looks_switchcostumeto', 'looks_costume', 'COSTUME', costumes[0]['name'], H('drawC', I=R_(var('hh i')))),
-        goto(R_(H('drawX', I=R_(var('hh i')))), R_(H('drawY', I=R_(var('hh i'))))),
-        blk2('motion_pointindirection', {'DIRECTION': R_(H('drawD', I=R_(var('hh i'))))}),
-        stamp,
-        changev('hh i', N_(1)),
-    ]),
+    IFELSE(H('drawTinted'), [stamp_loop(True), blk2('looks_cleargraphiceffects')], [stamp_loop(False)]),
     IF(H('warming'), [blk2('pen_clear')]),   # warm-up frame: textures are now built; wipe them before the frame is shown
     H('redrawEnd'),
 ], 460, 0)

@@ -13,27 +13,38 @@
   // Same-frame rule: frameStep() samples input -> menuUpdate() changes state and sets dirty ->
   // the HUD's "hud changed?" builds the draw list and the HUD stamps it, all inside ONE VM frame.
 
-  let COS = {};                        // costume key -> { n: costume number, w: width in px }
+  let COS = {};                        // costume key -> { n: costume number, w: width in px, b: stamp brightness }
+  let NCOS = 0;                        // HUD costume count (the warm-up stamps each one once)
   const missing = new Set();           // keys the engine asked for that the build did not render (tested: must stay empty)
+  // Load time: every costume costs one SVG image decode when the project loads (~4-5 ms each), so the build shares
+  // costumes where it can, and the engine maps the extra keys onto them here, once:
+  //  - identical art (e.g. k:Enter / k:NumpadEnter, run frames 0 and 2): ONE costume named 'key1=key2=...@width';
+  //  - colour variants (TINT, same table as gen/build.py): 'rowk:X' (black text) = 'row:X' (white) stamped with
+  //    Scratch's brightness effect at -100 (every pixel's colour -> black, alpha untouched: pixel-exact).
+  const TINT = { 'rowk:': ['row:', -100], 'valk:': ['val:', -100], 'rsk:': ['rs:', -100], 'prk:': ['pr:', -100] };
   function loadCostumes() {
     const t = runtime.targets.find(x => x.isOriginal && !x.isStage && x.sprite && x.sprite.name === 'HUD');
     if (!t) return;
-    COS = {};
+    COS = {}; NCOS = t.sprite.costumes.length;
     t.sprite.costumes.forEach((c, i) => {
-      const k = c.name.lastIndexOf('@');
-      const key = k < 0 ? c.name : c.name.slice(0, k);
-      COS[key] = { n: i + 1, w: k < 0 ? 0 : +c.name.slice(k + 1) };
+      const k = c.name.lastIndexOf('@'), w = k < 0 ? 0 : +c.name.slice(k + 1);
+      for (const key of (k < 0 ? c.name : c.name.slice(0, k)).split('=')) COS[key] = { n: i + 1, w, b: 0 };
     });
+    for (const a in TINT) {
+      const [base, b] = TINT[a];
+      for (const key of Object.keys(COS)) if (key.startsWith(base) && COS[key].b === 0) COS[a + key.slice(base.length)] = { n: COS[key].n, w: COS[key].w, b };
+    }
   }
 
   // ---------- draw list ----------
   const MAXD = 4096;                   // >= the costume count: the warm-up stamps every costume once
   const DC = new Float64Array(MAXD), DX = new Float64Array(MAXD), DY = new Float64Array(MAXD), DD = new Float64Array(MAXD);   // DD: stamp direction (90 = as authored)
-  let DN = 0, BG = 1;
+  const DB = new Float64Array(MAXD);   // DB: stamp brightness effect (0 = as authored; TINT aliases)
+  let DN = 0, BG = 1, DT = false;      // DT: the list has a tinted stamp (the HUD then runs its effect-setting loop)
   function S(key, x, y) {
     const c = COS[key];
     if (!c) { missing.add(key); return 0; }
-    if (DN < MAXD) { DC[DN] = c.n; DX[DN] = Math.round(x); DY[DN] = Math.round(y); DD[DN] = 90; DN++; }
+    if (DN < MAXD) { DC[DN] = c.n; DX[DN] = Math.round(x); DY[DN] = Math.round(y); DD[DN] = 90; DB[DN] = c.b; if (c.b) DT = true; DN++; }
     return c.w;
   }
   function W(key) { const c = COS[key]; return c ? c.w : 0; }
@@ -351,17 +362,19 @@
         if (COS[pk]) { hintC.unshift(COS[pk].n); hintX.unshift(-312); } else missing.add(pk);
       }
     }
-    for (let i = 0; i < hintC.length; i++) if (DN < MAXD) { DC[DN] = hintC[i]; DX[DN] = Math.round(hintX[i]); DY[DN] = hy; DD[DN] = 90; DN++; }
+    for (let i = 0; i < hintC.length; i++) if (DN < MAXD) { DC[DN] = hintC[i]; DX[DN] = Math.round(hintX[i]); DY[DN] = hy; DD[DN] = 90; DB[DN] = 0; DN++; }
     for (const [x0, x1] of hintHot) HOT.push({ x0, x1, y0: hy - 16, y1: hy + 16, c: () => back() });
   }
   // Warm-up: the renderer rasterizes an SVG the first time it is stamped (measured 10-16 ms for a new
   // screen's labels). So the very first redraw, under the splash, stamps every costume once; pen clear
-  // then wipes them. After that no screen pays a first-use cost.
+  // then wipes them. After that no screen pays a first-use cost. The first stamp is tinted (TINT): the renderer
+  // compiles a shader per effect combination on first use (measured +4-5 ms on the first list screen without this).
   let warm = true, warmMs = 0, drawWorstAll = 0, warmBg = 3;
   function render() {
-    DN = 0; HOT = []; animating = false;
+    DN = 0; DT = false; HOT = []; animating = false;
     if (warm) {
-      for (const k in COS) if (DN < MAXD) { DC[DN] = COS[k].n; DX[DN] = 0; DY[DN] = 0; DD[DN] = 90; DN++; }
+      for (let n = 1; n <= NCOS; n++) if (DN < MAXD) { DC[DN] = n; DX[DN] = 0; DY[DN] = 0; DD[DN] = 90; DB[DN] = 0; DN++; }
+      if (DN) { DB[0] = -100; DT = true; }
       BG = 2; lastDrawFrame = frameId; return;
     }
     // Backdrops are rasterized the first time the stage shows them too (the big 2K26 arena art cost one
@@ -446,12 +459,13 @@
         const ti = SCREENS.home ? SCREENS.home.items.findIndex(t => t.label === s.id) : -1;
         BG = ti < 0 ? 8 : 9 + ti;                              // arena + this tab's coloured panel, baked in one backdrop
         // refs 2/3/5: panel + mode logo-text are in the backdrop; list at EDGE_B with a yellow marker sliding at the
-        // panel's inner edge; the detail costume also carries the selected item's logo-text at the panel foot.
+        // panel's inner edge. The detail costume 'hdet:<tab>:<n>' carries the selected item's detail block, its
+        // logo-text at the panel foot AND the whole list with item n selected (white, selected yellow; build.py
+        // hub_art bakes the labels at (HUB_X, HUB_Y0 - i * HUB_DY)): one stamp, one costume per selection.
         const m = memOf(s.id), n = scr.items.length;
         const f = slide('focus', s.id, -281, HUB_Y0 - m.focus * HUB_DY); S('hbar', f[0], f[1]);
         for (let i = 0; i < n; i++) {
           const it = scr.items[i], y = HUB_Y0 - i * HUB_DY;
-          S((i === m.focus ? 'hiy:' : 'hi:') + it.label, HUB_X, y);
           hot({ x0: -320, x1: HUB_PX1, y0: y - HUB_DY / 2, y1: y + HUB_DY / 2, h: () => { if (m.focus !== i) { m.focus = i; sfx(1); dirty = true; } }, c: () => { m.focus = i; runAction(it); } });
         }
         S('hdet:' + s.id + ':' + m.focus, DET_X, DET_Y);
@@ -463,7 +477,7 @@
         // ref 1: one static panel in the backdrop (BG 5); dark row slabs; the selected row is a sliding solid
         // yellow slab drawn under the text, and its text uses the black (rowk/valk) label variants.
         BG = 5; S('ttl:' + scr.title, -300, 206);
-        S('colh:SETTING', -270 + W('colh:SETTING') / 2, 167); S('colh:VALUE', 170, 167);
+        S('hdr:list', 0, 167);                              // SETTING / VALUE column heads: one costume (build.py HDR)
         const m = memOf(s.id), n = scr.items.length;
         for (let r = 0; r < LIST_VIS && m.scroll + r < n; r++) S('rowbg', 0, 130 - r * 40);
         const f = slide('focus', s.id, 0, 130 - (m.focus - m.scroll) * 40); S('rowbg:f', f[0], f[1]);
@@ -488,7 +502,7 @@
       case 'remap': {
         BG = 5; S('ttl:' + scr.title, -300, 206);
         const m = memOf(s.id), n = N + 1;
-        S('colh:ACTION', -270 + W('colh:ACTION') / 2, 167); S('colh:KEYBOARD', 90, 167); S('colh:CONTROLLER', 220, 167);
+        S('hdr:remap', 0, 167);                             // ACTION / KEYBOARD / CONTROLLER heads: one costume (build.py HDR)
         for (let r = 0; r < REMAP_VIS && m.scroll + r < n; r++) S('rowbg:s', 0, 130 - r * 36);
         const fy = 130 - (m.focus - m.scroll) * 36;
         const f = slide('focus', s.id, 0, fy); S('rowbg:sf', f[0], f[1]);       // yellow slab slides under the text
@@ -536,17 +550,20 @@
   // Right of the panel, a detail block for the selected item (ref 2): yellow title, one white line (the row's idesc)
   // and a yellow pill ('Resume' / 'Enter X') - one pre-rendered costume per item ('pdet:<screen>:<n>', origin top-left)
   // on a dark band cast by the panel; the confirm chip is stamped into the pill's slot, as on the sub-menus.
-  const PX = -296, PDET_X = -84, PDET_Y = 84, PDET_PILL = 70;
+  // The item list is baked into the detail costume (build.py pause_art: labels at (PL_X, PL_Y0 - i * PL_DY), item n
+  // yellow), so a pause screen is one 'pdet' stamp per selection. The detail block starts PDET_OX px right of the
+  // costume's left edge (the list sits left of it).
+  const PX = -296, PDET_X = -84, PDET_Y = 84, PDET_PILL = 70, PDET_OX = 207;
+  const PL_X = -288, PL_Y0 = 100, PL_DY = 38;
   function drawPause(s, scr) {
     const m = memOf(s.id);
     S('dim', 0, 0); S('pshade', -110, 0); S('panel:pause', -320, 0); S('ttl:' + scr.title, PX - 3, 170);
     scr.items.forEach((it, i) => {
-      const y = 100 - i * 38;
-      S((i === m.focus ? 'ply:' : 'pl:') + it.label, PX + 8, y);
+      const y = PL_Y0 - i * PL_DY;
       HOT.push({ x0: -320, x1: -110, y0: y - 17, y1: y + 17, h: () => { if (m.focus !== i) { m.focus = i; sfx(1); dirty = true; } }, c: () => { m.focus = i; runAction(it); } });
     });
-    const f = slide('focus', 'pause', PX, 100 - m.focus * 38); S('pmark', f[0], f[1]);
-    const dw = S('pdet:' + s.id + ':' + m.focus, PDET_X, PDET_Y);
+    const f = slide('focus', 'pause', PX, PL_Y0 - m.focus * PL_DY); S('pmark', f[0], f[1]);
+    const dw = S('pdet:' + s.id + ':' + m.focus, PDET_X, PDET_Y) - PDET_OX;
     pillChip(PDET_X, PDET_Y - PDET_PILL);
     HOT.unshift({ x0: -320, x1: 320, y0: -240, y1: 240, c: () => back() });   // click outside the panel = back
     HOT.push({ x0: PDET_X, x1: PDET_X + dw, y0: PDET_Y - 98, y1: PDET_Y, c: () => runAction(scr.items[m.focus]) });   // detail block = confirm
@@ -571,7 +588,9 @@
 
   // ---------- redraw timing (reported in the meter; refreshed with the fps window) ----------
   let drawT0 = 0, drawMsWorst = 0, shownDrawMs = 0, shownStamps = 0, lastStamps = 0;
-  function redrawBegin() { drawT0 = now(); }
+  let fxB = 0;                          // brightness effect the HUD sprite has now (the tinted loop sets it only on change)
+  function redrawBegin() { drawT0 = now(); fxB = 0; }
+  function drawFx(i) { const b = DB[i - 1] || 0; if (b === fxB) return false; fxB = b; return true; }
   function redrawEnd() {
     const d = now() - drawT0;
     if (warm) { warm = false; warmMs = d; dirty = true; return; }   // next frame draws the real screen over a clean pen layer
@@ -591,8 +610,8 @@
     if (scr.cols) return scr.cols;
     const cols = [];
     for (const it of scr.items) {
-      if (it.label[0] === '#') cols.push({ head: 'cols:h:' + it.label.slice(1), items: [] });
-      else if (cols.length) cols[cols.length - 1].items.push({ it, key: 'cols:i:' + it.label, keyS: 'cols:s:' + it.label });
+      if (it.label[0] === '#') cols.push({ head: it.label.slice(1), items: [] });
+      else if (cols.length) cols[cols.length - 1].items.push({ it, keyS: 'cols:s:' + it.label });
     }
     return (scr.cols = cols);
   }
@@ -610,16 +629,18 @@
     else if (pressed('BACK')) back();
     else if (pressed('PAUSE')) { sfx(2); go('pause'); }
   }
+  // The heads and every item are ONE costume per selected item ('cols:s:<item>', build.py bakes the labels at
+  // COLS_X / COLS_HY / COLS_Y0 - i * COLS_DY, the selected one yellow): one stamp. Mouse targets span the column.
   function colsDraw(s, scr, hot) {
     BG = 7;
     const m = memOf(s.id), cols = colsOf(scr);
+    const sel = cols[m.col] && cols[m.col].items[m.focus];
+    if (sel) S(sel.keyS, 0, 0);
     cols.forEach((col, c) => {
-      const x = COLS_X[c];
-      S(col.head, x, COLS_HY);
+      const x = COLS_X[c], x1 = c + 1 < cols.length ? COLS_X[c + 1] - 12 : x + COLS_IN + 160;
       col.items.forEach((e, i) => {
-        const y = COLS_Y0 - i * COLS_DY, sel = c === m.col && i === m.focus;
-        const w = S(sel ? e.keyS : e.key, x + COLS_IN, y);
-        hot({ x0: x + COLS_IN - 4, x1: x + COLS_IN + w, y0: y - 13, y1: y + 13,
+        const y = COLS_Y0 - i * COLS_DY;
+        hot({ x0: x + COLS_IN - 4, x1, y0: y - 13, y1: y + 13,
           h: () => { if (m.col !== c || m.focus !== i) { m.col = c; m.focus = i; sfx(1); dirty = true; } },
           c: () => { m.col = c; m.focus = i; runAction(e.it); } });
       });

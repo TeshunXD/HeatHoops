@@ -323,6 +323,9 @@
           { opcode: 'drawX', blockType: 'reporter', text: 'draw x # [I]', arguments: { I: { type: 'number', defaultValue: 1 } } },
           { opcode: 'drawY', blockType: 'reporter', text: 'draw y # [I]', arguments: { I: { type: 'number', defaultValue: 1 } } },
           { opcode: 'drawD', blockType: 'reporter', text: 'draw direction # [I]', arguments: { I: { type: 'number', defaultValue: 1 } } },
+          { opcode: 'drawTinted', blockType: 'Boolean', text: 'draw list tinted?' },
+          { opcode: 'drawFx', blockType: 'Boolean', text: 'brightness changes at # [I]?', arguments: { I: { type: 'number', defaultValue: 1 } } },
+          { opcode: 'drawB', blockType: 'reporter', text: 'draw brightness' },
           { opcode: 'backdrop', blockType: 'reporter', text: 'backdrop #' },
           { opcode: 'sfx', blockType: 'reporter', text: 'take sound #' },
           { opcode: 'sfxVol', blockType: 'reporter', text: 'sound volume' },
@@ -348,6 +351,9 @@
     drawX({ I }) { return DX[(I | 0) - 1] || 0; }
     drawY({ I }) { return DY[(I | 0) - 1] || 0; }
     drawD({ I }) { return DD[(I | 0) - 1] || 90; }
+    drawTinted() { return DT; }
+    drawFx({ I }) { return drawFx(I | 0); }
+    drawB() { return fxB; }
     backdrop() { return BG; }
     sfx() { const n = sfxPending; sfxPending = 0; return n; }
     sfxVol() { return sfxVolume(); }
@@ -374,7 +380,7 @@
     menu: { get stack() { return stack.map(e => e.id); }, get top() { return top(); }, mem, get frameId() { return frameId; },
       get lastActFrame() { return lastActFrame; }, get lastDrawFrame() { return lastDrawFrame; }, get lastDrawDoneFrame() { return lastDrawDoneFrame; }, get actDrawnFrame() { return actDrawnFrame; },
       get missing() { return Array.from(missing); }, get warmMs() { return warmMs; }, get warmingUp() { return warm || warmBg > 0; }, get drawWorstAll() { return drawWorstAll; }, resetDrawWorst: () => { drawWorstAll = 0; }, get drawCount() { return DN; }, get backdrop() { return BG; }, get rebinding() { return rebindTarget; },
-      draw: () => Array.from({ length: DN }, (_, i) => [DC[i], DX[i], DY[i], DD[i]]), costumeKey: n => Object.keys(COS).find(k => COS[k].n === n),
+      draw: () => Array.from({ length: DN }, (_, i) => [DC[i], DX[i], DY[i], DD[i], DB[i]]), costumeKey: n => Object.keys(COS).find(k => COS[k].n === n),
       optIndex, SCREENS, hudSize: () => runtime.targets.find(t => t.sprite && t.sprite.name === 'HUD').size,
       game: { P, ball, CT, MV, get user() { return P[user]; }, get stamina() { return stamina; }, get gassed() { return gassed; }, get sprinting() { return sprinting; },
         get oob() { return oob; }, get cam() { return [camX, camY]; }, lockCam: (x, y) => { camLock = x === null ? null : [x, y]; if (camLock) { camX = x; camY = y; } }, get cost() { return gameCost; }, costBench: () => { const t0 = now(); for (let i = 0; i < 1000; i++) gameUpdate(); return (now() - t0); },

@@ -49,7 +49,7 @@
 
   // ---------- costume numbers, resolved once (rule 4) ----------
   let mcDone = false;
-  const PB = [], PH = [], PJ = [], LOGO = { 120: [], 64: [], 22: [] }, SBT = [], TMT = [], VSL = [], VSR = [], NMC = [], NMW = [], NMP = [];
+  const PB = [], PH = [], PJ = [], LOGO = { 120: [], hdr: [] }, TCN = [], SBT = [], TMT = [], VSL = [], VSR = [], NMC = [], NMW = [], NMP = [];
   const SD = {}, SBD = {}, SCD = [], BD = {}, GD = [], PER = [], BN = {}, ENB = [], MC = {}, CVP = [], ICC = [];
   function cn(k) { const c = COS[k]; if (!c) { missing.add(k); return 1; } return c.n; }
   function NM(pid, x, y) { const n = NMC[pid]; if (!n) return; for (let i = 0; i < n.c.length; i++) SN(n.c[i], x + 4 + n.x[i], y); }
@@ -69,7 +69,7 @@
     for (let t = 0; t < LG.teams.length; t++) {
       PJ[t] = [];
       for (let h = 0; h < 2; h++) PJ[t][h] = cn('pj:' + t + ':' + h);
-      for (const px of [120, 64, 22]) LOGO[px][t] = cn('lg:' + t + ':' + px);
+      LOGO[120][t] = cn('lg:' + t + ':120'); LOGO.hdr[t] = cn('lg:' + t + ':hdr'); TCN[t] = cn('tcn:' + t);
       SBT[t] = cn('sbt:' + t); TMT[t] = cn('tmt:' + t); VSL[t] = cn('vsl:' + t); VSR[t] = cn('vsr:' + t);
     }
     LG.players.forEach((p, pid) => {        // name -> glyph costumes + x offsets, built once (never per frame)
@@ -1202,7 +1202,7 @@
           const hk = 'tag:' + (k ? 'AWAY' : 'HOME'), ck = cpu || k ? 'tagg:CPU' : 'tagy:YOU';   // header band: side + who plays it
           S(hk, x - TS_W / 2 + 14 + W(hk) / 2, TS_TOP - 16); S(ck, x + TS_W / 2 - 14 - W(ck) / 2, TS_TOP - 16);
           SN(LOGO[120][tid], x, ly);
-          S('tc:' + t.city, x, TS_TOP - 176); S('tn:' + t.name, x, TS_TOP - 206);   // 30 px apart: no overlap
+          SN(TCN[tid], x, TS_TOP - 176);   // city, name 30 px under it (one costume, build.py 'tcn:')
           S('colh:TEAM OVR', x - 24, TS_TOP - 276); numC(SD, MC.sdw, t.ovr, x + 44, TS_TOP - 276);
           if (side === k) { S('tarrL', x - 96, ly); S('tarrR', x + 96, ly); }   // inside the card, beside the logo
           hot({ x0: x - TS_W / 2, x1: x + TS_W / 2, y0: TS_Y - TS_H / 2, y1: TS_TOP, h: () => { if ((m.col || 0) !== k) { m.col = k; sfx(1); dirty = true; } },
@@ -1221,7 +1221,7 @@
         [h, a].forEach((t, k) => {
           const x = k ? 170 : -170;
           SN(LOGO[120][k ? MSEL.away : MSEL.home], x, 76);
-          S('tc:' + t.city, x, -6); S('tn:' + t.name, x, -36);
+          SN(TCN[k ? MSEL.away : MSEL.home], x, -6);   // city + name (name 30 px lower)
           S('colh:OVR', x - 20, -78); numC(SD, MC.sdw, t.ovr, x + 18, -78);
         });
         S('vs:VS', 0, 76);
@@ -1251,8 +1251,7 @@
   const BXH = ['MIN', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'FG', '3PT', 'FT', 'TO', 'PF'];
   const BX_HY = 132, BX_Y0 = 106, BX_DY = 26;                          // header row, first row, row pitch
   function drawBox(side) {
-    S('bx:hd', 0, BX_HY); S('colh:PLAYER', -250, BX_HY);
-    BXH.forEach((h, k) => S('colh:' + h, BXC[k], BX_HY));
+    S('bx:hd', 0, BX_HY); S('hdr:box', 0, BX_HY);   // header labels: one costume (build.py HDR, columns = BXC)
     const tot = newBox();
     for (let ri = 0; ri < 10; ri++) {
       const pid = MT.roster[side][ri], b = MT.box[pid], y = BX_Y0 - ri * BX_DY;
@@ -1276,7 +1275,7 @@
     S('ttl:SUBSTITUTIONS', -300, 206);
     const s = cpuOnly ? 0 : MT.userSide;
     SN(TMT[MT.tid[s]], 215, 206);                   // right edge on the rows' right edge
-    S('colh:PLAYER', -190, 160); S('colh:POS', -50, 160); S('colh:OVR', -12, 160); S('colh:ENERGY', 62, 160); S('colh:PF', 134, 160); S('colh:MIN', 170, 160); S('colh:STATUS', 230, 160);
+    S('hdr:subs', 0, 160);   // PLAYER POS OVR ENERGY PF MIN STATUS over their cells: one costume (build.py HDR)
     for (let ri = 0; ri < 10; ri++) {
       const pid = MT.roster[s][ri], pl = LG.players[pid], b = MT.box[pid], y = 136 - ri * 29, j = onCourt(s, ri);
       S(m.sel === ri ? 'srow:sel' : ri === m.focus ? 'srow:f' : 'srow', 0, y);
@@ -1301,7 +1300,7 @@
     const tot = [newBox(), newBox()];
     for (let k = 0; k < 2; k++) {
       const x = k ? EG_X : -EG_X, t = LG.teams[MT.tid[k]];
-      SN(LOGO[120][MT.tid[k]], x, 136); S('tc:' + t.city, x, 58); S('tn:' + t.name, x, 28);
+      SN(LOGO[120][MT.tid[k]], x, 136); SN(TCN[MT.tid[k]], x, 58);   // city + name (name 30 px lower)
       numC(GD, MC.gdw, MT.score[k], k ? 88 : -88, EG_SY);
       let best = MT.roster[k][0];                       // top performer: most points
       for (const pid of MT.roster[k]) { const b = MT.box[pid]; if (!b) continue; for (const f in tot[k]) tot[k][f] += b[f]; if (b.pts > MT.box[best].pts) best = pid; }
@@ -1333,16 +1332,15 @@
   const RO_HY = 90, RO_Y0 = 64, RO_DY = 26;                          // header row, first row, row pitch
   function drawRosters(m, hot) {
     S('ttl:ROSTERS', -300, 206);
-    const tid = m.tab || 0, t = LG.teams[tid], ck = 'tc:' + t.city, nk = 'tn:' + t.name;
-    // team header aligned to the table: logo on its left edge, city + name left-aligned beside it, TEAM OVR and
-    // the team arrows on its right edge
-    SN(LOGO[64][tid], -268, 144); S(ck, -226 + W(ck) / 2, 158); S(nk, -226 + W(nk) / 2, 130);
+    const tid = m.tab || 0, t = LG.teams[tid];
+    // team header aligned to the table: logo on its left edge, city + name left-aligned beside it (x -226, y 158 / 130;
+    // one costume 'lg:<id>:hdr' with the 64 px logo, stamped at the logo centre), TEAM OVR and the arrows on its right edge
+    SN(LOGO.hdr[tid], -268, 144);
     S('colh:TEAM OVR', 220, 158); numC(SD, MC.sdw, t.ovr, 220, 134);
     S('marrL', 149, 144); S('marrR', 291, 144);
     hot({ x0: 138, x1: 162, y0: 130, y1: 158, c: () => { m.tab = (tid - 1 + LG.teams.length) % LG.teams.length; sfx(1); dirty = true; } });
     hot({ x0: 278, x1: 302, y0: 130, y1: 158, c: () => { m.tab = (tid + 1) % LG.teams.length; sfx(1); dirty = true; } });
-    S('bx:hd', 0, RO_HY); S('colh:#', -290, RO_HY); S('colh:PLAYER', -210, RO_HY); S('colh:POS', -110, RO_HY); S('colh:OVR', -76, RO_HY);
-    RCH.forEach((h, k) => S('colh:' + h, -36 + k * 38, RO_HY));
+    S('bx:hd', 0, RO_HY); S('hdr:rosters', 0, RO_HY);   // header labels: one costume (build.py HDR: # PLAYER POS OVR + RCH at -36 + k * 38)
     for (let ri = 0; ri < 10; ri++) {
       const pl = LG.players[tid * 10 + ri], y = RO_Y0 - ri * RO_DY;
       S(ri % 2 ? 'bx:row' : 'bx:rowa', 0, y);

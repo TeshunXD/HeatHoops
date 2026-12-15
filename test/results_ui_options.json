@@ -20,19 +20,14 @@
   "detail": ""
  },
  {
-  "name": "3 column heads stamped",
+  "name": "3 column heads + 11 items: one baked stamp",
   "ok": true,
-  "detail": ""
+  "detail": "['cols:s:Controls']"
  },
  {
   "name": "one selected (yellow) item: Controls",
   "ok": true,
   "detail": ""
- },
- {
-  "name": "screen stamps only heads + items (11+3)",
-  "ok": true,
-  "detail": "23"
  },
  {
   "name": "down clamps at the last row of the column",
