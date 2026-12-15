@@ -12,7 +12,7 @@
  {
   "name": "opens on the same frame as the press (drawn that frame)",
   "ok": true,
-  "detail": "(112, 113, 113)"
+  "detail": "(186, 187, 187)"
  },
  {
   "name": "backdrop 7 (cols art)",
@@ -32,7 +32,7 @@
  {
   "name": "screen stamps only heads + items (11+3)",
   "ok": true,
-  "detail": "43"
+  "detail": "23"
  },
  {
   "name": "down clamps at the last row of the column",

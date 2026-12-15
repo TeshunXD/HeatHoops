@@ -48,17 +48,17 @@
   [
    "players stamped far-to-near (sorted by y, top of screen first)",
    true,
-   "[88, 48, -12, -37, -72, -82, -142, -172, -252]"
+   "[102, 62, 2, -23, -58, -68, -128, -158, -238]"
   ],
   [
    "movement answers on the first frame after the key",
    true,
-   "frame 272->273, vx 0.40 ft/s"
+   "frame 240->241, vx 0.46 ft/s"
   ],
   [
    "momentum: speed builds up (not instant)",
    true,
-   "3.3 ft/s after ~0.12 s"
+   "3.4 ft/s after ~0.12 s"
   ],
   [
    "walk top speed (with ball) reached",
@@ -68,7 +68,7 @@
   [
    "momentum: reversing slows through zero first",
    true,
-   "vx 6.55 ft/s 70 ms after reversing"
+   "vx 6.03 ft/s 70 ms after reversing"
   ],
   [
    "...then runs the other way at walk speed",
@@ -88,12 +88,12 @@
   [
    "sprinting drains stamina",
    true,
-   "86.8 after ~1.5 s"
+   "87.4 after ~1.5 s"
   ],
   [
    "stamina waits 0.8 s, then refills",
    true,
-   "77.9 -> 77.9 (0.5 s) -> 86.3 (1.7 s)"
+   "77.7 -> 77.7 (0.5 s) -> 84.7 (1.7 s)"
   ],
   [
    "empty stamina = gassed: no sprint, walk speed only",
@@ -103,7 +103,7 @@
   [
    "gassed clears once stamina is back to 30",
    true,
-   "33.80870000000251"
+   "34.181300000000626"
   ],
   [
    "players can step onto the apron but stop before the seats",
@@ -128,12 +128,12 @@
   [
    "ball dribbles between the floor and the hand",
    true,
-   "z 0.06..3.00 ft"
+   "z 0.10..3.00 ft"
   ],
   [
    "dribble is faster when sprinting",
    true,
-   "1.72 -> 2.74 bounces/s"
+   "1.70 -> 2.71 bounces/s"
   ],
   [
    "ball stays at the dribble hand",
@@ -153,7 +153,7 @@
   [
    "DRIVE camera preset centres on the player (presets never zoom)",
    true,
-   "[5.1064158681386395e-05, 2.8002925728502227e-05]"
+   "[5.230452332828224e-05, 2.868312569615478e-05]"
   ],
   [
    "half stick tilt = half speed (analog)",
@@ -198,27 +198,27 @@
   [
    "game update cost < 50 us per frame",
    true,
-   "6.40 us per call (1000-call benchmark; the browser timer is too coarse for one call)"
+   "4.10 us per call (1000-call benchmark; the browser timer is too coarse for one call)"
   ],
   [
    "redraw (all stamps) worst < 4 ms while playing",
    true,
-   "0.60 ms, 64 stamps"
+   "0.40 ms, 40 stamps"
   ],
   [
    "60 FPS: court idle (10 players) (headless)",
    true,
-   "{'fps': 64, 'avg': 15.6, 'worst': 19.9}"
+   "{'fps': 64, 'avg': 15.7, 'worst': 19.9}"
   ],
   [
    "60 FPS: court sprinting (headless)",
-   true,
-   "{'fps': 62, 'avg': 16.1, 'worst': 20.2}"
+   false,
+   "{'fps': 58, 'avg': 17.3, 'worst': 34}"
   ],
   [
    "60 FPS: court sprint + camera moving (headless)",
    true,
-   "{'fps': 63, 'avg': 15.9, 'worst': 24.8}"
+   "{'fps': 63, 'avg': 15.8, 'worst': 18.5}"
   ],
   [
    "QUIT PRACTICE returns to Home",
@@ -239,18 +239,18 @@
  "fps": {
   "court idle (10 players)": {
    "fps": 64,
-   "avg": 15.6,
+   "avg": 15.7,
    "worst": 19.9
   },
   "court sprinting": {
-   "fps": 62,
-   "avg": 16.1,
-   "worst": 20.2
+   "fps": 58,
+   "avg": 17.3,
+   "worst": 34
   },
   "court sprint + camera moving": {
    "fps": 63,
-   "avg": 15.9,
-   "worst": 24.8
+   "avg": 15.8,
+   "worst": 18.5
   }
  }
 }
