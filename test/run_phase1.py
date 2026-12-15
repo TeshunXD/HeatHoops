@@ -24,18 +24,24 @@ M = '__HH2K.menu'
 def top(page): return page.evaluate(M + '.stack.slice(-1)[0]')
 def stack(page): return page.evaluate(M + '.stack')
 def mem(page, sid, k='focus'): return page.evaluate(f"({M}.mem['{sid}']||{{}})['{k}']")
+def after_frame(page, f0):
+    """Wait until the VM has run a frame after frame f0. Headless Chrome sometimes runs no VM frame (setInterval task)
+    for 100-400 ms while rAF keeps going (measured on idle Home, both before and after the UI restyle, with every
+    VM step < 4 ms), so a fixed wall-clock wait can read the screen before the frame that handles the press ran."""
+    page.wait_for_function(f"{M}.frameId > {f0}", timeout=10000)
 def tap(page, code, wait=120):
     """keydown + keyup inside one task (a tap shorter than a frame). Returns (frame at press, frame the screen changed, frame it was drawn)."""
     f0 = page.evaluate(f"""(()=>{{const f={M}.frameId;
         document.dispatchEvent(new KeyboardEvent('keydown',{{code:'{code}',bubbles:true}}));
         document.dispatchEvent(new KeyboardEvent('keyup',{{code:'{code}',bubbles:true}})); return f;}})()""")
-    page.wait_for_timeout(wait)
+    page.wait_for_timeout(wait); after_frame(page, f0)
     return f0, page.evaluate(M + '.lastActFrame'), page.evaluate(M + '.actDrawnFrame')
 def pad_tap(page, btn, wait=120):
-    page.evaluate(f"__pad.connected=true; __pad.buttons[{btn}].pressed=true; __pad.buttons[{btn}].value=1")
-    page.wait_for_timeout(60)
-    page.evaluate(f"__pad.buttons[{btn}].pressed=false; __pad.buttons[{btn}].value=0")
-    page.wait_for_timeout(wait)
+    # Gamepads are polled once per VM frame (no events): hold the button until a frame has sampled it.
+    f = page.evaluate(f"__pad.connected=true; __pad.buttons[{btn}].pressed=true; __pad.buttons[{btn}].value=1; {M}.frameId")
+    page.wait_for_timeout(60); after_frame(page, f)
+    f = page.evaluate(f"__pad.buttons[{btn}].pressed=false; __pad.buttons[{btn}].value=0; {M}.frameId")
+    page.wait_for_timeout(wait); after_frame(page, f)
 def keys_on_screen(page): return page.evaluate(f"{M}.draw().map(d=>{M}.costumeKey(d[0]))")
 def fps_of(page, name, ms=1200):
     page.wait_for_timeout(ms)
@@ -53,11 +59,11 @@ with sync_playwright() as p:
     page.on('console', lambda m: errs.append(m.text) if m.type == 'error' and '404' not in m.text else None)
     page.on('pageerror', lambda e: errs.append(str(e)))
     page.goto(URL); page.evaluate("localStorage.clear()"); page.reload()
-    page.wait_for_function('window.__HH2K && __HH2K.menu && __HH2K.menu.stack.length', timeout=20000)
+    page.wait_for_function('window.__HH2K && __HH2K.menu && __HH2K.menu.stack.length', timeout=60000)
     page.wait_for_timeout(300)
 
     # ---- splash -> title ----
-    page.wait_for_function(M + '.backdrop == 2', timeout=3000)   # after the one-frame-each backdrop warm-up
+    page.wait_for_function(f'!{M}.warmingUp && {M}.backdrop == 2', timeout=60000)  # after the boot warm-up: 1.2-1.5 s headless, up to ~10 s when the first frames stall
     check('boots into the Jockstar Games splash', top(page) == 'splash' and page.evaluate(M + '.backdrop') == 2)
     shot(page, '01_splash')
     page.wait_for_function(f"{M}.stack[0]==='title'", timeout=4000)
@@ -206,7 +212,8 @@ with sync_playwright() as p:
     pad_tap(page, 4)
     pad_tap(page, 0); check('A opens the tab sub-menu', top(page) == 'tab_play', top(page))
     pad_tap(page, 13); check('d-pad down moves focus', mem(page, 'tab_play') == 1, mem(page, 'tab_play'))
-    page.evaluate("__pad.axes[1]=1"); page.wait_for_timeout(60); page.evaluate("__pad.axes[1]=0"); page.wait_for_timeout(100)
+    f = page.evaluate(f"__pad.axes[1]=1; {M}.frameId"); page.wait_for_timeout(60); after_frame(page, f)
+    f = page.evaluate(f"__pad.axes[1]=0; {M}.frameId"); page.wait_for_timeout(100); after_frame(page, f)
     check('left stick down moves focus', mem(page, 'tab_play') == 2, mem(page, 'tab_play'))
     pad_tap(page, 9); check('Start opens Options', top(page) == 'pause')
     pad_tap(page, 1); check('B closes Options', top(page) == 'tab_play')
@@ -247,7 +254,7 @@ with sync_playwright() as p:
         check(f'60 FPS on {k} (headless)', 57 <= v['fps'] <= 65 and v['worst'] < 34, v)
 
     # ---- persistence ----
-    page.reload(); page.wait_for_function('window.__HH2K && __HH2K.menu && __HH2K.menu.stack.length', timeout=20000); page.wait_for_timeout(300)
+    page.reload(); page.wait_for_function('window.__HH2K && __HH2K.menu && __HH2K.menu.stack.length', timeout=60000); page.wait_for_timeout(300)
     check('settings survive a reload', page.evaluate(f"{M}.optIndex('difficulty')") == after and page.evaluate(f"{M}.optIndex('vol_master')") == 5)
     check('profile survives a reload', page.evaluate("__HH2K.save.sections.profiles.data.active") == 1)
     tap(page, 'Enter'); page.wait_for_timeout(100); tap(page, 'Enter'); page.wait_for_timeout(100)

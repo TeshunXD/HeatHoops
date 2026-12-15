@@ -186,7 +186,7 @@
     mouseStep();
     switch (scr.kind) {
       case 'splash':
-        if (anyHitNow || T - splashT0 > 1800) { stack = [{ id: 'title' }]; dirty = true; }
+        if (anyHitNow || (!warm && !warmBg && T - splashT0 > 1800)) { stack = [{ id: 'title' }]; dirty = true; }   // 1.8 s after the warm-up (render)
         break;
       case 'title':
         if (!reducedMotion() && T - blinkT >= 530) { blinkT = T; blinkOn = !blinkOn; dirty = true; }
@@ -350,6 +350,10 @@
       const st = runtime.getTargetForStage(), nb = st ? st.getCostumes().length : 0;
       if (warmBg <= nb) { BG = warmBg++; S('blackout', 0, 0); animDirty = true; lastDrawFrame = frameId; return; }
       warmBg = 0;
+      // The splash clock starts now, when the splash is first really on screen. Started at init, the warm-up
+      // (one stamp-everything frame + one frame per backdrop, 1.4-1.8 s in headless) ate most or all of the
+      // 1.8 s splash: measured 0-400 ms of splash art in 3 boots.
+      splashT0 = now();
     }
     const s = top();
     if (s) {

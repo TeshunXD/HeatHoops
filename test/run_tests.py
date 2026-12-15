@@ -17,11 +17,14 @@ def check(name, ok, detail=''):
 PAD = """
 window.__pad = {connected:false, id:'Xbox Wireless Controller (STANDARD GAMEPAD)', buttons:Array.from({length:17},()=>({pressed:false,value:0})), axes:[0,0,0,0]};
 navigator.getGamepads = () => [window.__pad.connected ? window.__pad : null];
-window.__frames = []; (function loop(){ if (window.__HH2K) window.__frames.push([window.__HH2K.loops, window.__HH2K.held.slice()]); requestAnimationFrame(loop); })();
+// Record the action layer's held list after EVERY VM step (runtime AFTER_EXECUTE), keyed by the menu frame id.
+// (A requestAnimationFrame sampler misses one-frame states: the VM steps on setInterval, not on rAF, and two VM
+// steps can land between two rAF callbacks: measured 3 of 120 taps missed by rAF, before and after the UI restyle; 0 of 120 here.)
+window.__frames = []; (function hook(){ if (window.vm && window.__HH2K && window.__HH2K.menu) vm.runtime.on('AFTER_EXECUTE', () => window.__frames.push([window.__HH2K.menu.frameId, window.__HH2K.held.slice()])); else setTimeout(hook, 5); })();
 """
 LEGACY = json.dumps({'time': 1, 'data': {'mt_coins': '1234', 'sv': '4', 'saved': '1'}})
 def wait_ready(page):
-    page.wait_for_function('window.__HH2K && window.__HH2K.save', timeout=20000); page.wait_for_timeout(1500)
+    page.wait_for_function('window.__HH2K && window.__HH2K.save', timeout=60000); page.wait_for_timeout(1500)
 def st(page): return page.evaluate('({fps:__HH2K.fps,avg:__HH2K.avgMs,worst:__HH2K.worstMs,status:__HH2K.status,held:__HH2K.held.map(i=>__HH2K.ACTIONS[i][0]),device:__HH2K.device,meter:__HH2K.meterOn,boots:__HH2K.save.sections.system.data.boots,legacy:!!__HH2K.save.sections.legacy_v4})')
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
@@ -31,7 +34,7 @@ with sync_playwright() as p:
     page.on('console', lambda m: errs.append(m.text) if m.type == 'error' and 'favicon' not in (m.location or {}).get('url','') and '404' not in m.text else None)
     page.on('pageerror', lambda e: errs.append(str(e)))
     page.goto(URL); page.evaluate(f"localStorage.clear(); localStorage.setItem('extensions.turbowarp.org/local-storage:HeatHoops-Save', {json.dumps(LEGACY)})")
-    t0 = time.time(); page.reload(); page.wait_for_function('window.__HH2K && window.__HH2K.save', timeout=20000); load_s = time.time() - t0
+    t0 = time.time(); page.reload(); page.wait_for_function('window.__HH2K && window.__HH2K.save', timeout=60000); load_s = time.time() - t0
     page.wait_for_timeout(3000)
     s = st(page)
     check('loads with no errors', not errs, '; '.join(errs[:3])); check('load time < 5 s (local server)', load_s < 5, f'{load_s:.2f} s')
@@ -56,8 +59,8 @@ with sync_playwright() as p:
     page.keyboard.up('KeyW'); page.keyboard.up('ShiftLeft'); page.keyboard.up('Space'); page.wait_for_timeout(200)
     check('release clears held', st(page)['held'] == [])
     # same-frame: press+release Enter within one frame; count frames until CONFIRM seen
-    d0 = page.evaluate("(()=>{window.__frames.length=0; const l=__HH2K.loops; document.dispatchEvent(new KeyboardEvent('keydown',{code:'Enter',bubbles:true})); document.dispatchEvent(new KeyboardEvent('keyup',{code:'Enter',bubbles:true})); return l})()")
-    page.wait_for_timeout(300)
+    d0 = page.evaluate("(()=>{window.__frames.length=0; const l=__HH2K.menu.frameId; document.dispatchEvent(new KeyboardEvent('keydown',{code:'Enter',bubbles:true})); document.dispatchEvent(new KeyboardEvent('keyup',{code:'Enter',bubbles:true})); return l})()")
+    page.wait_for_timeout(300); page.wait_for_function(f'__HH2K.menu.frameId > {d0} + 2', timeout=10000)  # headless can pause VM frames 100-400 ms
     fr = page.evaluate('window.__frames.map(f=>[f[0], f[1].map(i=>__HH2K.ACTIONS[i][0])])')
     seen = sorted(set(f[0] for f in fr if 'CONFIRM' in f[1]))
     check('tap inside one frame registers on the very next VM frame, for exactly 1 frame', seen == [d0 + 1], f'dispatched after VM frame {d0}, CONFIRM seen in VM frames {seen}')
