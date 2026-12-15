@@ -23,7 +23,9 @@ def tap(page, code, wait=120):
     f0 = page.evaluate(f"""(()=>{{const f={M}.frameId;
         document.dispatchEvent(new KeyboardEvent('keydown',{{code:'{code}',bubbles:true}}));
         document.dispatchEvent(new KeyboardEvent('keyup',{{code:'{code}',bubbles:true}})); return f;}})()""")
-    page.wait_for_timeout(wait)
+    # Headless Chrome sometimes runs no VM frame for 100-400 ms (rAF keeps going): also wait until a VM frame has run
+    # after the press, so the check reads the frame that handled it (see run_phase1.py after_frame).
+    page.wait_for_timeout(wait); page.wait_for_function(f"{M}.frameId > {f0}", timeout=10000)
     return f0, page.evaluate(M + '.lastActFrame'), page.evaluate(M + '.actDrawnFrame')
 def keys(page): return page.evaluate(f"{M}.draw().map(d=>{M}.costumeKey(d[0]))")
 def shot(page, name): page.screenshot(path=f'shots/{name}.png')
@@ -33,9 +35,9 @@ try:
         page = b.new_context(viewport={'width': 640, 'height': 480}).new_page(); errs = []
         page.on('pageerror', lambda e: errs.append(str(e)))
         page.goto(f'http://localhost:{PORT}/index.html'); page.evaluate("localStorage.clear()"); page.reload()
-        page.wait_for_function('window.__HH2K && __HH2K.menu && __HH2K.menu.stack.length', timeout=20000)
+        page.wait_for_function('window.__HH2K && __HH2K.menu && __HH2K.menu.stack.length', timeout=60000)
         page.wait_for_timeout(300)
-        page.wait_for_function(M + ".stack.slice(-1)[0]=='title'", timeout=10000); page.wait_for_timeout(200)
+        page.wait_for_function(M + ".stack.slice(-1)[0]=='title'", timeout=60000); page.wait_for_timeout(200)   # warm-up + 1.8 s splash
         tap(page, 'Enter', 200); tap(page, 'Enter', 200)    # title -> profiles -> home
         check('reached Home', top(page) == 'home', top(page))
         page.evaluate(f"{M}.mem['home'].tab=6"); tap(page, 'KeyQ'); tap(page, 'KeyE')
@@ -63,7 +65,7 @@ try:
         tap(page, 'ArrowUp'); tap(page, 'ArrowUp'); tap(page, 'Enter')
         check('Practice -> court', top(page) == 'court'); page.wait_for_timeout(300)
         tap(page, 'Escape', 200); check('practice pause opens', top(page) == 'gpause', top(page))
-        page.evaluate("__HH2K.menu.mem['gpause'].focus=3"); tap(page, 'Enter', 300)   # QUIT PRACTICE ('leave' pops to Home)
+        page.evaluate("__HH2K.menu.mem['gpause'] && (__HH2K.menu.mem['gpause'].focus=3)"); tap(page, 'Enter', 300)   # QUIT PRACTICE ('leave' pops to Home)
         check('quit practice lands on Home', top(page) == 'home', top(page))
         page.evaluate("__HH2K.menu.mem['options'].col=1; __HH2K.menu.mem['options'].focus=0")
         tap(page, 'Enter', 200); tap(page, 'Enter', 200)

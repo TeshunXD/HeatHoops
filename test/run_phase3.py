@@ -71,9 +71,9 @@ with sync_playwright() as p:
     page.on('console', lambda m: errs.append(m.text) if m.type == 'error' and '404' not in m.text else None)
     page.on('pageerror', lambda e: errs.append(str(e)))
     page.goto('http://localhost:8769/index.html'); ev(page, "localStorage.clear()"); page.reload()
-    page.wait_for_function('window.__HH2K && __HH2K.menu && __HH2K.menu.stack.length', timeout=20000)
+    page.wait_for_function('window.__HH2K && __HH2K.menu && __HH2K.menu.stack.length', timeout=60000)
     page.wait_for_timeout(300)
-    page.wait_for_function(f"{M}.stack.slice(-1)[0] === 'title'", timeout=5000); page.wait_for_timeout(300); shot(page, 'p3_01_title_logo')
+    page.wait_for_function(f"{M}.stack.slice(-1)[0] === 'title'", timeout=15000); page.wait_for_timeout(300); shot(page, 'p3_01_title_logo')  # warm-up + 1.8 s splash
     tap(page, 'Enter'); tap(page, 'Enter')
     for _ in range(5): tap(page, 'KeyE')
     tap(page, 'Enter')                                   # open the FEATURES sub-menu (PRACTICE is item 0)
